@@ -2,13 +2,13 @@
   "id": "/",
   "name": "KamXApp — हर काम का एक समाधान",
   "short_name": "KamXApp",
-  "description": "One app for many services across India: home repair, daily help, mobility, delivery, local experts and more.",
+  "description": "KamXApp — हर काम का एक समाधान. Make Life Easy with KamXApp. India’s Everyday Service Platform.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#ffffff",
+  "theme_color": "#0b2f6b",
   "categories": [
     "lifestyle",
     "business"
