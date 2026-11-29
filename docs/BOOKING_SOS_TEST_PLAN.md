@@ -33,4 +33,4 @@ The integration test obtains phone-authenticated Firebase ID tokens from the Aut
 
 ## Release limitations
 
-The endpoint only records a report in QuickFix and may request the existing optional Admin SMS integration. It does not dispatch police/ambulance, call 112, or notify emergency contacts. The UI must keep this disclosure visible. Production endpoint and real-device verification remain required before release.
+The endpoint only records a report in KamXApp and may request the existing optional Admin SMS integration. It does not dispatch police/ambulance, call 112, or notify emergency contacts. The UI must keep this disclosure visible. Production endpoint and real-device verification remain required before release.
