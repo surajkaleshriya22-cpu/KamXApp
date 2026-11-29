@@ -126,7 +126,7 @@ class AuthRepository(
             put("city", user.city.trim())
         }
         withContext(Dispatchers.IO) {
-            val connection = (URL("${'${ApiConfig.BASE_URL}'}/api/customers/register")
+            val connection = (URL("${ApiConfig.BASE_URL}/api/customers/register")
                 .openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
@@ -173,7 +173,7 @@ class AuthRepository(
         }
 
         withContext(Dispatchers.IO) {
-            val connection = (URL("${'${ApiConfig.BASE_URL}'}/api/partners/register")
+            val connection = (URL("${ApiConfig.BASE_URL}/api/partners/register")
                 .openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
