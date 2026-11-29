@@ -25,7 +25,7 @@
 - Only the first successful incident creation triggers contact SMS attempts; duplicate request IDs do not resend.
 - SMS content contains an incident reference, incident type, and 112 guidance only; it excludes reporter phone, address, free-text report, OTP, and identity documents.
 - Provider acceptance is not proof of handset delivery.
-- No police, ambulance, or other emergency-service dispatch is performed by QuickFix. Call 112 directly in immediate danger.
+- No police, ambulance, or other emergency-service dispatch is performed by KamXApp. Call 112 directly in immediate danger.
 
 ## Release gate
 Run the API/emulator scenarios above in addition to the repository's TypeScript, web, and Android CI. This document is a test plan, not evidence that the integration scenarios have already passed. Configure Twilio secrets in Render only after reviewing the provider account and sender number; never commit secrets to Git or paste them into chat.
