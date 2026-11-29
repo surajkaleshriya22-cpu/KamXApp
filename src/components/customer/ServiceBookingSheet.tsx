@@ -650,7 +650,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
                     <div><strong>{line.title}</strong><div className="text-[10px] text-slate-500">Qty {line.quantity} · {line.unit}</div>
                       {line.priced && <div className="text-[10px] text-slate-500">Rate ₹{line.unitRateMinimum}–₹{line.unitRateMaximum}/{line.unit}{line.baseFee > 0 ? ` · Base fee ₹${line.baseFee}` : ''}{line.minimumCharge > 0 ? ` · Minimum charge ₹${line.minimumCharge}` : ''}</div>}
                       {line.priced && line.appliedAdjustmentPercent < 0 && <div className="text-[10px] font-semibold text-emerald-700">Admin rate decrease: {Math.abs(line.appliedAdjustmentPercent)}%</div>}
-                      {line.priced && <div className="text-[10px] text-slate-500">Materials: {line.materialsIncluded ? 'included' : 'not included; extra only with your approval'} · Source: {line.source}</div>}
+                      {line.priced && <div className="text-[10px] font-semibold text-amber-800">Materials are not included. Customer must supply all required materials.</div>}
                       {!line.priced && <div className="text-[10px] text-amber-700">Inspection / quote required</div>}
                     </div>
                     <strong className="shrink-0">{line.priced ? `₹${line.minimum} – ₹${line.maximum}` : 'After inspection'}</strong>
@@ -660,7 +660,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
                   <span>{rateQuote.allPriced ? 'Estimated total' : 'Priced items subtotal'}</span>
                   <strong>₹{rateQuote.totalMinimum} – ₹{rateQuote.totalMaximum}</strong>
                 </div>
-                <div className="text-[10px] text-slate-600">Rates are from approved local rate cards. This is an estimate range, not permission for unlisted work. Materials/parts and extra work are chargeable only after a separate itemised quote and your approval.</div>
+                <div className="text-[10px] text-slate-600">Rates are from approved local rate cards. Materials are not included and must be supplied by the customer. Extra work outside the selected service scope requires the customer's approval.</div>
                 {rateQuote.allPriced && <label className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-950"><input type="checkbox" checked={priceAccepted} onChange={e => setPriceAccepted(e.target.checked)} className="mt-0.5" /><span><strong>I have reviewed the price.</strong> I understand the item-wise rates, quantity, minimum charge, total estimate range and material exclusions. No extra work or extra charge may be added without my approval.</span></label>}
               </>
             ) : (
