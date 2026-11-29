@@ -1,17 +1,15 @@
 import fs from 'node:fs';
-import { cert, initializeApp } from 'firebase-admin/app';
+import { applicationDefault, cert, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 
 const serviceAccountPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
 const targetEmail = 'ops.admin@quickfix.in';
 const apply = process.argv.includes('--apply');
 
-if (!serviceAccountPath) {
-  throw new Error('Set GOOGLE_APPLICATION_CREDENTIALS to a local Firebase service-account JSON file.');
-}
-
-const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
-const app = initializeApp({ credential: cert(serviceAccount) });
+const credential = serviceAccountPath
+  ? cert(JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8')))
+  : applicationDefault();
+const app = initializeApp({ credential });
 const adminAuth = getAuth(app);
 
 let pageToken;
