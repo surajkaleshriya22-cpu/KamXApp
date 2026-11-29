@@ -10,7 +10,7 @@ This archive keeps the existing React/Vite KamXApp customer, technician and admi
 - `render.yaml` — starter Render web-service configuration for the existing Express API + Vite static build.
 
 ## Create the new GitHub repository
-1. On GitHub, create a repository named `QuickFix-India`.
+1. On GitHub, create a repository named `KamXApp`.
 2. Upload/push the *contents* of this archive to the repository root; do not upload the ZIP as a single file.
 3. Import the repository into Render using the included `render.yaml`.
 4. Set the required environment variables in Render. Never commit `.env` files, service-account JSON, Razorpay secrets or webhook secrets.
