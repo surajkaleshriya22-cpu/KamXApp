@@ -98,7 +98,6 @@ export const CustomerHome: React.FC = () => {
           lineItems: Array.isArray(item.lineItems) ? item.lineItems : [],
           quoteRange: item.quoteRange && typeof item.quoteRange === 'object' ? item.quoteRange : undefined,
           status: item.status as Booking['status'],
-          technicianId: String(item.technicianId || ''),
           technicianName: String(item.technicianName || ''),
           technicianPhone: String(item.technicianPhone || ''),
           startOtp: '',
