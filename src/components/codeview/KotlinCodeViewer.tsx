@@ -11,16 +11,16 @@ export const KOTLIN_FILES: { title: string; path: string; language: string; cont
     title: 'AuthViewModel.kt',
     path: 'app/src/main/java/com/quickfix/app/viewmodel/AuthViewModel.kt',
     language: 'kotlin',
-    content: `package com.quickfix.app.viewmodel
+    content: `package com.kamxapp.app.viewmodel
 
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.PhoneAuthProvider
-import com.quickfix.app.data.model.AuthState
-import com.quickfix.app.data.model.User
-import com.quickfix.app.data.model.UserRole
-import com.quickfix.app.data.repository.AuthRepository
+import com.kamxapp.app.data.model.AuthState
+import com.kamxapp.app.data.model.User
+import com.kamxapp.app.data.model.UserRole
+import com.kamxapp.app.data.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -141,7 +141,7 @@ class AuthViewModel(
     title: 'AuthRepository.kt',
     path: 'app/src/main/java/com/quickfix/app/data/repository/AuthRepository.kt',
     language: 'kotlin',
-    content: `package com.quickfix.app.data.repository
+    content: `package com.kamxapp.app.data.repository
 
 import android.app.Activity
 import com.google.firebase.FirebaseException
@@ -150,7 +150,7 @@ import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
-import com.quickfix.app.data.model.User
+import com.kamxapp.app.data.model.User
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.TimeUnit
 
@@ -213,7 +213,7 @@ class AuthRepository(
     title: 'AuthScreen.kt',
     path: 'app/src/main/java/com/quickfix/app/ui/screens/AuthScreen.kt',
     language: 'kotlin',
-    content: `package com.quickfix.app.ui.screens
+    content: `package com.kamxapp.app.ui.screens
 
 import android.app.Activity
 import androidx.compose.foundation.background
@@ -235,10 +235,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.quickfix.app.data.model.AuthState
-import com.quickfix.app.data.model.User
-import com.quickfix.app.data.model.UserRole
-import com.quickfix.app.viewmodel.AuthViewModel
+import com.kamxapp.app.data.model.AuthState
+import com.kamxapp.app.data.model.User
+import com.kamxapp.app.data.model.UserRole
+import com.kamxapp.app.viewmodel.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -318,7 +318,7 @@ fun AuthScreen(
     title: 'MainActivity.kt',
     path: 'app/src/main/java/com/quickfix/app/MainActivity.kt',
     language: 'kotlin',
-    content: `package com.quickfix.app
+    content: `package com.kamxapp.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -334,10 +334,10 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.quickfix.app.data.model.AuthState
-import com.quickfix.app.ui.screens.*
-import com.quickfix.app.viewmodel.AuthViewModel
-import com.quickfix.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.data.model.AuthState
+import com.kamxapp.app.ui.screens.*
+import com.kamxapp.app.viewmodel.AuthViewModel
+import com.kamxapp.app.viewmodel.QuickFixViewModel
 
 class MainActivity : ComponentActivity() {
     private val quickFixViewModel: QuickFixViewModel by viewModels()
@@ -371,9 +371,9 @@ fun QuickFixNavHost(
 
     val startDest = when (val state = authState) {
         is AuthState.Authenticated -> when (state.user.role) {
-            com.quickfix.app.data.model.UserRole.CUSTOMER -> "customer_home"
-            com.quickfix.app.data.model.UserRole.TECHNICIAN -> "technician_portal"
-            com.quickfix.app.data.model.UserRole.ADMIN -> "admin_dashboard"
+            com.kamxapp.app.data.model.UserRole.CUSTOMER -> "customer_home"
+            com.kamxapp.app.data.model.UserRole.TECHNICIAN -> "technician_portal"
+            com.kamxapp.app.data.model.UserRole.ADMIN -> "admin_dashboard"
         }
         else -> "customer_home"
     }
@@ -387,7 +387,7 @@ fun QuickFixNavHost(
         }
         composable("profile_screen") {
             val user = (authState as? AuthState.Authenticated)?.user 
-                ?: com.quickfix.app.data.model.User(displayName = "Ananya Deshmukh", phoneNumber = "+91 98451 99221")
+                ?: com.kamxapp.app.data.model.User(displayName = "Ananya Deshmukh", phoneNumber = "+91 98451 99221")
             ProfileScreen(navController = navController, authViewModel = authViewModel, user = user)
         }
         composable("technician_portal") {
@@ -398,7 +398,7 @@ fun QuickFixNavHost(
         }
         composable("admin_dashboard") {
             val user = (authState as? AuthState.Authenticated)?.user
-            if (user?.role == com.quickfix.app.data.model.UserRole.ADMIN) {
+            if (user?.role == com.kamxapp.app.data.model.UserRole.ADMIN) {
                 AdminDashboardScreen(navController = navController, viewModel = quickFixViewModel)
             } else {
                 AdminLoginScreen(navController = navController, authViewModel = authViewModel)
@@ -411,7 +411,7 @@ fun QuickFixNavHost(
     title: 'AdminLoginScreen.kt',
     path: 'app/src/main/java/com/quickfix/app/ui/screens/AdminLoginScreen.kt',
     language: 'kotlin',
-    content: `package com.quickfix.app.ui.screens
+    content: `package com.kamxapp.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -434,10 +434,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.quickfix.app.data.model.AuthState
-import com.quickfix.app.data.model.User
-import com.quickfix.app.data.model.UserRole
-import com.quickfix.app.viewmodel.AuthViewModel
+import com.kamxapp.app.data.model.AuthState
+import com.kamxapp.app.data.model.User
+import com.kamxapp.app.data.model.UserRole
+import com.kamxapp.app.viewmodel.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -533,7 +533,7 @@ fun AdminLoginScreen(
     title: 'AdminDashboardScreen.kt',
     path: 'app/src/main/java/com/quickfix/app/ui/screens/AdminDashboardScreen.kt',
     language: 'kotlin',
-    content: `package com.quickfix.app.ui.screens
+    content: `package com.kamxapp.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -558,9 +558,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.quickfix.app.data.model.Booking
-import com.quickfix.app.data.model.User
-import com.quickfix.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.data.model.Booking
+import com.kamxapp.app.data.model.User
+import com.kamxapp.app.viewmodel.QuickFixViewModel
 
 private val DarkNavy = Color(0xFF0F172A)
 private val DeepBlue = Color(0xFF1E3A8A)
@@ -708,14 +708,14 @@ fun AdminDashboardScreen(
     title: 'QuickFixViewModel.kt',
     path: 'app/src/main/java/com/quickfix/app/viewmodel/QuickFixViewModel.kt',
     language: 'kotlin',
-    content: `package com.quickfix.app.viewmodel
+    content: `package com.kamxapp.app.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.firestore.FirebaseFirestore
-import com.quickfix.app.data.model.Booking
-import com.quickfix.app.data.model.CommissionSettings
-import com.quickfix.app.data.model.User
+import com.kamxapp.app.data.model.Booking
+import com.kamxapp.app.data.model.CommissionSettings
+import com.kamxapp.app.data.model.User
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -792,11 +792,11 @@ class QuickFixViewModel : ViewModel() {
 }
 
 android {
-    namespace = "com.quickfix.app"
+    namespace = "com.kamxapp.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.quickfix.app"
+        applicationId = "com.kamxapp.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
