@@ -26,7 +26,7 @@ export const FirebaseConfigModal: React.FC<FirebaseConfigModalProps> = ({ onClos
       "client_info": {
         "mobilesdk_app_id": "1:YOUR_FIREBASE_PROJECT_NUMBER:android:1d9f299ca49d24fd408f78",
         "android_client_info": {
-          "package_name": "com.quickfix.app"
+          "package_name": "com.kamxapp.app"
         }
       },
       "oauth_client": [],
@@ -72,7 +72,7 @@ service cloud.firestore {
                   Staging Setup
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-400">Requirements and configurations for native Android APK and Web execution</p>
+              <p className="text-[11px] text-slate-400">Requirements and configurations for KamXApp native Android APK and Web execution</p>
             </div>
           </div>
 
@@ -127,7 +127,7 @@ service cloud.firestore {
                 <ol className="list-decimal list-inside space-y-1 text-slate-300 pt-1">
                   <li><strong className="text-white">SHA-1 Certificate:</strong> Generate via <code className="text-amber-300 font-mono">./gradlew signingReport</code> and paste in Firebase Console Project Settings.</li>
                   <li><strong className="text-white">Phone Sign-In Provider:</strong> Enable under Firebase Console &gt; Build &gt; Authentication &gt; Sign-in method &gt; Phone.</li>
-                  <li><strong className="text-white">Package Name:</strong> Must match <code className="text-amber-300 font-mono">com.quickfix.app</code> declared in <code className="text-slate-400 font-mono">build.gradle.kts</code>.</li>
+                  <li><strong className="text-white">Package Name:</strong> Must match the Android application ID <code className="text-amber-300 font-mono">com.kamxapp.app</code> in <code className="text-slate-400 font-mono">build.gradle.kts</code>. The Kotlin namespace remains <code className="text-amber-300 font-mono">com.quickfix.app</code> and does not need to change.</li>
                   <li><strong className="text-white">Test Numbers:</strong> Add test phone numbers and their fixed test codes only in Firebase Console. These are for sandbox testing and do not send real SMS.</li>
                 </ol>
               </div>
