@@ -1,4 +1,4 @@
-package com.quickfix.app.ui.screens
+package com.kamxapp.app.ui.screens
 
 import android.app.Activity
 import android.content.Intent
@@ -29,8 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.quickfix.app.data.model.ServiceItem
-import com.quickfix.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.data.model.ServiceItem
+import com.kamxapp.app.viewmodel.QuickFixViewModel
 
 private val BrandBlue = Color(0xFF2563EB)
 private val DeepNavy = Color(0xFF0F172A)
