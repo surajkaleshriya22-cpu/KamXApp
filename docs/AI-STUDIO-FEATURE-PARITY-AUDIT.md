@@ -1,7 +1,7 @@
-# QuickFix India — AI Studio / Repository Feature Parity Audit
+# KamXApp — AI Studio / Repository Feature Parity Audit
 
 Audit date: 2026-11-15  
-Target repository: `surajkaleshriya22-cpu/KamXApp` (default branch: `main`)  
+Target repository: current KamXApp source repository (GitHub repository rename still pending)  
 Comparison repository: `surajkaleshriya22-cpu/legacy app`
 
 ## Scope and important limitation
@@ -12,8 +12,8 @@ This audit compares the two GitHub repositories currently accessible through the
 
 - `KamXApp`: 78 tracked files in the inspected recursive tree.
 - `legacy app`: 45 tracked files in the inspected recursive tree.
-- The target repository contains both a React/Vite web app and an Android Kotlin source tree.
-- The target's README explicitly describes it as a staging build, not a production-ready release.
+- The current source repository contains both a React/Vite web app and an Android Kotlin source tree.
+- The current source README explicitly describes it as a staging build, not a production-ready release.
 
 ## Feature areas found in KamXApp
 
@@ -66,7 +66,7 @@ The current `KamXApp` source is materially larger in several important areas:
 - `types/index.ts`: 7,823 characters vs 3,758; adds wallet transaction, service zone, geofence result, master payment configuration and admin authorization types.
 - The current repository also contains additional dedicated components not present in the older tree, including nearby stores, geofence radius map/modal, technician route map, place autocomplete, review modal, pending payouts section and service-zone/hardware-store data.
 
-This suggests the target repository has already gained multiple features beyond the older repository snapshot. It does **not** prove that every feature in the live AI Studio workspace has been carried over.
+This suggests the current source repository has already gained multiple features beyond the older repository snapshot. It does **not** prove that every feature in the live AI Studio workspace has been carried over.
 
 ## Known release blockers (from repository documentation and code structure)
 
@@ -89,4 +89,4 @@ This suggests the target repository has already gained multiple features beyond 
 
 ## Conclusion
 
-The available GitHub evidence does **not** support the claim that KamXApp is simply a reduced copy of the older legacy repository. In fact, the target repository contains substantial additions. The remaining gap is an authoritative comparison with the current live AI Studio project, followed by end-to-end verification of backend-dependent features.
+The available GitHub evidence does **not** support the claim that KamXApp is simply a reduced copy of the older legacy repository. In fact, the current source repository contains substantial additions. The remaining gap is an authoritative comparison with the current live AI Studio project, followed by end-to-end verification of backend-dependent features.
