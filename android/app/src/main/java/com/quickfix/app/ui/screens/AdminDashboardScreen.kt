@@ -86,7 +86,7 @@ fun AdminDashboardScreen(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (isEnglish) "QuickFix Admin HQ" else "QuickFix एडमिन मुख्यालय",
+                                if (isEnglish) "KamXApp Admin HQ" else "QuickFix एडमिन मुख्यालय",
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 fontSize = 18.sp
@@ -812,7 +812,7 @@ fun CommissionsTab(
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(if (isEnglish) "Channel Partner Payouts & Escrow" else "चैनल पार्टनर payout और एस्क्रो", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
-                    Text(if (isEnglish) "Payout processing is disabled. QuickFix has no connected payment provider or verified server-side payout ledger, so this app cannot approve, hold, reverse, or disburse funds." else "अभी payout बंद है। QuickFix में verified server-side payout ledger और payment provider जुड़ने तक पैसा approve, रोकना, वापस करना या भेजना संभव नहीं है।", fontSize = 12.sp, color = Color(0xFFB45309))
+                    Text(if (isEnglish) "Payout processing is disabled. KamXApp has no connected payment provider or verified server-side payout ledger, so this app cannot approve, hold, reverse, or disburse funds." else "अभी payout बंद है। QuickFix में verified server-side payout ledger और payment provider जुड़ने तक पैसा approve, रोकना, वापस करना या भेजना संभव नहीं है।", fontSize = 12.sp, color = Color(0xFFB45309))
                     Surface(
                         color = Color(0xFFFFFBEB),
                         shape = RoundedCornerShape(8.dp),
@@ -971,8 +971,8 @@ fun CommissionsTab(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(if (isEnglish) "Market-based service pricing" else "बाज़ार के अनुसार सेवा की कीमत", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
                     Text(
-                        if (isEnglish) "QuickFix does not apply a per-booking commission cut. The customer sees the service price before booking; partners receive the listed service amount subject to the published platform subscription and payment terms."
-                        else "QuickFix हर booking पर commission नहीं काटता। ग्राहक को booking से पहले सेवा की कीमत दिखाई जाएगी। पार्टनर को दिखाई गई सेवा राशि मिलेगी; लागू subscription और payment नियम अलग से दिखाए जाएँगे।",
+                        if (isEnglish) "KamXApp does not apply a per-booking commission cut. The customer sees the service price before booking; partners receive the listed service amount subject to the published platform subscription and payment terms."
+                        else "KamXApp हर booking पर commission नहीं काटता। ग्राहक को booking से पहले सेवा की कीमत दिखाई जाएगी। पार्टनर को दिखाई गई सेवा राशि मिलेगी; लागू subscription और payment नियम अलग से दिखाए जाएँगे।",
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
@@ -1027,7 +1027,7 @@ fun ReviewsTab(bookings: List<Booking>) {
                         Text(booking.reviewTags.joinToString(" • "), fontSize = 10.sp, color = BrandBlue)
                     }
                     if (booking.reviewAdminReply.isNotBlank()) {
-                        Text("QuickFix response: ${booking.reviewAdminReply}", fontSize = 11.sp, color = BrandBlue)
+                        Text("KamXApp response: ${booking.reviewAdminReply}", fontSize = 11.sp, color = BrandBlue)
                     }
                 }
             }
