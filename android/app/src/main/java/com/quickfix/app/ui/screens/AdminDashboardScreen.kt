@@ -1,4 +1,6 @@
 package com.kamxapp.app.ui.screens
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -84,6 +86,11 @@ fun AdminDashboardScreen(
             TopAppBar(
                 title = {
                     Column {
+                        Image(
+                            painter = painterResource(id = com.kamxapp.app.R.drawable.kamxapp_brand_mark),
+                            contentDescription = "KamXApp — हर काम का एक समाधान",
+                            modifier = Modifier.size(38.dp)
+                        )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 if (isEnglish) "KamXApp Admin HQ" else "KamXApp एडमिन मुख्यालय",
