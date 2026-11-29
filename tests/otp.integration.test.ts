@@ -221,6 +221,7 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
   assert.equal(feedBooking.paymentMethod, 'upi');
   assert.equal(feedBooking.paymentStatus, 'pending');
   assert.equal('technicianUid' in feedBooking, false, 'customer feed must not expose partner UID');
+  assert.equal('technicianId' in feedBooking, false, 'customer feed must not expose partner UID through the legacy alias');
   assert.equal('adminCommission' in feedBooking, false, 'customer feed must not expose admin commission');
   assert.equal('technicianPayout' in feedBooking, false, 'customer feed must not expose partner payout');
   assert.equal('startOtp' in feedBooking, false, 'customer feed must not expose private OTP in the general feed');
