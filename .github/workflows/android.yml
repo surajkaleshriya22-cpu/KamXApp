@@ -81,13 +81,13 @@ jobs:
           if project_id != "quickfix-india":
               raise SystemExit(f"Wrong Firebase project: expected quickfix-india, got {project_id!r}")
 
-          expected_app_id = "1:731570128431:android:887008c924cca44e3568da"
+          expected_app_id = "1:731570128431:android:c77af0497c9b66a63568da"
           matching_clients = [
               c for c in data.get("client", [])
-              if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.quickfix.app"
+              if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.kamxapp.app"
           ]
           if not matching_clients:
-              raise SystemExit("Wrong Firebase Android package: expected com.quickfix.app")
+              raise SystemExit("Wrong Firebase Android package: expected com.kamxapp.app")
 
           app_ids = {
               c.get("client_info", {}).get("mobilesdk_app_id")
