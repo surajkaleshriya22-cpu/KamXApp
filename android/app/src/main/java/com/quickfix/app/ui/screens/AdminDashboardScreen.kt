@@ -566,10 +566,25 @@ fun BookingsTab(
 
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(booking.serviceTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = TextPrimary)
-                    Text("Customer: ${booking.customerName}", fontSize = 12.sp, color = TextSecondary)
+                    val rawCustomerName = booking.customerName.trim()
+                    val safeCustomerName = if (rawCustomerName.contains("quickfix", ignoreCase = true) || rawCustomerName.isBlank()) "KamXApp Customer" else rawCustomerName
+                    val normalizedState = booking.state.trim()
+                    val normalizedDistrict = booking.district.trim().removeSuffix(" Division").trim()
+                    val cityIsContradictory = booking.city.contains("bengaluru", ignoreCase = true) && normalizedState.equals("Madhya Pradesh", ignoreCase = true)
+                    val addressParts = booking.customerAddress.split(",").map { it.trim() }.filter { part ->
+                        part.isNotBlank() && !(cityIsContradictory && part.contains("bengaluru", ignoreCase = true))
+                    }
+                    val locationParts = (addressParts + listOf(
+                        if (cityIsContradictory) "" else booking.city,
+                        booking.tehsil,
+                        normalizedDistrict,
+                        normalizedState,
+                        booking.pincode
+                    )).map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+                    Text("Customer: $safeCustomerName", fontSize = 12.sp, color = TextSecondary)
                     Text("Assigned: ${booking.technicianName ?: "Pending Allocation"}", fontSize = 12.sp, color = TextSecondary)
                     Text("Booking total: ₹${booking.totalAmount}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DeepBlue)
-                    Text("Location: ${listOf(booking.customerAddress, booking.city, booking.tehsil, booking.district, booking.state, booking.pincode).filter { it.isNotBlank() }.joinToString(", ")}", fontSize = 11.sp, color = TextSecondary)
+                    Text("Location: ${locationParts.joinToString(", ")}", fontSize = 11.sp, color = TextSecondary)
                     if (booking.scheduledDate.isNotBlank() || booking.scheduledTimeSlot.isNotBlank()) Text("Schedule: ${booking.scheduledDate} ${booking.scheduledTimeSlot}", fontSize = 11.sp, color = TextSecondary)
                     if (booking.customerPhone.isNotBlank()) Text("Customer phone: ${booking.customerPhone}", fontSize = 11.sp, color = TextSecondary)
                     if (booking.technicianPhone.isNotBlank()) Text("Partner phone: ${booking.technicianPhone}", fontSize = 11.sp, color = TextSecondary)
