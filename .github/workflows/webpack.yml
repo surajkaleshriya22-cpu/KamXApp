@@ -1,4 +1,4 @@
-name: QuickFix India Vite Build
+name: KamXApp Web Build
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: quickfix-vite-${{ github.ref }}
+  group: kamxapp-vite-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
