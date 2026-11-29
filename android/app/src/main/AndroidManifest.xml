@@ -16,7 +16,7 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
-        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="quickfix_job_alerts" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="kamxapp_job_alerts" />
 
         <service
             android:name=".notifications.QuickFixMessagingService"
