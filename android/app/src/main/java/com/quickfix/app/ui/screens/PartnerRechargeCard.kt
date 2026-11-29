@@ -1,4 +1,4 @@
-package com.quickfix.app.ui.screens
+package com.kamxapp.app.ui.screens
 
 import android.app.Activity
 import android.content.Context
