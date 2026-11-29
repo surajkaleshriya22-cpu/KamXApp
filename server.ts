@@ -243,7 +243,7 @@ const notifyEligiblePartnersOfBooking = async (
       devices: tokenEntries.length
     };
   } catch (error) {
-    console.error('QuickFix partner booking push notification failed:', error instanceof Error ? error.name : 'unknown error');
+    console.error('KamXApp partner booking push notification failed:', error instanceof Error ? error.name : 'unknown error');
     return { status: 'failed', eligiblePartners: 0, devices: 0 };
   }
 };
@@ -373,7 +373,7 @@ app.get('/api/rates/quote', authenticateFirebaseUser, async (req: Request, res: 
   }
 });
 
-// Customer identity registration. The permanent QuickFix ID is issued only by the server.
+// Customer identity registration. The permanent KamXApp account ID is issued only by the server.
 app.post('/api/customers/register', authenticateFirebaseUser, async (req: Request, res: Response) => {
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure customer registration is temporarily unavailable.' });
