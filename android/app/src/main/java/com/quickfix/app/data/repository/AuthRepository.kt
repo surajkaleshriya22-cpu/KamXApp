@@ -1,4 +1,4 @@
-package com.quickfix.app.data.repository
+package com.kamxapp.app.data.repository
 
 import android.app.Activity
 import com.google.firebase.FirebaseException
@@ -9,8 +9,8 @@ import com.google.firebase.auth.PhoneAuthProvider
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.Timestamp
-import com.quickfix.app.data.model.User
-import com.quickfix.app.data.model.UserRole
+import com.kamxapp.app.data.model.User
+import com.kamxapp.app.data.model.UserRole
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
