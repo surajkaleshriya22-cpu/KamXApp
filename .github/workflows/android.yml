@@ -1,4 +1,4 @@
-name: QuickFix India Android APK
+name: KamXApp Android APK
 # Manual dispatch is available; pushes to main also build the current debug APK.
 
 on:
@@ -94,7 +94,7 @@ jobs:
               for c in matching_clients
           }
           if expected_app_id not in app_ids:
-              raise SystemExit("Firebase Android app ID does not match the registered QuickFix India app")
+              raise SystemExit("Firebase Android app ID does not match the registered KamXApp app")
 
           print("Firebase project, Android package, and Android app ID verified.")
           PY
@@ -139,6 +139,6 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: quickfix-india-debug-apk
+          name: kamxapp-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
