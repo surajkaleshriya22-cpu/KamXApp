@@ -1,4 +1,4 @@
-package com.quickfix.app
+package com.kamxapp.app
 
 import android.os.Bundle
 import android.app.NotificationChannel
@@ -22,20 +22,20 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.quickfix.app.data.model.AuthState
-import com.quickfix.app.ui.screens.*
-import com.quickfix.app.viewmodel.AuthViewModel
-import com.quickfix.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.data.model.AuthState
+import com.kamxapp.app.ui.screens.*
+import com.kamxapp.app.viewmodel.AuthViewModel
+import com.kamxapp.app.viewmodel.QuickFixViewModel
 import com.razorpay.PaymentData
 import com.razorpay.PaymentResultWithDataListener
-import com.quickfix.app.ui.screens.PartnerRechargePaymentResult
-import com.quickfix.app.ui.screens.LocalQuickFixLanguage
+import com.kamxapp.app.ui.screens.PartnerRechargePaymentResult
+import com.kamxapp.app.ui.screens.LocalQuickFixLanguage
 
 class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
     private var notificationBookingId by mutableStateOf<String?>(null)
 
     private fun readBookingNotification(source: android.content.Intent?) {
-        val id = source?.takeIf { it.action == "com.quickfix.app.OPEN_JOB_FEED" }
+        val id = source?.takeIf { it.action == "com.kamxapp.app.OPEN_JOB_FEED" }
             ?.getStringExtra("bookingId")
             ?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{1,150}")) }
         if (id != null) notificationBookingId = id
@@ -126,12 +126,12 @@ fun QuickFixNavHost(
     LaunchedEffect(authState, notificationBookingId) {
         val authenticated = authState as? AuthState.Authenticated ?: return@LaunchedEffect
         val destination = when (authenticated.user.role) {
-            com.quickfix.app.data.model.UserRole.CUSTOMER -> "customer_home"
-            com.quickfix.app.data.model.UserRole.CHANNEL_PARTNER,
-            com.quickfix.app.data.model.UserRole.TECHNICIAN -> "technician_portal"
-            com.quickfix.app.data.model.UserRole.ADMIN -> "admin_dashboard"
+            com.kamxapp.app.data.model.UserRole.CUSTOMER -> "customer_home"
+            com.kamxapp.app.data.model.UserRole.CHANNEL_PARTNER,
+            com.kamxapp.app.data.model.UserRole.TECHNICIAN -> "technician_portal"
+            com.kamxapp.app.data.model.UserRole.ADMIN -> "admin_dashboard"
         }
-        if (authenticated.user.role == com.quickfix.app.data.model.UserRole.CHANNEL_PARTNER || authenticated.user.role == com.quickfix.app.data.model.UserRole.TECHNICIAN) {
+        if (authenticated.user.role == com.kamxapp.app.data.model.UserRole.CHANNEL_PARTNER || authenticated.user.role == com.kamxapp.app.data.model.UserRole.TECHNICIAN) {
             val bookingId = notificationBookingId
             if (!bookingId.isNullOrBlank()) {
                 navController.navigate("technician_portal?bookingId=$bookingId") {
@@ -143,7 +143,7 @@ fun QuickFixNavHost(
             }
         }
         val currentRoute = navController.currentDestination?.route
-        val isPartnerRole = authenticated.user.role == com.quickfix.app.data.model.UserRole.CHANNEL_PARTNER || authenticated.user.role == com.quickfix.app.data.model.UserRole.TECHNICIAN
+        val isPartnerRole = authenticated.user.role == com.kamxapp.app.data.model.UserRole.CHANNEL_PARTNER || authenticated.user.role == com.kamxapp.app.data.model.UserRole.TECHNICIAN
         val alreadyOnPartnerPortal = isPartnerRole && currentRoute?.startsWith("technician_portal") == true
         if (currentRoute != destination && !alreadyOnPartnerPortal) {
             navController.navigate(destination) {
@@ -156,10 +156,10 @@ fun QuickFixNavHost(
     // Remember logged in users: if authenticated, start at appropriate screen, otherwise auth_screen
     val startDest = when (val state = authState) {
         is AuthState.Authenticated -> when (state.user.role) {
-            com.quickfix.app.data.model.UserRole.CUSTOMER -> "customer_home"
-            com.quickfix.app.data.model.UserRole.CHANNEL_PARTNER,
-            com.quickfix.app.data.model.UserRole.TECHNICIAN -> "technician_portal"
-            com.quickfix.app.data.model.UserRole.ADMIN -> "admin_dashboard"
+            com.kamxapp.app.data.model.UserRole.CUSTOMER -> "customer_home"
+            com.kamxapp.app.data.model.UserRole.CHANNEL_PARTNER,
+            com.kamxapp.app.data.model.UserRole.TECHNICIAN -> "technician_portal"
+            com.kamxapp.app.data.model.UserRole.ADMIN -> "admin_dashboard"
         }
         else -> "customer_home" // Allows browsing services with auth gate for booking
     }
@@ -212,7 +212,7 @@ fun QuickFixNavHost(
         composable("admin_dashboard") {
             val user = (authState as? AuthState.Authenticated)?.user
             val isWhitelisted = user?.email?.trim()?.lowercase() in listOf("surajkaleshriya22@gmail.com", "ops.admin@quickfix.in")
-            if (user?.role == com.quickfix.app.data.model.UserRole.ADMIN && isWhitelisted) {
+            if (user?.role == com.kamxapp.app.data.model.UserRole.ADMIN && isWhitelisted) {
                 AdminDashboardScreen(navController = navController, viewModel = quickFixViewModel)
             } else {
                 AdminLoginScreen(navController = navController, authViewModel = authViewModel)
