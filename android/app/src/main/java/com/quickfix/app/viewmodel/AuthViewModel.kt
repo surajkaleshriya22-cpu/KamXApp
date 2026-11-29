@@ -1,15 +1,15 @@
-package com.quickfix.app.viewmodel
+package com.kamxapp.app.viewmodel
 
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.PhoneAuthProvider
-import com.quickfix.app.data.model.AuthState
-import com.quickfix.app.data.model.User
-import com.quickfix.app.data.model.UserRole
-import com.quickfix.app.data.repository.AuthRepository
-import com.quickfix.app.notifications.QuickFixNotificationTokenRegistrar
+import com.kamxapp.app.data.model.AuthState
+import com.kamxapp.app.data.model.User
+import com.kamxapp.app.data.model.UserRole
+import com.kamxapp.app.data.repository.AuthRepository
+import com.kamxapp.app.notifications.QuickFixNotificationTokenRegistrar
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -160,7 +160,7 @@ class AuthViewModel(
                     "ERROR_INVALID_PHONE_NUMBER", "ERROR_MISSING_PHONE_NUMBER" ->
                         "मोबाइल नंबर सही नहीं है। देश कोड +91 के साथ 10 अंकों का नंबर जाँचें।"
                     "ERROR_APP_NOT_AUTHORIZED" ->
-                        "Firebase ने इस Android ऐप को अनुमति नहीं दी। Firebase Console में com.quickfix.app का package name और SHA-1/SHA-256 fingerprints जाँचें।"
+                        "Firebase ने इस Android ऐप को अनुमति नहीं दी। Firebase Console में com.kamxapp.app का package name और SHA-1/SHA-256 fingerprints जाँचें।"
                     "ERROR_CAPTCHA_CHECK_FAILED" ->
                         "Firebase की ऐप-सत्यापन जाँच पूरी नहीं हुई। Google Play services, इंटरनेट और Firebase App Verification configuration जाँचें।"
                     "ERROR_QUOTA_EXCEEDED" ->
