@@ -11,7 +11,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.kamxapp.app.MainActivity
 
-class QuickFixMessagingService : FirebaseMessagingService() {
+class KamXAppMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         super.onNewToken(token)
         QuickFixNotificationTokenRegistrar.register(token)
@@ -31,7 +31,7 @@ class QuickFixMessagingService : FirebaseMessagingService() {
         val intent = Intent(this, MainActivity::class.java).apply {
             action = "com.kamxapp.app.OPEN_JOB_FEED"
             putExtra("bookingId", bookingId)
-            data = android.net.Uri.parse("quickfix://booking/$bookingId")
+            data = android.net.Uri.parse("kamxapp://booking/$bookingId")
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         val pendingIntent = PendingIntent.getActivity(
