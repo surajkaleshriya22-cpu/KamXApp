@@ -284,7 +284,7 @@ export const CustomerHome: React.FC = () => {
           </button>
         </div>
 
-        {/* All QuickFix partner categories */}
+        {/* All KamXApp partner categories */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">{language === 'hi' ? 'पार्टनर की श्रेणी चुनें' : 'Choose a Partner Category'}</h2>
