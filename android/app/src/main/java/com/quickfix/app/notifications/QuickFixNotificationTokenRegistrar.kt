@@ -31,7 +31,7 @@ object QuickFixNotificationTokenRegistrar {
                         Thread {
                             var connection: HttpURLConnection? = null
                             try {
-                                connection = (URL("${'${ApiConfig.BASE_URL}'}/api/partners/notifications/token")
+                                connection = (URL("${ApiConfig.BASE_URL}/api/partners/notifications/token")
                                     .openConnection() as HttpURLConnection).apply {
                                     requestMethod = "DELETE"
                                     connectTimeout = 10000
@@ -72,7 +72,7 @@ object QuickFixNotificationTokenRegistrar {
                 Thread {
                     var connection: HttpURLConnection? = null
                     try {
-                        connection = (URL("${'${ApiConfig.BASE_URL}'}/api/partners/notifications/token")
+                        connection = (URL("${ApiConfig.BASE_URL}/api/partners/notifications/token")
                             .openConnection() as HttpURLConnection).apply {
                             requestMethod = "POST"
                             connectTimeout = 15000
