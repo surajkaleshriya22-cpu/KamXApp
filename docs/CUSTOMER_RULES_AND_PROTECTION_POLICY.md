@@ -1,7 +1,7 @@
-# QuickFix India — Customer Rules & Protection Policy (Draft)
+# KamXApp — Customer Rules & Protection Policy (Draft)
 
 **Status:** Proposed product policy for review; not yet enforced by the app or backend.
-**Applies to:** Customers using QuickFix India to request services from Channel Partners.
+**Applies to:** Customers using KamXApp to request services from Channel Partners.
 **Principle:** Fair treatment, transparent pricing, safe service, and evidence-based dispute resolution for both customers and partners.
 
 ## 1. Booking and price transparency
@@ -15,7 +15,7 @@
 - Offer clear payment methods and issue a receipt or in-app payment confirmation.
 - If payment is not received, send a reminder and provide a way to report a payment failure or dispute.
 - Do not automatically treat a failed payment, network error, or good-faith price dispute as fraud.
-- After notice and a fair opportunity to respond, QuickFix may temporarily restrict new bookings for an overdue, undisputed amount. Restore access when payment is confirmed or the dispute is resolved.
+- After notice and a fair opportunity to respond, KamXApp may temporarily restrict new bookings for an overdue, undisputed amount. Restore access when payment is confirmed or the dispute is resolved.
 - Never debit a customer's saved payment method or impose a penalty without valid authorization and clear prior disclosure.
 
 ## 3. Respectful and safe conduct
@@ -26,7 +26,7 @@ Customers must not:
 - demand work outside the confirmed booking, force a price change, or prevent a partner from leaving after the agreed work is stopped or completed;
 - request illegal, dangerous, or out-of-scope services, or ask a partner to handle unsafe equipment/conditions without appropriate safeguards;
 - give a deliberately false address, impersonate another customer, create a deceptive booking, or arrange a visit for an undisclosed person/location;
-- withhold payment for authorized completed work without raising a genuine, documented dispute through QuickFix;
+- withhold payment for authorized completed work without raising a genuine, documented dispute through KamXApp;
 - confiscate or threaten to damage a partner's phone, tools, vehicle, documents, or personal belongings;
 - misuse, publish, record, or share a partner's private phone number, identity documents, images, conversations, or live location without permission or lawful basis;
 - retaliate against a partner for refusing unsafe, illegal, unpaid, or out-of-scope work, or for reporting a safety concern.
@@ -76,7 +76,7 @@ Except where an urgent safety risk requires immediate protective action, notify 
 
 ## 9. Two-sided identity, address, and visit-safety verification
 
-QuickFix must verify both sides of every service booking, with stronger safeguards for in-person visits:
+KamXApp must verify both sides of every service booking, with stronger safeguards for in-person visits:
 
 ### Customer / service-location record
 - Before a booking is dispatched, collect and verify the customer's mobile number by OTP and record the customer's name and the complete service address: house/flat, street/locality, landmark, city, district, state, PIN code, and service-location contact instructions.
@@ -109,7 +109,7 @@ QuickFix must verify both sides of every service booking, with stronger safeguar
 - Publish a grievance contact and escalation route before production launch.
 
 ## 11. Product and backend requirements before enforcement
-This policy is not implemented merely by adding this document. Before claiming enforcement, QuickFix must implement and test:
+This policy is not implemented merely by adding this document. Before claiming enforcement, KamXApp must implement and test:
 - customer-facing policy acknowledgement and accessible Hindi/English policy screens;
 - itemized estimate, approval of extra work, invoice, receipt, and payment status;
 - complaint/report flow for both parties, evidence access controls, case status, and audit log;
