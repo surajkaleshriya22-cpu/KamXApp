@@ -1535,6 +1535,9 @@ app.get('/api/partners/bookings/mine', authenticateFirebaseUser, async (req: Req
         pricingStatus: String(item.pricingStatus || ''),
         quoteRange: quoteRange ? { minimum: Number(quoteRange.minimum || 0), maximum: Number(quoteRange.maximum || 0) } : null,
         price: Number(item.price || 0),
+        visitingCharges: Number(item.visitingCharges || 0),
+        discount: Number(item.discount || 0),
+        taxes: Number(item.taxes || 0),
         totalAmount: Number(item.totalAmount || 0),
         acceptedAt: String(item.acceptedAt || ''),
         serviceDeadline: String(item.serviceDeadline || ''),
@@ -1577,6 +1580,7 @@ app.get('/api/partners/bookings', authenticateFirebaseUser, async (req: Request,
         const booking = document.data();
         return {
           id: document.id,
+          serviceId: String(booking.serviceId || ''),
           serviceTitle: String(booking.serviceTitle || ''),
           category: String(booking.category || ''),
           customerName: String(booking.customerName || ''),
@@ -1592,6 +1596,9 @@ app.get('/api/partners/bookings', authenticateFirebaseUser, async (req: Request,
           notes: typeof booking.notes === 'string' ? booking.notes : '',
           status: String(booking.status || 'assigned'),
           price: Number(booking.price || 0),
+          visitingCharges: Number(booking.visitingCharges || 0),
+          discount: Number(booking.discount || 0),
+          taxes: Number(booking.taxes || 0),
           totalAmount: Number(booking.totalAmount || 0),
           lineItems: Array.isArray(booking.lineItems) ? booking.lineItems.map((line: any) => ({
             serviceId: String(line.serviceId || ''),
@@ -1622,7 +1629,8 @@ app.get('/api/partners/bookings', authenticateFirebaseUser, async (req: Request,
           pricingStatus: String(booking.pricingStatus || ''),
           serviceDeadline: typeof booking.serviceDeadline === 'string' ? booking.serviceDeadline : '',
           acceptedAt: typeof booking.acceptedAt === 'string' ? booking.acceptedAt : '',
-          createdAt: booking.createdAt && typeof booking.createdAt.toDate === 'function' ? booking.createdAt.toDate().toISOString() : String(booking.createdAt || '')
+          createdAt: booking.createdAt && typeof booking.createdAt.toDate === 'function' ? booking.createdAt.toDate().toISOString() : String(booking.createdAt || ''),
+          updatedAt: booking.updatedAt && typeof booking.updatedAt.toDate === 'function' ? booking.updatedAt.toDate().toISOString() : String(booking.updatedAt || '')
         };
       });
 
