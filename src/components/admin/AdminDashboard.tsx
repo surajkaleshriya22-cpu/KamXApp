@@ -3357,7 +3357,7 @@ export const AdminDashboard: React.FC = () => {
                       INV-{selectedReceiptBooking.id}
                     </span>
                   </h3>
-                  <p className="text-[10px] text-slate-400">QuickFix Home Services Marketplace Pvt Ltd</p>
+                  <p className="text-[10px] text-slate-400">KamXApp Home Services Marketplace</p>
                 </div>
               </div>
 
@@ -3375,7 +3375,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="p-3 bg-slate-900 rounded-xl border border-slate-800/80 space-y-1">
                 <div className="flex justify-between items-start">
                   <div>
-                    <h4 className="font-bold text-white text-sm">QuickFix Technologies India Pvt Ltd</h4>
+                    <h4 className="font-bold text-white text-sm">KamXApp Technologies India</h4>
                     <p className="text-[11px] text-slate-400">Embassy TechVillage, Outer Ring Road, Bengaluru - 560103</p>
                     <p className="text-[11px] text-slate-400 font-mono">Tax registration details are not configured</p>
                   </div>
