@@ -722,7 +722,7 @@ class QuickFixViewModel : ViewModel() {
             id = bookingId,
             serviceTitle = serviceTitle,
             category = category,
-            customerName = firebaseUser.displayName ?: "QuickFix Customer",
+            customerName = firebaseUser.displayName ?: "KamXApp Customer",
             customerAddress = customerAddress.trim(),
             status = "requested",
             technicianName = null,
