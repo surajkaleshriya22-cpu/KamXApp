@@ -1944,14 +1944,31 @@ app.get('/api/admin/bookings', authenticateFirebaseUser, requireServerAdmin, asy
       const b = document.data();
       const serviceArea = b.serviceArea && typeof b.serviceArea === 'object' ? b.serviceArea : {};
       const quoteRange = b.quoteRange && typeof b.quoteRange === 'object' ? b.quoteRange : null;
+      const state = String(serviceArea.state || '').trim();
+      const district = String(serviceArea.district || '').trim().replace(/\\s+Division$/i, '').trim();
+      const tehsil = String(serviceArea.tehsil || '').trim();
+      const rawCity = String(b.city || '').trim();
+      const isMadhyaPradesh = state.toLocaleLowerCase('en-IN') === 'madhya pradesh';
+      const obsoleteBengaluruLabels = new Set(['bengaluru', 'bangalore', 'bengaluru urban', 'bangalore urban']);
+      const city = isMadhyaPradesh && obsoleteBengaluruLabels.has(rawCity.toLocaleLowerCase('en-IN'))
+        ? (tehsil || district) : rawCity;
+      const knownLocationParts = new Set([city, tehsil, district, String(b.pincode || '').trim()].filter(Boolean).map(value => value.toLocaleLowerCase('en-IN')));
+      const customerAddress = String(b.customerAddress || b.address || '').split(',')
+        .map(part => part.trim())
+        .filter(part => part &&
+          !(isMadhyaPradesh && obsoleteBengaluruLabels.has(part.toLocaleLowerCase('en-IN'))) &&
+          !knownLocationParts.has(part.toLocaleLowerCase('en-IN')))
+        .join(', ');
+      const rawCustomerName = String(b.customerName || '').trim();
+      const customerName = !rawCustomerName || /quickfix/i.test(rawCustomerName) ? 'Customer' : rawCustomerName;
       return {
         id: document.id, serviceId: String(b.serviceId || ''),
         serviceTitle: String(b.serviceTitle || b.serviceName || 'KamXApp Service'),
         category: String(b.category || ''), customerUid: String(b.customerUid || ''),
-        customerName: String(b.customerName || ''), customerPhone: String(b.customerPhone || ''),
-        customerAddress: String(b.customerAddress || b.address || ''), city: String(b.city || ''),
-        pincode: String(b.pincode || ''), state: String(serviceArea.state || ''),
-        district: String(serviceArea.district || ''), tehsil: String(serviceArea.tehsil || ''),
+        customerName, customerPhone: String(b.customerPhone || ''),
+        customerAddress, city,
+        pincode: String(b.pincode || ''), state,
+        district, tehsil,
         scheduledDate: String(b.scheduledDate || ''), scheduledTimeSlot: String(b.scheduledTimeSlot || ''),
         notes: String(b.notes || ''), status: String(b.status || 'requested'),
         technicianId: String(b.technicianUid || b.technicianId || ''),
