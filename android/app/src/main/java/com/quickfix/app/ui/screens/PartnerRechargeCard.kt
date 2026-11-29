@@ -51,7 +51,7 @@ object PartnerRechargePaymentResult {
 private suspend fun rechargeApi(path: String, payload: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
     val token = FirebaseAuth.getInstance().currentUser?.getIdToken(true)?.awaitToken()
         ?: throw IllegalStateException("Partner login session नहीं मिला।")
-    val connection = (URL("https://quickfix-india.onrender.com/api/partners/recharge/" + path).openConnection() as HttpURLConnection)
+    val connection = (URL("https://quickfix-india-1.onrender.com/api/partners/recharge/" + path).openConnection() as HttpURLConnection)
     try {
         connection.requestMethod = if (payload == null) "GET" else "POST"
         connection.connectTimeout = 15000
