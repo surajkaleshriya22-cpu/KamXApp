@@ -612,12 +612,14 @@ fun ServiceBookingScreen(
                             Text(if (isEnglish) "Materials are not included. The customer must supply all required materials." else "सामग्री सेवा शुल्क में शामिल नहीं है। सभी आवश्यक सामग्री ग्राहक को स्वयं देनी होगी।", color = TextSecondary, fontSize = 11.sp)
                             if (q.rateSourceName.isNotBlank()) Text("${if (isEnglish) "Rate source" else "रेट स्रोत"}: ${q.rateSourceName}", color = TextSecondary, fontSize = 10.sp)
                         }
-                        customerQuote != null -> Text(if (isEnglish) "No admin-approved rate is available for this service and area. Ask the partner for an itemised quote and approve it before work begins." else "इस सेवा और क्षेत्र के लिए एडमिन-मंजूर रेट उपलब्ध नहीं है। काम शुरू होने से पहले पार्टनर से मदवार कोटेशन लेकर मंजूर करें।", color = Color(0xFFB45309), fontSize = 12.sp)
+                        customerQuote != null -> Text(if (isEnglish) "Booking is unavailable until KamXApp publishes an approved fixed rate for this service and area." else "इस सेवा और क्षेत्र का मंजूर तय रेट प्रकाशित होने तक बुकिंग उपलब्ध नहीं है।", color = Color(0xFFB45309), fontSize = 12.sp)
                         else -> Text(if (isEnglish) "Enter state, district, tehsil and quantity to check the approved local rate." else "मंजूर स्थानीय रेट देखने के लिए राज्य, जिला, तहसील और मात्रा भरें।", color = TextSecondary, fontSize = 12.sp)
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = priceConsentAccepted, onCheckedChange = { priceConsentAccepted = it }, enabled = customerQuote != null && !quoteLoading)
-                        Text(if (isEnglish) { if (customerQuote?.quoteAvailable == true) "I have reviewed and accept the displayed price range." else "I understand that no fixed rate is available yet; I will review and approve an itemised quote before work starts." } else { if (customerQuote?.quoteAvailable == true) "मैंने ऊपर दिखाया गया रेट/अनुमान पढ़ लिया है और इसे स्वीकार करता/करती हूँ।" else "मैं समझता/समझती हूँ कि अभी निश्चित रेट उपलब्ध नहीं है; काम शुरू होने से पहले मदवार कोटेशन लेकर मंजूर करूँगा/करूँगी।" }, color = TextPrimary, fontSize = 11.sp)
+                    if (customerQuote?.quoteAvailable == true) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = priceConsentAccepted, onCheckedChange = { priceConsentAccepted = it }, enabled = !quoteLoading)
+                            Text(if (isEnglish) "I have reviewed and accept the displayed fixed service rate." else "मैंने दिखाया गया तय सेवा रेट पढ़कर स्वीकार किया है।", color = TextPrimary, fontSize = 11.sp)
+                        }
                     }
                 }
             }
