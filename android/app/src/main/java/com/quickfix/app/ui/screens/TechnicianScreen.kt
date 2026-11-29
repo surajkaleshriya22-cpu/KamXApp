@@ -674,11 +674,12 @@ fun TechnicianScreen(
                                             }
                                         }
                                     }
-                                    Text("हर अतिरिक्त काम/सामग्री के लिए ग्राहक की अलग मंजूरी जरूरी है।", fontSize = 10.sp, color = TextSecondary)
+                                    Text("सामग्री सेवा शुल्क में शामिल नहीं है। सभी आवश्यक सामग्री ग्राहक स्वयं उपलब्ध कराएगा।", fontSize = 10.sp, color = TextSecondary)
                                 }
                             } else {
                                 Text("इस पुरानी booking में item-wise approved rate snapshot उपलब्ध नहीं है।", fontSize = 10.sp, color = Color(0xFFB45309))
                             }
+                            Text("सामग्री सेवा शुल्क में शामिल नहीं है। सभी आवश्यक सामग्री ग्राहक स्वयं उपलब्ध कराएगा।", fontSize = 10.sp, color = TextSecondary)
                             Button(
                                 onClick = {
                                     acceptingJobId = job.id
