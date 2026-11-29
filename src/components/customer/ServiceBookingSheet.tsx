@@ -225,9 +225,9 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
       setPriceAccepted(false);
       setQuoteMessage(allPriced
         ? 'Har item ka rate published local rate card se calculate hua hai.'
-        : 'Kuch items ka published rate nahi mila. Unka estimate inspection ke baad milega; abhi payment nahi hogi.');
+        : 'Kuch services ka approved fixed rate abhi publish nahi hua hai. Rate publish hone tak booking available nahi hai.');
     } catch {
-      setQuoteMessage('Rate service abhi available nahi hai. Aap inspection/quotation booking bhej sakte hain.');
+      setQuoteMessage('Is service aur area ka approved fixed rate abhi publish nahi hua hai. Rate publish hone par booking khulegi.');
     } finally {
       setIsLoadingQuote(false);
     }
@@ -546,7 +546,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
               </select>
               <button type="button" onClick={addBasketLine} disabled={!additionalServiceId || basketLines.length >= 20} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">+ Add</button>
             </div>
-            <p className="text-xs text-slate-600">Har kaam ka rate Admin ke published local rate card se server calculate karega. Jis kaam ka rate available nahi hoga, uske liye inspection/quotation lagega. Customer ke liye koi rate approval request nahi.</p>
+            <p className="text-xs text-slate-600">हर सेवा का रेट Admin द्वारा मंजूर और प्रकाशित स्थानीय rate card से आएगा। तय रेट प्रकाशित होने से पहले booking स्वीकार नहीं होगी।</p>
             {quoteMessage && <p className="text-xs text-slate-600">{quoteMessage}</p>}
           </div>
 
@@ -653,7 +653,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
                       {line.priced && <div className="text-[10px] font-semibold text-amber-800">Materials are not included. Customer must supply all required materials.</div>}
                       {!line.priced && <div className="text-[10px] font-semibold text-amber-700">Booking unavailable until the approved fixed rate is published.</div>}
                     </div>
-                    <strong className="shrink-0">{line.priced ? `₹${line.minimum} – ₹${line.maximum}` : 'After inspection'}</strong>
+                    <strong className="shrink-0">{line.priced ? `₹${line.minimum} – ₹${line.maximum}` : 'Rate unavailable'}</strong>
                   </div>
                 ))}
                 <div className="flex justify-between border-t border-slate-300 pt-2 text-sm font-bold">
@@ -675,7 +675,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
         <div className="sticky bottom-0 bg-white border-t border-slate-200 p-4 flex items-center justify-between gap-4">
           <div>
             <span className="text-[11px] text-slate-500 block">Total Amount</span>
-            <span className="text-lg font-extrabold text-blue-700 font-mono">{totalAmount === null ? 'Quote after inspection' : `₹${totalAmount}${quoteMaximum !== basePrice ? ` – ₹${quoteMaximum}` : ''}`}</span>
+            <span className="text-lg font-extrabold text-blue-700 font-mono">{totalAmount === null ? 'Rate unavailable' : `₹${totalAmount}${quoteMaximum !== basePrice ? ` – ₹${quoteMaximum}` : ''}`}</span>
           </div>
 
           <button
