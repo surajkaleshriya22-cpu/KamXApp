@@ -387,7 +387,7 @@ export const INITIAL_SERVICES: ServiceItem[] = [
     ]
   },
 
-  // Additional QuickFix Channel Partner services
+  // Additional KamXApp Channel Partner services
   ...([
     ['welder','Welding & Fabrication','वेल्डिंग और फैब्रिकेशन','Gate, grill, railing and metal fabrication work',399,90],
     ['mechanic','Vehicle Mechanic','वाहन मैकेनिक','Two-wheeler and car inspection, puncture and basic repair',249,45],
