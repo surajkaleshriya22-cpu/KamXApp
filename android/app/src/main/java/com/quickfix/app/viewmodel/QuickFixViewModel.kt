@@ -1,4 +1,4 @@
-package com.quickfix.app.viewmodel
+package com.kamxapp.app.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -6,14 +6,14 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.quickfix.app.data.model.AdminMasterPaymentConfig
-import com.quickfix.app.data.model.Booking
-import com.quickfix.app.data.model.BookingLineItem
-import com.quickfix.app.data.model.CommissionSettings
-import com.quickfix.app.data.model.PayoutRecord
-import com.quickfix.app.data.model.ServiceItem
-import com.quickfix.app.data.model.User
-import com.quickfix.app.data.model.UserRole
+import com.kamxapp.app.data.model.AdminMasterPaymentConfig
+import com.kamxapp.app.data.model.Booking
+import com.kamxapp.app.data.model.BookingLineItem
+import com.kamxapp.app.data.model.CommissionSettings
+import com.kamxapp.app.data.model.PayoutRecord
+import com.kamxapp.app.data.model.ServiceItem
+import com.kamxapp.app.data.model.User
+import com.kamxapp.app.data.model.UserRole
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
