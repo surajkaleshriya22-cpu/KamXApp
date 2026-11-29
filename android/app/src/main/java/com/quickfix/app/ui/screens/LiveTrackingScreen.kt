@@ -1,4 +1,4 @@
-package com.quickfix.app.ui.screens
+package com.kamxapp.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -24,7 +24,7 @@ import android.net.Uri
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.ui.viewinterop.AndroidView
-import com.quickfix.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.viewmodel.QuickFixViewModel
 import kotlinx.coroutines.delay
 
 private val BrandBlue = Color(0xFF2563EB)
