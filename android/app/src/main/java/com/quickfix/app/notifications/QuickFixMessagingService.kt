@@ -78,6 +78,6 @@ class QuickFixMessagingService : FirebaseMessagingService() {
     }
 
     companion object {
-        private const val CHANNEL_ID = "quickfix_job_alerts"
+        private const val CHANNEL_ID = "kamxapp_job_alerts"
     }
 }
