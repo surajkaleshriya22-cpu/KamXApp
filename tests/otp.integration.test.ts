@@ -195,12 +195,51 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
   assert.equal(accepted.status, 200, 'eligible partner must be able to accept the test booking');
   assert.equal(accepted.body.status, 'assigned');
 
+  await db.collection('bookings').doc('otp-valid').update({
+    serviceId: 'svc-electrician',
+    price: 1500,
+    visitingCharges: 99,
+    discount: 50,
+    taxes: 278.82,
+    totalAmount: 1827.82,
+    paymentMethod: 'upi',
+    paymentStatus: 'pending',
+    commissionRate: 12,
+    adminCommission: 180,
+    technicianPayout: 1320
+  });
   const customerFeed = await request('/api/customer/bookings', customer.token);
   assert.equal(customerFeed.status, 200);
   assert.ok(customerFeed.body.bookings.some((booking: Record<string, unknown>) => booking.id === 'otp-valid'));
   const feedBooking = customerFeed.body.bookings.find((booking: Record<string, unknown>) => booking.id === 'otp-valid');
+  assert.equal(feedBooking.serviceId, 'svc-electrician');
+  assert.equal(feedBooking.price, 1500);
+  assert.equal(feedBooking.visitingCharges, 99);
+  assert.equal(feedBooking.discount, 50);
+  assert.equal(feedBooking.taxes, 278.82);
+  assert.equal(feedBooking.totalAmount, 1827.82);
+  assert.equal(feedBooking.paymentMethod, 'upi');
+  assert.equal(feedBooking.paymentStatus, 'pending');
   assert.equal('technicianUid' in feedBooking, false, 'customer feed must not expose partner UID');
+  assert.equal('technicianId' in feedBooking, false, 'customer feed must not expose partner UID through the legacy alias');
+  assert.equal('adminCommission' in feedBooking, false, 'customer feed must not expose admin commission');
+  assert.equal('technicianPayout' in feedBooking, false, 'customer feed must not expose partner payout');
   assert.equal('startOtp' in feedBooking, false, 'customer feed must not expose private OTP in the general feed');
+
+  const partnerFeed = await request('/api/partners/bookings', partner.token);
+  assert.equal(partnerFeed.status, 200);
+  const assignedBooking = partnerFeed.body.assignedBookings.find((booking: Record<string, unknown>) => booking.id === 'otp-valid');
+  assert.ok(assignedBooking, 'Channel Partner must receive their assigned canonical booking');
+  assert.equal(assignedBooking.serviceId, 'svc-electrician');
+  assert.equal(assignedBooking.price, 1500);
+  assert.equal(assignedBooking.visitingCharges, 99);
+  assert.equal(assignedBooking.discount, 50);
+  assert.equal(assignedBooking.taxes, 278.82);
+  assert.equal(assignedBooking.totalAmount, 1827.82);
+  assert.equal(assignedBooking.paymentMethod, 'upi');
+  assert.equal(assignedBooking.paymentStatus, 'pending');
+  assert.equal(assignedBooking.adminCommission, 180);
+  assert.equal(assignedBooking.technicianPayout, 1320);
 
   const ownOtp = await request('/api/customer/bookings/otp-valid/start-otp', customer.token);
   assert.equal(ownOtp.status, 200);
