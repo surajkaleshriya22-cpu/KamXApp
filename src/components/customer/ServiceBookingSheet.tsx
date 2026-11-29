@@ -651,7 +651,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
                       {line.priced && <div className="text-[10px] text-slate-500">Rate ₹{line.unitRateMinimum}–₹{line.unitRateMaximum}/{line.unit}{line.baseFee > 0 ? ` · Base fee ₹${line.baseFee}` : ''}{line.minimumCharge > 0 ? ` · Minimum charge ₹${line.minimumCharge}` : ''}</div>}
                       {line.priced && line.appliedAdjustmentPercent < 0 && <div className="text-[10px] font-semibold text-emerald-700">Admin rate decrease: {Math.abs(line.appliedAdjustmentPercent)}%</div>}
                       {line.priced && <div className="text-[10px] font-semibold text-amber-800">Materials are not included. Customer must supply all required materials.</div>}
-                      {!line.priced && <div className="text-[10px] text-amber-700">Inspection / quote required</div>}
+                      {!line.priced && <div className="text-[10px] font-semibold text-amber-700">Booking unavailable until the approved fixed rate is published.</div>}
                     </div>
                     <strong className="shrink-0">{line.priced ? `₹${line.minimum} – ₹${line.maximum}` : 'After inspection'}</strong>
                   </div>
