@@ -216,7 +216,7 @@ const notifyEligiblePartnersOfBooking = async (
         },
         android: {
           priority: 'high',
-          notification: { channelId: 'quickfix_job_alerts' }
+          notification: { channelId: 'kamxapp_job_alerts' }
         }
       });
       sent += result.successCount;
