@@ -319,7 +319,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
   const handleConfirm = async () => {
     if (isSubmitting) return;
     if (!rateQuote || !rateQuote.allPriced) {
-      window.alert('Pehle har item ka approved local rate calculate karein. Jis item ka rate available nahi hai, uski normal booking abhi nahi hogi.');
+      window.alert('Is service aur area ka approved fixed rate publish hone tak booking available nahi hai.');
       return;
     }
     if (!priceAccepted) {
