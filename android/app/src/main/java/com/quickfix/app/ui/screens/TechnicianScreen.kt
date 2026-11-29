@@ -674,7 +674,6 @@ fun TechnicianScreen(
                                             }
                                         }
                                     }
-                                    Text("सामग्री सेवा शुल्क में शामिल नहीं है। सभी आवश्यक सामग्री ग्राहक स्वयं उपलब्ध कराएगा।", fontSize = 10.sp, color = TextSecondary)
                                 }
                             } else {
                                 Text("इस पुरानी booking में item-wise approved rate snapshot उपलब्ध नहीं है।", fontSize = 10.sp, color = Color(0xFFB45309))
