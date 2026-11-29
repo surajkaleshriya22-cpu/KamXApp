@@ -169,7 +169,7 @@ class QuickFixViewModel : ViewModel() {
                             escrowStatus = data["escrowStatus"] as? String ?: "not_funded",
                             customerLatitude = ((data["customerLocation"] as? Map<*, *>)?.get("latitude") as? Number)?.toDouble(),
                             customerLongitude = ((data["customerLocation"] as? Map<*, *>)?.get("longitude") as? Number)?.toDouble(),
-                            lineItems = (data["lineItems"] as? List<*>)?.mapNotNull { raw ->
+                            lineItems = ((data["lineItems"] as? List<*>) ?: ((data["quoteRange"] as? Map<*, *>)?.get("lineItems") as? List<*>))?.mapNotNull { raw ->
                                 val line = raw as? Map<*, *> ?: return@mapNotNull null
                                 BookingLineItem(
                                     serviceId = line["serviceId"] as? String ?: "",
