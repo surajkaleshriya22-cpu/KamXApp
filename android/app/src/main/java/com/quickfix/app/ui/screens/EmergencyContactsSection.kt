@@ -39,7 +39,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-private const val EMERGENCY_CONTACTS_API = "https://quickfix-india.onrender.com/api/me/emergency-contacts"
+private const val EMERGENCY_CONTACTS_API = "https://quickfix-india-1.onrender.com/api/me/emergency-contacts"
 
 private data class EmergencyContactUi(
     val id: String,
