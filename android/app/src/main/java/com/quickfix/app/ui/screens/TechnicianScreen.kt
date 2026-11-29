@@ -215,7 +215,7 @@ fun TechnicianScreen(
             try {
                 val token = user.getIdToken(true).await().token ?: error("Secure sign-in token unavailable.")
                 val result = withContext(Dispatchers.IO) {
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/partners/bank-account").openConnection() as java.net.HttpURLConnection
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/partners/bank-account").openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "GET"
                         connection.setRequestProperty("Authorization", "Bearer $token")
@@ -435,7 +435,7 @@ fun TechnicianScreen(
                                     val user = FirebaseAuth.getInstance().currentUser ?: error("कृपया दोबारा लॉगिन करें।")
                                     val token = user.getIdToken(true).await().token ?: error("Secure sign-in token unavailable.")
                                     val result = withContext(Dispatchers.IO) {
-                                        val connection = java.net.URL("https://quickfix-india.onrender.com/api/partners/bank-account").openConnection() as java.net.HttpURLConnection
+                                        val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/partners/bank-account").openConnection() as java.net.HttpURLConnection
                                         try {
                                             connection.requestMethod = "PUT"
                                             connection.doOutput = true
