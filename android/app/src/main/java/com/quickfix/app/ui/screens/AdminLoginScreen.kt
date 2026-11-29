@@ -1,4 +1,4 @@
-package com.quickfix.app.ui.screens
+package com.kamxapp.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,10 +19,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.quickfix.app.data.model.AuthState
-import com.quickfix.app.data.model.User
-import com.quickfix.app.data.model.UserRole
-import com.quickfix.app.viewmodel.AuthViewModel
+import com.kamxapp.app.data.model.AuthState
+import com.kamxapp.app.data.model.User
+import com.kamxapp.app.data.model.UserRole
+import com.kamxapp.app.viewmodel.AuthViewModel
 
 // Deep blue & dark slate styling for QuickFix HQ
 private val DarkSlate950 = Color(0xFF020617)
