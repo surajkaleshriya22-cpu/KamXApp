@@ -1,4 +1,4 @@
-# QuickFix India — security and deployment status
+# KamXApp — security and deployment status
 
 This repository now contains safer authentication and booking flows, but it is **not yet a production-ready marketplace**. Do not collect customer payments or promise technician payouts until the remaining server-side payment and partner workflows are deployed.
 
