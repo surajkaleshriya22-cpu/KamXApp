@@ -351,7 +351,7 @@ app.get('/api/rates/quote', authenticateFirebaseUser, async (req: Request, res: 
         && card.unit === unit);
     const card = resolveLocationRateCard(cards, { state, district, city, tehsil }, serviceCategory, serviceId, unit, date);
     if (!card) {
-      return res.status(404).json({ success: false, error: 'No approved rate card is available for this service and location.', quoteAvailable: false });
+      return res.status(404).json({ success: false, error: 'Booking is unavailable until an approved fixed rate is published for this service and location.', quoteAvailable: false });
     }
     const quote = calculateRateQuote(card, quantity);
     return res.json({
@@ -978,7 +978,7 @@ app.get('/api/bookings/quote', authenticateFirebaseUser, async (req: Request, re
     const card = resolveLocationRateCard(cards, { state, district, city, tehsil }, service.category, service.id, billing.unit, date);
     if (!card) return res.json({ success: true, quoteAvailable: false, pricingStatus: 'inspection_quote_required',
       serviceTitle: service.title, billingUnit: billing.unit, quantity,
-      message: 'No approved rate is available for this exact service and location. Obtain an itemised quote before work starts.' });
+      message: 'No approved fixed rate is published for this service and location. Booking is unavailable until the rate is published.' });
     const quote = calculateRateQuote(card, quantity);
     return res.json({ success: true, quoteAvailable: true, pricingStatus: 'priced_from_approved_rate_card',
       serviceTitle: service.title, billingUnit: billing.unit, quantity, quote: { ...quote, materialsIncluded: false },
