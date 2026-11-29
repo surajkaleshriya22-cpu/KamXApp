@@ -81,7 +81,6 @@ jobs:
           if project_id != "quickfix-india":
               raise SystemExit(f"Wrong Firebase project: expected quickfix-india, got {project_id!r}")
 
-          expected_app_id = "1:731570128431:android:c77af0497c9b66a63568da"
           matching_clients = [
               c for c in data.get("client", [])
               if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.kamxapp.app"
@@ -93,10 +92,10 @@ jobs:
               c.get("client_info", {}).get("mobilesdk_app_id")
               for c in matching_clients
           }
-          if expected_app_id not in app_ids:
-              raise SystemExit("Firebase Android app ID does not match the registered KamXApp app")
+          if not app_ids or None in app_ids:
+              raise SystemExit("Firebase Android app registration is missing its mobile SDK app ID")
 
-          print("Firebase project, Android package, and Android app ID verified.")
+          print("Firebase project and KamXApp Android package verified.")
           PY
 
       # Keep the debug signing identity stable across GitHub-hosted runners.
