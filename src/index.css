@@ -4,13 +4,13 @@
 @theme {
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-500: #2563eb;
-  --color-brand-600: #1d4ed8;
-  --color-brand-700: #1e40af;
-  --color-brand-900: #1e3a8a;
+  --color-brand-50: #eef6ff;
+  --color-brand-100: #dceeff;
+  --color-brand-200: #b8dcff;
+  --color-brand-500: #0877c9;
+  --color-brand-600: #075fa8;
+  --color-brand-700: #0b3d73;
+  --color-brand-900: #092d59;\n  --color-accent-400: #ff9a32;\n  --color-accent-500: #f47a20;\n  --color-accent-600: #dd6414;
 }
 
 body {
