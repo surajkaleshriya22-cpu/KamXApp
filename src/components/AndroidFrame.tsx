@@ -59,13 +59,11 @@ export const AndroidFrame: React.FC<AndroidFrameProps> = ({ children }) => {
       {/* Top Universal Control Bar */}
       <header className="bg-slate-950 border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-50">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-white text-base shadow-md shadow-blue-500/20">
-            Q
-          </div>
+          <img src="/brand/kamxapp-logo.svg" alt="KamXApp — हर काम का एक समाधान" className="h-11 w-auto max-w-[190px] rounded-sm bg-white object-contain" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-white tracking-tight text-sm">KamXApp</span>
-              <span className="text-[11px] text-blue-400 font-medium">India</span>
+              <span className="font-bold text-white tracking-tight text-sm">Make Life Easy with KamXApp</span>
+              <span className="text-[11px] text-orange-300 font-medium">India</span>
               <span className="text-[10px] bg-blue-950 text-blue-300 border border-blue-800 px-1.5 py-0.2 rounded font-mono hidden md:inline">
                 Firebase Auth & Firestore
               </span>
