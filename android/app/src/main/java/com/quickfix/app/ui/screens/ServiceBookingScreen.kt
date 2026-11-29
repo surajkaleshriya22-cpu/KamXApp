@@ -607,7 +607,7 @@ fun ServiceBookingScreen(
                                 if (isEnglish) "Admin-approved rate decrease: ${kotlin.math.abs(q.appliedAdjustmentPercent)}%" else "एडमिन द्वारा रेट में ${kotlin.math.abs(q.appliedAdjustmentPercent)}% कमी",
                                 color = Color(0xFF15803D), fontWeight = FontWeight.SemiBold, fontSize = 11.sp
                             )
-                            Text(if (isEnglish) { if (q.materialsIncluded) "Materials are included as stated by the approved rate card." else "Materials are not included; approve any additional material cost first." } else { if (q.materialsIncluded) "मंजूर रेट कार्ड के अनुसार सामग्री शामिल है।" else "सामग्री शामिल नहीं है; अतिरिक्त सामग्री का रेट पहले मंजूर करें।" }, color = TextSecondary, fontSize = 11.sp)
+                            Text(if (isEnglish) "Materials are not included. The customer must supply all required materials." else "सामग्री सेवा शुल्क में शामिल नहीं है। सभी आवश्यक सामग्री ग्राहक को स्वयं देनी होगी।", color = TextSecondary, fontSize = 11.sp)
                             if (q.rateSourceName.isNotBlank()) Text("${if (isEnglish) "Rate source" else "रेट स्रोत"}: ${q.rateSourceName}", color = TextSecondary, fontSize = 10.sp)
                         }
                         customerQuote != null -> Text(if (isEnglish) "No admin-approved rate is available for this service and area. Ask the partner for an itemised quote and approve it before work begins." else "इस सेवा और क्षेत्र के लिए एडमिन-मंजूर रेट उपलब्ध नहीं है। काम शुरू होने से पहले पार्टनर से मदवार कोटेशन लेकर मंजूर करें।", color = Color(0xFFB45309), fontSize = 12.sp)
