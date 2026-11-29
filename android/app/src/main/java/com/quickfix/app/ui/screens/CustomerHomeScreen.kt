@@ -1,4 +1,6 @@
 package com.kamxapp.app.ui.screens
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 
 import android.app.Activity
 import android.content.Intent
@@ -143,6 +145,11 @@ fun CustomerHomeScreen(
             TopAppBar(
                 title = {
                     Column {
+                        Image(
+                            painter = painterResource(id = com.kamxapp.app.R.drawable.kamxapp_brand_mark),
+                            contentDescription = "KamXApp — हर काम का एक समाधान",
+                            modifier = Modifier.size(38.dp)
+                        )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.clickable { showCityMenu = !showCityMenu }
