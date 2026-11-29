@@ -518,7 +518,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // Log only the Firebase error code; never log phone numbers or profile data.
       console.warn('Firebase customer profile save failed:', code);
       const messages: Record<string, string> = {
-        'permission-denied': 'Phone verified, but Firestore denied saving your profile. The latest firestore.rules must be published to the quickfix-india Firebase project.',
+        'permission-denied': 'Phone verified, but Firestore denied saving your profile. The latest Firestore security rules must be published to the configured Firebase project.',
         'unauthenticated': 'Phone verified, but Firebase no longer sees an authenticated session. Refresh and sign in again.',
         'unavailable': 'Phone verified, but Firestore is temporarily unavailable. Check your internet and try again.',
         'already-exists': 'A profile already exists for this account. Sign out and sign in again.',
