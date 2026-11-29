@@ -19,7 +19,6 @@ const user = await adminAuth.getUser(uid);
 
 const authorizedEmails = [
   'surajkaleshriya22@gmail.com',
-  'ops.admin@quickfix.in'
 ];
 const email = user.email?.trim().toLowerCase();
 
