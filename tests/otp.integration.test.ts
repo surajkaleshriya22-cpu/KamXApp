@@ -225,6 +225,21 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
   assert.equal('technicianPayout' in feedBooking, false, 'customer feed must not expose partner payout');
   assert.equal('startOtp' in feedBooking, false, 'customer feed must not expose private OTP in the general feed');
 
+  const partnerFeed = await request('/api/partners/bookings', partner.token);
+  assert.equal(partnerFeed.status, 200);
+  const assignedBooking = partnerFeed.body.assignedBookings.find((booking: Record<string, unknown>) => booking.id === 'otp-valid');
+  assert.ok(assignedBooking, 'Channel Partner must receive their assigned canonical booking');
+  assert.equal(assignedBooking.serviceId, 'svc-electrician');
+  assert.equal(assignedBooking.price, 1500);
+  assert.equal(assignedBooking.visitingCharges, 99);
+  assert.equal(assignedBooking.discount, 50);
+  assert.equal(assignedBooking.taxes, 278.82);
+  assert.equal(assignedBooking.totalAmount, 1827.82);
+  assert.equal(assignedBooking.paymentMethod, 'upi');
+  assert.equal(assignedBooking.paymentStatus, 'pending');
+  assert.equal(assignedBooking.adminCommission, 180);
+  assert.equal(assignedBooking.technicianPayout, 1320);
+
   const ownOtp = await request('/api/customer/bookings/otp-valid/start-otp', customer.token);
   assert.equal(ownOtp.status, 200);
   const issuedOtp = String(ownOtp.body.startOtp || '');
