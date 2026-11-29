@@ -1,4 +1,4 @@
-name: QuickFix India Web CI
+name: KamXApp Web CI
 
 on:
   push:
