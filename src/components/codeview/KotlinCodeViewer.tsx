@@ -120,7 +120,7 @@ class AuthViewModel(
                 uid = "admin-master-uid",
                 phoneNumber = phone,
                 displayName = "KamXApp HQ Admin",
-                email = "ops.admin@quickfix.in",
+                email = "surajkaleshriya22@gmail.com",
                 role = UserRole.ADMIN,
                 city = "Bengaluru"
             )
@@ -447,7 +447,7 @@ fun AdminLoginScreen(
 ) {
     val authState by authViewModel.authState.collectAsState()
 
-    var email by remember { mutableStateOf("ops.admin@quickfix.in") }
+    var email by remember { mutableStateOf("surajkaleshriya22@gmail.com") }
     var phone by remember { mutableStateOf("+91 98000 12345") }
     var passcode by remember { mutableStateOf("") }
     var showPasscode by remember { mutableStateOf(false) }
