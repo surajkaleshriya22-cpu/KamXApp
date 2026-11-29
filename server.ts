@@ -3901,7 +3901,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`QuickFix Server active at http://0.0.0.0:${PORT}`);
+    console.log(`KamXApp server active at http://0.0.0.0:${PORT}`);
     void runFirestoreStartupProbe();
   });
 }
