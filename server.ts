@@ -1120,7 +1120,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     await bookingRef.create({
       id: bookingRef.id,
       customerUid: identity.uid,
-      customerName: String(profile.displayName || '').slice(0, 100),
+      customerName: (String(profile.displayName || '').trim() || 'KamXApp Customer').slice(0, 100),
       customerPhone: identity.phone_number || String(profile.phoneNumber || '').slice(0, 30),
       customerAddress: address.trim(),
       serviceId: primary.service.id,
@@ -1130,7 +1130,9 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       notes: typeof notes === 'string' ? notes.trim().slice(0, 500) : '',
       scheduledDate,
       scheduledTimeSlot,
-      city: String(profile.city || '').slice(0, 100),
+      // The booking's selected service area is authoritative. A stale profile city
+      // must never override the district/tehsil selected for this service request.
+      city: String(serviceArea.tehsil || serviceArea.district).trim().slice(0, 100),
       pincode: String(profile.pincode || '').slice(0, 12),
       serviceArea: { state: serviceArea.state.trim(), district: serviceArea.district.trim(), tehsil: serviceArea.tehsil.trim(), stateKey: serviceAreaKey(serviceArea.state), districtKey: serviceAreaKey(serviceArea.district) },
       ...(customerLocation ? { customerLocation: { latitude: customerLocation.latitude, longitude: customerLocation.longitude, capturedAt: FieldValue.serverTimestamp() } } : {}),
@@ -1165,7 +1167,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       id: bookingRef.id,
       serviceTitle: primary.service.title,
       category: primary.service.category,
-      city: String(profile.city || '').slice(0, 100),
+      city: String(serviceArea.tehsil || serviceArea.district).trim().slice(0, 100),
       serviceArea: { state: serviceArea.state.trim(), district: serviceArea.district.trim(), tehsil: serviceArea.tehsil.trim() },
       customerLocation
     });
