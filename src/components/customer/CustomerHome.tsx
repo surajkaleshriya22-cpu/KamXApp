@@ -284,7 +284,7 @@ export const CustomerHome: React.FC = () => {
           </button>
         </div>
 
-        {/* All QuickFix partner categories */}
+        {/* All KamXApp partner categories */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">{language === 'hi' ? 'पार्टनर की श्रेणी चुनें' : 'Choose a Partner Category'}</h2>
@@ -441,7 +441,7 @@ export const CustomerHome: React.FC = () => {
           </div>
         </div>
 
-        {/* QuickFix Trust Pillars */}
+        {/* KamXApp Trust Pillars */}
         <div className="bg-slate-100 rounded-2xl p-4 border border-slate-200 space-y-2.5">
           <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">KamXApp Trust Guarantee</div>
           <div className="grid grid-cols-2 gap-2 text-xs">
