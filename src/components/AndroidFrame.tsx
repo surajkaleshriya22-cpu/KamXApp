@@ -64,7 +64,7 @@ export const AndroidFrame: React.FC<AndroidFrameProps> = ({ children }) => {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-white tracking-tight text-sm">QuickFix</span>
+              <span className="font-bold text-white tracking-tight text-sm">KamXApp</span>
               <span className="text-[11px] text-blue-400 font-medium">India</span>
               <span className="text-[10px] bg-blue-950 text-blue-300 border border-blue-800 px-1.5 py-0.2 rounded font-mono hidden md:inline">
                 Firebase Auth & Firestore
