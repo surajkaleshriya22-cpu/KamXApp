@@ -570,17 +570,21 @@ fun BookingsTab(
                     val safeCustomerName = if (rawCustomerName.contains("quickfix", ignoreCase = true) || rawCustomerName.isBlank()) "Customer" else rawCustomerName
                     val normalizedState = booking.state.trim()
                     val normalizedDistrict = booking.district.trim()
-                        .replace(Regex("(?i)\\s+division$"), "").trim()
+                        .replace(Regex("(?i)\\s+division$"), "").takeUnless { it.equals("division", true) }.orEmpty().trim()
                     val isMadhyaPradesh = normalizedState.equals("Madhya Pradesh", ignoreCase = true)
                     val badCityNames = setOf("bengaluru", "bangalore", "bengaluru urban", "bangalore urban")
-                    val addressParts = booking.customerAddress.split(",").map { it.trim() }.filter { part ->
-                        part.isNotBlank() && !(isMadhyaPradesh && badCityNames.any { bad -> part.equals(bad, ignoreCase = true) })
-                    }
                     val safeCity = booking.city.trim().takeUnless { city ->
                         isMadhyaPradesh && badCityNames.any { bad -> city.equals(bad, ignoreCase = true) }
                     }.orEmpty()
+                    val canonicalParts = listOf(booking.tehsil, normalizedDistrict, safeCity, booking.pincode)
+                        .filter { it.isNotBlank() }.toSet()
+                    val addressParts = booking.customerAddress.split(",").map { it.trim() }.filter { part ->
+                        part.isNotBlank() &&
+                            !(isMadhyaPradesh && badCityNames.any { bad -> part.equals(bad, ignoreCase = true) }) &&
+                            canonicalParts.none { known -> part.equals(known, ignoreCase = true) }
+                    }
                     val locationParts = (addressParts + listOf(
-                        safeCity, booking.tehsil, normalizedDistrict, normalizedState, booking.pincode
+                        booking.tehsil, normalizedDistrict, safeCity, normalizedState, booking.pincode
                     )).map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
                     Text("Customer: $safeCustomerName", fontSize = 12.sp, color = TextSecondary)
                     Text("Assigned: ${booking.technicianName ?: "Pending Allocation"}", fontSize = 12.sp, color = TextSecondary)
