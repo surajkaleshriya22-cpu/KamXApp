@@ -170,9 +170,9 @@ jobs:
           keytool -list -keystore "$RUNNER_TEMP/kamxapp-signing/upload.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias kamxapp-upload >/dev/null
           echo "Release upload key verified."
 
-      - name: Build Play Store release APK
+      - name: Build Play Store release APK and AAB
         if: github.event_name == 'workflow_dispatch'
-        run: gradle -p android assembleRelease --no-daemon
+        run: gradle -p android assembleRelease bundleRelease --no-daemon
 
       - name: Verify release APK signature
         if: github.event_name == 'workflow_dispatch'
@@ -192,5 +192,27 @@ jobs:
         with:
           name: kamxapp-play-store-release-apk
           path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Verify Play Store Android App Bundle signature
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          set -euo pipefail
+          aab="$(find android/app/build/outputs/bundle/release -name '*.aab' -print -quit)"
+          if [ -z "$aab" ]; then
+            echo "::error::Release AAB not found"
+            exit 1
+          fi
+          jarsigner -verify -verbose -certs "$aab" >/dev/null
+          echo "Signed Android App Bundle verified."
+
+      - name: Upload Play Store release AAB
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kamxapp-play-store-release-aab
+          path: android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 30
