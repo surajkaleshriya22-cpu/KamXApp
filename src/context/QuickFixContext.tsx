@@ -309,7 +309,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const mapped = result.bookings.map((item: any) => ({
           id: String(item.id || ''),
           serviceId: String(item.serviceId || ''),
-          serviceTitle: String(item.serviceTitle || 'QuickFix Service'),
+          serviceTitle: String(item.serviceTitle || 'KamXApp Service'),
           category: item.category || 'other',
           customerName: String(item.customerName || ''),
           customerPhone: String(item.customerPhone || ''),
@@ -484,7 +484,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       });
       const registrationResult = await registrationResponse.json().catch(() => ({}));
       if (!registrationResponse.ok || !registrationResult.success || typeof registrationResult.quickFixId !== 'string') {
-        return { success: false, message: registrationResult.error || 'QuickFix ID could not be issued. Please retry.' };
+        return { success: false, message: registrationResult.error || 'KamXApp ID could not be issued. Please retry.' };
       }
 
       const userObj: AppUser = {
