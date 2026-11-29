@@ -171,7 +171,7 @@ fun AdminLoginScreen(
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("1. surajkaleshriya22@gmail.com (Primary Super Admin Owner)", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
-                            Text("2. ops.admin@quickfix.in (HQ Emergency Operations)", color = Color(0xFF94A3B8), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                            Text("2. HQ Emergency Operations (authorized account)", color = Color(0xFF94A3B8), fontSize = 11.sp)
                         }
                     }
                 }
