@@ -2853,7 +2853,7 @@ app.get('/api/admin/customer-care/:quickFixId', authenticateFirebaseUser, requir
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure Customer Care lookup is unavailable.' });
     const quickFixId = String(req.params.quickFixId || '').trim().toUpperCase();
-    if (!/^QF[CP]-\d{8}$/.test(quickFixId)) return res.status(400).json({ success: false, error: 'Enter a valid QuickFix ID.' });
+    if (!/^QF[CP]-\d{8}$/.test(quickFixId)) return res.status(400).json({ success: false, error: 'Enter a valid KamXApp ID.' });
     const db = getFirestore(firebaseAdminApp);
     const index = await db.collection('quickfix_id_index').doc(quickFixId).get();
     if (!index.exists) return res.status(404).json({ success: false, error: 'No account was found for this KamXApp ID.' });
@@ -3313,7 +3313,7 @@ app.get('/api/admin/health', authenticateFirebaseUser, requireServerAdmin, (_req
 app.get('/healthz', (_req: Request, res: Response) => {
   return res.status(200).json({
     success: true,
-    service: 'QuickFix-India',
+    service: 'KamXApp',
     status: 'ok',
     firebase_admin_init: Boolean(firebaseAdminApp)
   });
@@ -3326,7 +3326,7 @@ app.get('/readyz', (_req: Request, res: Response) => {
   const ready = Boolean(firebaseAdminApp) && firestoreStartupProbePassed;
   return res.status(ready ? 200 : 503).json({
     success: ready,
-    service: 'QuickFix-India',
+    service: 'KamXApp',
     status: ready ? 'ready' : 'not_ready',
     firebase_admin_init: Boolean(firebaseAdminApp),
     firestore_startup_probe: firestoreStartupProbePassed ? 'passed' : 'not_passed'
