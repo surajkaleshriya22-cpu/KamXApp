@@ -665,7 +665,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
               </>
             ) : (
               <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
-                Published rate cards se total calculate karein. Har item ka approved rate milna zaroori hai. Rate unavailable ho to pehle alag itemised quotation banega; bina rate dekhe normal order confirm nahi hoga.
+                KamXApp has not published an approved fixed rate for every selected service and area yet. Booking will open only after the rate is published; no inspection quote or later price approval is used.
               </div>
             )}
           </div>
