@@ -232,8 +232,10 @@ fun ServiceBookingScreen(
                                 bookingError = if (isEnglish) "Please choose today or a future date." else "कृपया आज या आगे की सही तारीख चुनें।"
                             } else if (!isValidQuantity) {
                                 bookingError = if (isEnglish) "Please enter a quantity greater than 0." else "कृपया मात्रा 0 से अधिक लिखें।"
-                            } else if (customerQuote == null || !priceConsentAccepted) {
-                                bookingError = if (isEnglish) "Please review the price/quote and confirm before booking." else "बुकिंग से पहले रेट/कोटेशन देखकर मंजूरी दें।"
+                            } else if (customerQuote?.quoteAvailable != true) {
+                                bookingError = if (isEnglish) "Booking is unavailable until KamXApp publishes an approved fixed rate for this service and area." else "इस सेवा और क्षेत्र का मंजूर तय रेट प्रकाशित होने तक बुकिंग उपलब्ध नहीं है।"
+                            } else if (!priceConsentAccepted) {
+                                bookingError = if (isEnglish) "Please review and accept the displayed fixed service rate before booking." else "बुकिंग से पहले दिखाया गया तय सेवा रेट पढ़कर स्वीकार करें।"
                             } else if (customerLatitude == null || customerLongitude == null) {
                                 bookingError = if (isEnglish) "Please share your current GPS location so KamXApp can find an eligible nearby Channel Partner." else "नज़दीकी सही Channel Partner खोजने के लिए कृपया अपनी वर्तमान GPS लोकेशन साझा करें।"
                             } else if (address.isBlank()) {
