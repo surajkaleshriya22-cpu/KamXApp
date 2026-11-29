@@ -1,4 +1,4 @@
-package com.quickfix.app.notifications
+package com.kamxapp.app.notifications
 
 import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
