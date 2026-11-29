@@ -1,4 +1,4 @@
-package com.quickfix.app.ui.screens
+package com.kamxapp.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,12 +25,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.quickfix.app.data.model.AdminMasterPaymentConfig
-import com.quickfix.app.data.model.Booking
-import com.quickfix.app.data.model.PayoutRecord
-import com.quickfix.app.data.model.User
-import com.quickfix.app.data.model.UserRole
-import com.quickfix.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.data.model.AdminMasterPaymentConfig
+import com.kamxapp.app.data.model.Booking
+import com.kamxapp.app.data.model.PayoutRecord
+import com.kamxapp.app.data.model.User
+import com.kamxapp.app.data.model.UserRole
+import com.kamxapp.app.viewmodel.QuickFixViewModel
 
 // Modern Dark Blue and Crisp White Theme Colors
 private val DarkNavy = Color(0xFF0F172A)
@@ -608,7 +608,7 @@ fun BookingsTab(
 
 @Composable
 fun CommissionsTab(
-    settings: com.quickfix.app.data.model.CommissionSettings,
+    settings: com.kamxapp.app.data.model.CommissionSettings,
     bookings: List<Booking>,
     payouts: List<PayoutRecord>,
     adminConfig: AdminMasterPaymentConfig,
