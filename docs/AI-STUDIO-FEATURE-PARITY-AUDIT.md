@@ -1,21 +1,21 @@
 # QuickFix India — AI Studio / Repository Feature Parity Audit
 
 Audit date: 2026-11-15  
-Target repository: `surajkaleshriya22-cpu/QuickFix-India` (default branch: `main`)  
-Comparison repository: `surajkaleshriya22-cpu/QuickFix`
+Target repository: `surajkaleshriya22-cpu/KamXApp` (default branch: `main`)  
+Comparison repository: `surajkaleshriya22-cpu/legacy app`
 
 ## Scope and important limitation
 
-This audit compares the two GitHub repositories currently accessible through the connected GitHub account. It does **not** claim to inspect the live Google AI Studio workspace: no authenticated AI Studio project connector or project export was available during this audit. The older `QuickFix` repository is treated as a comparison snapshot, not as proof of the exact current AI Studio state.
+This audit compares the two GitHub repositories currently accessible through the connected GitHub account. It does **not** claim to inspect the live Google AI Studio workspace: no authenticated AI Studio project connector or project export was available during this audit. The older `legacy app` repository is treated as a comparison snapshot, not as proof of the exact current AI Studio state.
 
 ## Repository inventory
 
-- `QuickFix-India`: 78 tracked files in the inspected recursive tree.
-- `QuickFix`: 45 tracked files in the inspected recursive tree.
+- `KamXApp`: 78 tracked files in the inspected recursive tree.
+- `legacy app`: 45 tracked files in the inspected recursive tree.
 - The target repository contains both a React/Vite web app and an Android Kotlin source tree.
 - The target's README explicitly describes it as a staging build, not a production-ready release.
 
-## Feature areas found in QuickFix-India
+## Feature areas found in KamXApp
 
 ### Customer experience
 - Customer home and service discovery
@@ -56,9 +56,9 @@ This audit compares the two GitHub repositories currently accessible through the
 - Android Kotlin screens for customer, partner, admin, booking and live tracking
 - PWA manifest/service worker
 
-## Differences observed against the older QuickFix repository
+## Differences observed against the older legacy repository
 
-The current `QuickFix-India` source is materially larger in several important areas:
+The current `KamXApp` source is materially larger in several important areas:
 
 - `QuickFixContext.tsx`: 49,270 characters vs 26,774; includes Firebase customer authentication, verified-admin authentication, service-zone controls, qualification decisions, per-partner commission, payment configuration, wallet top-up, payout approve/hold/reject, settlement-webhook confirmation, refund action, SLA/deposit/commission calculations.
 - `TechnicianPortal.tsx`: 71,112 characters vs 22,336; adds SLA countdown, job acceptance handling, wallet/top-up/withdrawal handling and payout-state presentation.
@@ -82,11 +82,11 @@ This suggests the target repository has already gained multiple features beyond 
 ## Safe next steps
 
 1. Obtain a fresh export or GitHub sync of the **current live AI Studio project** (same project/version), so its exact source tree can be compared rather than guessing from the older repository.
-2. Generate a file-by-file and feature-by-feature diff against `QuickFix-India`.
+2. Generate a file-by-file and feature-by-feature diff against `KamXApp`.
 3. Port only verified missing features into a separate branch, preserving the existing target app and its security rules.
 4. Run web lint/build and Android build, then test authentication, booking, partner SLA/OTP, admin authorization and payment/payout flows.
 5. Keep all paid services and billing disabled unless explicitly approved; do not simulate real money movement.
 
 ## Conclusion
 
-The available GitHub evidence does **not** support the claim that QuickFix-India is simply a reduced copy of the older QuickFix repository. In fact, the target repository contains substantial additions. The remaining gap is an authoritative comparison with the current live AI Studio project, followed by end-to-end verification of backend-dependent features.
+The available GitHub evidence does **not** support the claim that KamXApp is simply a reduced copy of the older legacy repository. In fact, the target repository contains substantial additions. The remaining gap is an authoritative comparison with the current live AI Studio project, followed by end-to-end verification of backend-dependent features.
