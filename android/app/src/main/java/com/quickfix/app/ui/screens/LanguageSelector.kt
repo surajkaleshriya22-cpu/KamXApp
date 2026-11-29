@@ -1,4 +1,4 @@
-package com.quickfix.app.ui.screens
+package com.kamxapp.app.ui.screens
 
 import android.content.Context
 import androidx.compose.foundation.layout.Box
