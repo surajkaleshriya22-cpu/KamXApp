@@ -41,7 +41,7 @@ private suspend fun customerBookingPaymentRequest(path: String, payload: JSONObj
             ?: throw SecurityException("कृपया दोबारा Customer account में sign in करें।")
         val token = user.getIdToken(true).await().token
             ?: throw SecurityException("Secure login token नहीं मिला।")
-        val connection = URL("https://quickfix-india.onrender.com/api/payments/razorpay/$path")
+        val connection = URL("https://quickfix-india-1.onrender.com/api/payments/razorpay/$path")
             .openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
