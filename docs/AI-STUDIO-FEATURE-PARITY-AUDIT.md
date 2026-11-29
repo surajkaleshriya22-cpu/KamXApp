@@ -1,4 +1,4 @@
-# QuickFix India — AI Studio / Repository Feature Parity Audit
+# KamXApp — AI Studio / Repository Feature Parity Audit
 
 Audit date: 2026-11-15  
 Target repository: `surajkaleshriya22-cpu/KamXApp` (default branch: `main`)  
