@@ -219,7 +219,7 @@ fun ServiceBookingScreen(
                             when {
                                 quoteLoading -> if (isEnglish) "Checking local rate…" else "स्थानीय रेट जाँच रहे हैं…"
                                 customerQuote?.quoteAvailable == true -> "₹${String.format(Locale.US, "%.0f", customerQuote!!.minimum)}–₹${String.format(Locale.US, "%.0f", customerQuote!!.maximum)}"
-                                else -> if (isEnglish) "Quote required before work" else "काम से पहले कोटेशन जरूरी"
+                                else -> if (isEnglish) "Rate not published yet" else "रेट अभी प्रकाशित नहीं है"
                             },
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
@@ -676,7 +676,7 @@ fun ServiceBookingScreen(
                         }
                     }
                     Text(
-                        if (isEnglish) "UPI is available only when an approved local rate card confirms the booking amount. If no approved rate exists, no online payment is collected; choose cash or request an inspection quote." else "UPI तभी उपलब्ध होगा जब approved local rate card बुकिंग की कीमत तय करे। Rate उपलब्ध न होने पर online payment नहीं कटेगा; Cash चुनें या inspection quote लें।",
+                        if (isEnglish) "UPI is available only after an approved local rate confirms the booking amount. If no rate is published, booking is unavailable." else "UPI तभी उपलब्ध होगा जब मंजूर स्थानीय रेट बुकिंग की कीमत तय करे। रेट प्रकाशित न होने पर booking उपलब्ध नहीं है।",
                         fontSize = 11.sp,
                         color = TextSecondary
                     )
