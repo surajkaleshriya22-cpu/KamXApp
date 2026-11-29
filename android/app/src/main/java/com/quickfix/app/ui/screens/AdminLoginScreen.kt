@@ -62,7 +62,7 @@ fun AdminLoginScreen(
             TopAppBar(
                 title = {
                     Text(
-                        if (isEnglish) "KamXApp Admin HQ" else "QuickFix एडमिन मुख्यालय",
+                        if (isEnglish) "KamXApp Admin HQ" else "KamXApp एडमिन मुख्यालय",
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                         fontSize = 18.sp
