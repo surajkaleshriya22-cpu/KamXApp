@@ -211,7 +211,7 @@ fun QuickFixNavHost(
         }
         composable("admin_dashboard") {
             val user = (authState as? AuthState.Authenticated)?.user
-            val isWhitelisted = user?.email?.trim()?.lowercase() in listOf("surajkaleshriya22@gmail.com", "ops.admin@quickfix.in")
+            val isWhitelisted = user?.email?.trim()?.lowercase() in listOf("surajkaleshriya22@gmail.com")
             if (user?.role == com.kamxapp.app.data.model.UserRole.ADMIN && isWhitelisted) {
                 AdminDashboardScreen(navController = navController, viewModel = quickFixViewModel)
             } else {
