@@ -1,5 +1,7 @@
 package com.kamxapp.app.data.repository
 
+import com.kamxapp.app.network.ApiConfig
+
 import android.app.Activity
 import com.google.firebase.FirebaseException
 import com.google.firebase.auth.FirebaseAuth
@@ -124,7 +126,7 @@ class AuthRepository(
             put("city", user.city.trim())
         }
         withContext(Dispatchers.IO) {
-            val connection = (URL("https://quickfix-india-1.onrender.com/api/customers/register")
+            val connection = (URL("${'${ApiConfig.BASE_URL}'}/api/customers/register")
                 .openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
@@ -171,7 +173,7 @@ class AuthRepository(
         }
 
         withContext(Dispatchers.IO) {
-            val connection = (URL("https://quickfix-india-1.onrender.com/api/partners/register")
+            val connection = (URL("${'${ApiConfig.BASE_URL}'}/api/partners/register")
                 .openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
