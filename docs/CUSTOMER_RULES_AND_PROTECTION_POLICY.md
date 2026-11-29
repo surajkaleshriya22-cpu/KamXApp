@@ -1,7 +1,7 @@
-# QuickFix India — Customer Rules & Protection Policy (Draft)
+# KamXApp — Customer Rules & Protection Policy (Draft)
 
 **Status:** Proposed product policy for review; not yet enforced by the app or backend.
-**Applies to:** Customers using QuickFix India to request services from Channel Partners.
+**Applies to:** Customers using KamXApp to request services from Channel Partners.
 **Principle:** Fair treatment, transparent pricing, safe service, and evidence-based dispute resolution for both customers and partners.
 
 ## 1. Booking and price transparency
