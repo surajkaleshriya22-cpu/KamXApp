@@ -1,4 +1,4 @@
-package com.quickfix.app.ui.screens
+package com.kamxapp.app.ui.screens
 
 import android.app.Activity
 import androidx.compose.animation.*
@@ -25,10 +25,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.quickfix.app.data.model.AuthState
-import com.quickfix.app.data.model.User
-import com.quickfix.app.data.model.UserRole
-import com.quickfix.app.viewmodel.AuthViewModel
+import com.kamxapp.app.data.model.AuthState
+import com.kamxapp.app.data.model.User
+import com.kamxapp.app.data.model.UserRole
+import com.kamxapp.app.viewmodel.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
