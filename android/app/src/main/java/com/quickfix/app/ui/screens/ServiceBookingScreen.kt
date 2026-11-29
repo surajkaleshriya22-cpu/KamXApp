@@ -1,4 +1,4 @@
-package com.quickfix.app.ui.screens
+package com.kamxapp.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.quickfix.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.viewmodel.QuickFixViewModel
 import com.razorpay.Checkout
 import org.json.JSONObject
 
@@ -85,7 +85,7 @@ fun ServiceBookingScreen(
     val timeOptions = listOf("सुबह 8:00 - 10:00", "सुबह 10:00 - दोपहर 12:00", "दोपहर 12:00 - 2:00", "दोपहर 2:00 - शाम 4:00", "शाम 4:00 - 6:00", "शाम 6:00 - 8:00")
     var isBooking by remember { mutableStateOf(false) }
     var bookingError by remember { mutableStateOf<String?>(null) }
-    var customerQuote by remember { mutableStateOf<com.quickfix.app.viewmodel.CustomerBookingQuote?>(null) }
+    var customerQuote by remember { mutableStateOf<com.kamxapp.app.viewmodel.CustomerBookingQuote?>(null) }
     var quoteLoading by remember { mutableStateOf(false) }
     var priceConsentAccepted by remember { mutableStateOf(false) }
     var quoteError by remember { mutableStateOf<String?>(null) }
