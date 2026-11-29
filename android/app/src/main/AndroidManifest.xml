@@ -19,7 +19,7 @@
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="kamxapp_job_alerts" />
 
         <service
-            android:name=".notifications.QuickFixMessagingService"
+            android:name=".notifications.KamXAppMessagingService"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
