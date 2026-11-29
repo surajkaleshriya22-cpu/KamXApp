@@ -167,7 +167,7 @@ jobs:
           echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_ALIAS=kamxapp-upload" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
-          keytool -list -keystore "$RUNNER_TEMP/kamxapp-signing/upload.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          keytool -list -keystore "$RUNNER_TEMP/kamxapp-signing/upload.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias kamxapp-upload >/dev/null
           echo "Release upload key verified."
 
       - name: Build Play Store release APK
