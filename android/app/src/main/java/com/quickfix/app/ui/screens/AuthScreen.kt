@@ -78,7 +78,7 @@ fun AuthScreen(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
-                            Text("QuickFix India", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E3A8A))
+                            Text("KamXApp", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E3A8A))
                             Text(if (isEnglish) "Secure sign-in and account setup" else "सुरक्षित लॉगिन और खाता सेटअप", fontSize = 10.sp, color = Color.Gray)
                         }
                     }
@@ -433,7 +433,7 @@ fun AuthScreen(
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         ) {
                             Text(
-                                if (isSignUp) "Already have an account? Sign In" else "New to QuickFix? Register Here",
+                                if (isSignUp) "Already have an account? Sign In" else "New to KamXApp? Register Here",
                                 fontSize = 12.sp,
                                 color = Color(0xFF2563EB)
                             )
