@@ -154,7 +154,10 @@ export const CustomerHome: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col min-h-0 relative">
       {/* Top Bar */}
-      <header className="sticky top-0 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 z-20">
+      <header className="sticky top-0 bg-white/95 backdrop-blur-md border-b border-orange-100 px-4 py-2.5 z-20">
+        <div className="flex items-center justify-center pb-2 mb-2 border-b border-orange-100">
+          <img src="/brand/kamxapp-logo.svg" alt="KamXApp — हर काम का एक समाधान" className="h-12 w-auto max-w-[250px] object-contain" />
+        </div>
         <div className="flex items-center justify-between gap-3 mb-2.5">
           {/* City Selector */}
           <div className="flex items-center gap-1.5 text-xs text-slate-700">
