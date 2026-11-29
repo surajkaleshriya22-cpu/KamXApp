@@ -446,7 +446,7 @@ export const TechnicianPortal: React.FC = () => {
                     ['electrician','Electrician'],['plumber','Plumber'],['technician','Technician (AC / Fridge / Appliances)'],
                     ['welder','Welder / Fabricator'],['mechanic','Mechanic'],
                     ['driver','Driver'],['tourist_guide','Tourist Guide'],['contractor','Contractor'],
-                    ['bike_taxi','QuickFix Bike Taxi Captain'],['kaamkaaj_partner','Kaam-Kaaj Partner (घर के सभी रोजमर्रा के काम)'],
+                    ['bike_taxi','KamXApp Bike Taxi Captain'],['kaamkaaj_partner','Kaam-Kaaj Partner (घर के सभी रोजमर्रा के काम)'],
                     ['house_cleaning','House Cleaning'],['cook','Cook / खाना बनाना'],['laundry','Laundry / कपड़े धोना-प्रेस'],['maid','Maid / घरेलू सहायता'],
                     ['carpenter','Carpenter'],['painter','Painter'],['gardener','Gardener'],
                     ['pest_control','Pest Control'],['house_shifting','House Shifting'],
@@ -955,7 +955,7 @@ export const TechnicianPortal: React.FC = () => {
                   <div>
                     <p className="text-xs font-bold text-slate-900">{job.serviceTitle || 'Service request'}</p>
                     <p className="text-[11px] text-slate-500">Request #{job.id} · {job.category}</p>
-                    <p className="text-[11px] text-slate-600 mt-1">Customer: {job.customerName || 'QuickFix customer'}</p>
+                    <p className="text-[11px] text-slate-600 mt-1">Customer: {job.customerName || 'KamXApp customer'}</p>
                   </div>
                   <span className="text-xs font-bold text-slate-800">₹{job.totalAmount || job.price || 0}</span>
                 </div>
