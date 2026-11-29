@@ -1,4 +1,4 @@
-package com.quickfix.app.data.model
+package com.kamxapp.app.data.model
 
 enum class UserRole {
     CUSTOMER,
