@@ -979,7 +979,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const taxes = Math.round((taxableSubtotal * commissionSettings.gstPct) / 100);
     const totalAmount = taxableSubtotal + taxes;
 
-    // Market-rate model: QuickFix does not deduct per-booking commission.
+    // Market-rate model: KamXApp does not deduct per-booking commission.
     // The displayed service price is the partner's service earning; customer-side
     // visiting charges, discounts and taxes remain separate booking components.
     // Legacy commission settings are retained for historical records only.
