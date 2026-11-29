@@ -19,5 +19,5 @@ This archive keeps the existing React/Vite QuickFix customer, technician and adm
 - `firestore.rules` intentionally denies all client reads and writes as a temporary fail-closed security patch. Firebase-backed live workflows will remain unavailable until proper role-scoped rules and trusted backend functions are implemented and tested.
 - `/api/webhooks/payout-confirmation` intentionally returns HTTP 503 and does not settle payouts. Do not advertise automated payouts as live.
 - The archived Firebase web config points to an AI Studio-generated Firebase project, not necessarily the intended QuickFix production project. Verify and replace it with the correct QuickFix Firebase web-app configuration before deployment.
-- The Android `google-services.json` was removed because the archived copy identified a different Android package/project. Add the correct file for `com.quickfix.app` only when resuming native Android builds.
+- The Android `google-services.json` was removed because the archived copy identified a different Android package/project. Add the correct file for `com.kamxapp.app` only when resuming native Android builds.
 - This is a PWA staging conversion, not a production launch certification. Test authentication, bookings, data permissions, maps, offline behavior and mobile installation before public launch.
