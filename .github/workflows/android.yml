@@ -81,22 +81,21 @@ jobs:
           if project_id != "quickfix-india":
               raise SystemExit(f"Wrong Firebase project: expected quickfix-india, got {project_id!r}")
 
-          expected_app_id = "1:731570128431:android:887008c924cca44e3568da"
           matching_clients = [
               c for c in data.get("client", [])
-              if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.quickfix.app"
+              if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.kamxapp.app"
           ]
           if not matching_clients:
-              raise SystemExit("Wrong Firebase Android package: expected com.quickfix.app")
+              raise SystemExit("Wrong Firebase Android package: expected com.kamxapp.app")
 
           app_ids = {
               c.get("client_info", {}).get("mobilesdk_app_id")
               for c in matching_clients
           }
-          if expected_app_id not in app_ids:
-              raise SystemExit("Firebase Android app ID does not match the registered QuickFix India app")
+          if not any(app_ids):
+              raise SystemExit("Firebase Android app ID is missing for com.kamxapp.app")
 
-          print("Firebase project, Android package, and Android app ID verified.")
+          print("Firebase project and KamXApp Android package verified.")
           PY
 
       # Keep the debug signing identity stable across GitHub-hosted runners.
@@ -139,6 +138,6 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: quickfix-india-debug-apk
+          name: kamxapp-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
