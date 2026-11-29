@@ -141,15 +141,8 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp 
           <p className="text-[11px] text-slate-400 leading-relaxed">
             Only pre-registered, whitelisted Administrator accounts can authenticate into this console:
           </p>
-          <div className="bg-black/60 rounded-lg p-2 font-mono text-[11px] text-blue-300 border border-slate-800 space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-white font-semibold">1. surajkaleshriya22@gmail.com</span>
-              <span className="text-[9px] bg-blue-900 text-blue-200 px-1.5 py-0.2 rounded">Primary Owner</span>
-            </div>
-            <div className="flex items-center justify-between text-slate-400">
-              <span>2. ops.admin@quickfix.in</span>
-              <span className="text-[9px] bg-slate-800 text-slate-300 px-1.5 py-0.2 rounded">HQ Dispatch</span>
-            </div>
+          <div className="bg-black/60 rounded-lg p-2 text-[11px] text-slate-300 border border-slate-800">
+            Administrator access is limited to accounts explicitly authorized by the platform owner.
           </div>
         </div>
 
