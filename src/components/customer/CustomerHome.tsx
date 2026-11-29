@@ -441,7 +441,7 @@ export const CustomerHome: React.FC = () => {
           </div>
         </div>
 
-        {/* QuickFix Trust Pillars */}
+        {/* KamXApp Trust Pillars */}
         <div className="bg-slate-100 rounded-2xl p-4 border border-slate-200 space-y-2.5">
           <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">KamXApp Trust Guarantee</div>
           <div className="grid grid-cols-2 gap-2 text-xs">
