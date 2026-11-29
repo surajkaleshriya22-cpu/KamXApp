@@ -1,5 +1,7 @@
 package com.kamxapp.app.notifications
 
+import com.kamxapp.app.network.ApiConfig
+
 import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.messaging.FirebaseMessaging
@@ -29,7 +31,7 @@ object QuickFixNotificationTokenRegistrar {
                         Thread {
                             var connection: HttpURLConnection? = null
                             try {
-                                connection = (URL("https://quickfix-india-1.onrender.com/api/partners/notifications/token")
+                                connection = (URL("${'${ApiConfig.BASE_URL}'}/api/partners/notifications/token")
                                     .openConnection() as HttpURLConnection).apply {
                                     requestMethod = "DELETE"
                                     connectTimeout = 10000
@@ -70,7 +72,7 @@ object QuickFixNotificationTokenRegistrar {
                 Thread {
                     var connection: HttpURLConnection? = null
                     try {
-                        connection = (URL("https://quickfix-india-1.onrender.com/api/partners/notifications/token")
+                        connection = (URL("${'${ApiConfig.BASE_URL}'}/api/partners/notifications/token")
                             .openConnection() as HttpURLConnection).apply {
                             requestMethod = "POST"
                             connectTimeout = 15000
