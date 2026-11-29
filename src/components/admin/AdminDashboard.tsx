@@ -719,8 +719,8 @@ export const AdminDashboard: React.FC = () => {
       <header className="sticky top-0 bg-slate-950 border-b border-slate-800 px-4 py-3 z-30 shadow-md">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-blue-500/20">
-              HQ
+            <div className="rounded-lg bg-white px-1.5 py-1 shadow-sm">
+              <img src="/brand/kamxapp-logo.svg" alt="KamXApp — हर काम का एक समाधान" className="h-10 w-auto max-w-[150px] object-contain" />
             </div>
             <div>
               <div className="flex items-center gap-2">
