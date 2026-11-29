@@ -29,7 +29,7 @@ object QuickFixNotificationTokenRegistrar {
                         Thread {
                             var connection: HttpURLConnection? = null
                             try {
-                                connection = (URL("https://quickfix-india.onrender.com/api/partners/notifications/token")
+                                connection = (URL("https://quickfix-india-1.onrender.com/api/partners/notifications/token")
                                     .openConnection() as HttpURLConnection).apply {
                                     requestMethod = "DELETE"
                                     connectTimeout = 10000
@@ -70,7 +70,7 @@ object QuickFixNotificationTokenRegistrar {
                 Thread {
                     var connection: HttpURLConnection? = null
                     try {
-                        connection = (URL("https://quickfix-india.onrender.com/api/partners/notifications/token")
+                        connection = (URL("https://quickfix-india-1.onrender.com/api/partners/notifications/token")
                             .openConnection() as HttpURLConnection).apply {
                             requestMethod = "POST"
                             connectTimeout = 15000
