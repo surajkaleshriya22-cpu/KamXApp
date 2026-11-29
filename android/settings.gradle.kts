@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "QuickFix India"
+rootProject.name = "KamXApp"
 include(":app")
