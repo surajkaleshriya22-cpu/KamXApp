@@ -476,7 +476,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
         body: JSON.stringify({
-          displayName: displayName.trim() || firebaseUser.displayName || 'QuickFix Customer',
+          displayName: displayName.trim() || firebaseUser.displayName || 'KamXApp Customer',
           email: email.trim() || firebaseUser.email || '',
           address: address?.trim() || '',
           city: city.trim()
@@ -491,7 +491,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         uid: firebaseUser.uid,
         quickFixId: registrationResult.quickFixId,
         phoneNumber: firebaseUser.phoneNumber || '',
-        displayName: displayName.trim() || firebaseUser.displayName || 'QuickFix Customer',
+        displayName: displayName.trim() || firebaseUser.displayName || 'KamXApp Customer',
         email: email.trim() || firebaseUser.email || '',
         role: 'customer',
         address: address?.trim() || undefined,
