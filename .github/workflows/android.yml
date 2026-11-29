@@ -141,3 +141,4 @@ jobs:
           name: kamxapp-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 7
