@@ -170,8 +170,7 @@ fun AdminDashboardScreen(
                     customers = customers,
                     selectedStatus = selectedBookingStatus,
                     isEnglish = isEnglish,
-                    onStatusChange = { selectedBookingStatus = it },
-                    onReassign = { bId, techName -> viewModel.reassignBooking(bId, techName) }
+                    onStatusChange = { selectedBookingStatus = it }
                 )
                 AdminTab.COMMISSIONS -> CommissionsTab(
                     settings = commissionSettings,
@@ -520,8 +519,7 @@ fun BookingsTab(
     customers: List<User>,
     selectedStatus: String,
     isEnglish: Boolean,
-    onStatusChange: (String) -> Unit,
-    onReassign: (String, String) -> Unit
+    onStatusChange: (String) -> Unit
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -531,12 +529,9 @@ fun BookingsTab(
             val customerProfile = customers.firstOrNull { it.uid == booking.customerUid }
             val displayCustomerName = booking.customerName.ifBlank { customerProfile?.displayName.orEmpty() }
             val displayCustomerPhone = booking.customerPhone.ifBlank { customerProfile?.phoneNumber.orEmpty() }
-            val displayLocation = if (booking.customerAddress.isNotBlank()) {
-                booking.customerAddress
-            } else {
-                listOf(booking.city, booking.tehsil, booking.district, booking.state, booking.pincode)
-                    .filter { it.isNotBlank() }.distinct().joinToString(", ")
-            }
+            val displayAddress = booking.customerAddress.trim()
+            val displayServiceArea = listOf(booking.city, booking.tehsil, booking.district, booking.state, booking.pincode)
+                .filter { it.isNotBlank() }.distinct().joinToString(", ")
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardBg),
                 shape = RoundedCornerShape(10.dp),
@@ -572,8 +567,17 @@ fun BookingsTab(
                     Text(booking.serviceTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = TextPrimary)
                     Text("Customer: ${displayCustomerName.ifBlank { "Name not available" }}", fontSize = 12.sp, color = TextSecondary)
                     Text("Assigned: ${booking.technicianName?.takeIf { it.isNotBlank() } ?: "Pending Allocation"}", fontSize = 12.sp, color = TextSecondary)
-                    Text(if (booking.totalAmount > 0) "Booking total: ₹${booking.totalAmount}" else "Booking total: Not recorded", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DeepBlue)
-                    if (displayLocation.isNotBlank()) Text("Location: $displayLocation", fontSize = 11.sp, color = TextSecondary)
+                    Text(
+                        when {
+                            booking.totalAmount > 0 -> "Booking total: ₹${booking.totalAmount}"
+                            booking.quoteMinimum > 0.0 && booking.quoteMaximum > booking.quoteMinimum -> "Approved rate estimate: ₹${booking.quoteMinimum.toInt()}–₹${booking.quoteMaximum.toInt()}"
+                            booking.quoteMinimum > 0.0 -> "Approved rate estimate: ₹${booking.quoteMinimum.toInt()}"
+                            else -> "Booking total: Not recorded"
+                        },
+                        fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DeepBlue
+                    )
+                    if (displayAddress.isNotBlank()) Text("Address: $displayAddress", fontSize = 11.sp, color = TextSecondary)
+                    if (displayServiceArea.isNotBlank()) Text("Service area: $displayServiceArea", fontSize = 11.sp, color = TextSecondary)
                     if (booking.scheduledDate.isNotBlank() || booking.scheduledTimeSlot.isNotBlank()) Text("Schedule: ${booking.scheduledDate} ${booking.scheduledTimeSlot}", fontSize = 11.sp, color = TextSecondary)
                     if (displayCustomerPhone.isNotBlank()) Text("Customer phone: $displayCustomerPhone", fontSize = 11.sp, color = TextSecondary)
                     if (booking.technicianPhone.isNotBlank()) Text("Partner phone: ${booking.technicianPhone}", fontSize = 11.sp, color = TextSecondary)
@@ -597,19 +601,11 @@ fun BookingsTab(
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { onReassign(booking.id, "Ramesh Kumar") },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Assign Ramesh", fontSize = 11.sp)
-                        }
-                        OutlinedButton(
-                            onClick = { onReassign(booking.id, "Suresh Patel") },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Assign Suresh", fontSize = 11.sp)
-                        }
+                    if (booking.technicianUid.isBlank()) {
+                        Text(
+                            "Partner assignment pending — verified, online partner selection is required. / पार्टनर आवंटन बाकी है।",
+                            fontSize = 10.sp, color = Color(0xFFB45309)
+                        )
                     }
                 }
             }
