@@ -1,4 +1,4 @@
-package com.quickfix.app.notifications
+package com.kamxapp.app.notifications
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,7 +9,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.quickfix.app.MainActivity
+import com.kamxapp.app.MainActivity
 
 class QuickFixMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
@@ -29,7 +29,7 @@ class QuickFixMessagingService : FirebaseMessagingService() {
         val body = message.notification?.body ?: "A nearby customer needs a service. Open QuickFix to review."
 
         val intent = Intent(this, MainActivity::class.java).apply {
-            action = "com.quickfix.app.OPEN_JOB_FEED"
+            action = "com.kamxapp.app.OPEN_JOB_FEED"
             putExtra("bookingId", bookingId)
             data = android.net.Uri.parse("quickfix://booking/$bookingId")
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
