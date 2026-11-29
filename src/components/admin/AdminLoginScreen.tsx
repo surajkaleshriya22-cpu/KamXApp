@@ -147,8 +147,8 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp 
               <span className="text-[9px] bg-blue-900 text-blue-200 px-1.5 py-0.2 rounded">Primary Owner</span>
             </div>
             <div className="flex items-center justify-between text-slate-400">
-              <span>Only the primary owner account is currently authorized</span>
-              <span className="text-[9px] bg-slate-800 text-slate-300 px-1.5 py-0.2 rounded">Owner Only</span>
+              <span>2. Existing HQ Central Operations account</span>
+              <span className="text-[9px] bg-slate-800 text-slate-300 px-1.5 py-0.2 rounded">HQ Operations</span>
             </div>
           </div>
         </div>
