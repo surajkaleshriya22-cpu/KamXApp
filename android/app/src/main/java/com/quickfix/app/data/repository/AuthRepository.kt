@@ -124,7 +124,7 @@ class AuthRepository(
             put("city", user.city.trim())
         }
         withContext(Dispatchers.IO) {
-            val connection = (URL("https://quickfix-india.onrender.com/api/customers/register")
+            val connection = (URL("https://quickfix-india-1.onrender.com/api/customers/register")
                 .openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
@@ -171,7 +171,7 @@ class AuthRepository(
         }
 
         withContext(Dispatchers.IO) {
-            val connection = (URL("https://quickfix-india.onrender.com/api/partners/register")
+            val connection = (URL("https://quickfix-india-1.onrender.com/api/partners/register")
                 .openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
