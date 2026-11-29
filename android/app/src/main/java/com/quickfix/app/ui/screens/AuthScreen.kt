@@ -341,7 +341,7 @@ fun AuthScreen(
                                     "driver" to "ड्राइवर",
                                     "tourist_guide" to "पर्यटक गाइड",
                                     "contractor" to "ठेकेदार",
-                                    "bike_taxi" to "क्विकफिक्स बाइक टैक्सी कैप्टन",
+                                    "bike_taxi" to "KamXApp बाइक टैक्सी कैप्टन",
                                     "kaamkaaj_partner" to "कामकाज पार्टनर (सभी घरेलू काम)",
                                     "carpenter" to "बढ़ई",
                                     "painter" to "पेंटर (रंगाई-पुताई)",
