@@ -44,7 +44,7 @@ The Express server serves the Vite `dist` output and retains the existing `/api/
 ## Firebase configuration
 
 - Web: set the `VITE_FIREBASE_*` and `VITE_FIRESTORE_DATABASE_ID` variables listed in `.env.example` using the Web App configuration from the intended Firebase project.
-- Android: provide the matching `android/app/google-services.json` for package `com.quickfix.app`. The file is intentionally excluded from this repository.
+- Android: provide the matching `android/app/google-services.json` for package `com.kamxapp.app` (the Kotlin namespace remains `com.quickfix.app`). The file is intentionally excluded from this repository.
 - Never commit service-account JSON, private API credentials, payment keys, webhook secrets, or `.env` files.
 
 ## Current Firebase / free-plan limitations
