@@ -37,7 +37,7 @@ These are configurations and workflows within KamXApp, not separate apps.
 - One customer app, one Channel Partner experience, and one Admin dashboard under the KamXApp product.
 
 ## Implementation rule
-Extend the existing `surajkaleshriya22-cpu/KamXApp` repository. Do not create or switch to a separate QuickFix app/repository. Keep the current staging and security boundaries honest: a category in the catalogue is not proof that booking, dispatch, payments, maps or service delivery are live in every city.
+Extend the existing source repository (GitHub repository rename is pending). Do not create or switch to a separate app or repository. Keep the current staging and security boundaries honest: a category in the catalogue is not proof that booking, dispatch, payments, maps or service delivery are live in every city.
 
 ## Delivery order
 1. Establish one canonical service catalogue shared by web and Android.
