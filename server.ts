@@ -1099,10 +1099,10 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       };
     });
     const allLinesPriced = lineItems.every(line => line.pricingStatus === 'priced_from_published_rate');
-    if (['upi', 'card', 'netbanking'].includes(paymentMethod) && !allLinesPriced) {
+    if (!allLinesPriced) {
       return res.status(409).json({
         success: false,
-        error: 'Online payment needs an approved local rate card and confirmed booking amount. Choose Cash or request an inspection quote; no payment has been collected.'
+        error: 'A published KamXApp service rate is required before booking. No later inspection quote or price approval is accepted.'
       });
     }
     const totalMinimum = lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0);
