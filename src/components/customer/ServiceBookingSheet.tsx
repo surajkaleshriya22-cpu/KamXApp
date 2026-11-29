@@ -629,7 +629,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
             <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-start gap-2.5">
               <Shield className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
               <p className="text-[10px] text-blue-900 leading-relaxed">
-                UPI payment opens through Razorpay Test Mode when the server is configured. QuickFix marks payment paid only after server-side signature and gateway verification. Gateway payment is not escrow or partner payout.
+                UPI payment opens through Razorpay Test Mode when the server is configured. KamXApp marks payment paid only after server-side signature and gateway verification. Gateway payment is not escrow or partner payout.
               </p>
             </div>
             {paymentMessage && <p className="text-xs text-slate-700" role="status">{paymentMessage}</p>}
