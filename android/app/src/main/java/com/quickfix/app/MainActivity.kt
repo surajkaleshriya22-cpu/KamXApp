@@ -75,6 +75,17 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
     private val quickFixViewModel: QuickFixViewModel by viewModels()
     private val authViewModel: AuthViewModel by viewModels()
 
+    private fun loadSavedLanguage(): String {
+        val current = getSharedPreferences("kamxapp_preferences", MODE_PRIVATE)
+        val legacy = getSharedPreferences("quickfix_preferences", MODE_PRIVATE)
+        val saved = current.getString("app_language", null)
+        if (saved != null) return saved
+        val migrated = legacy.getString("app_language", "hi") ?: "hi"
+        current.edit().putString("app_language", migrated).apply()
+        legacy.edit().remove("app_language").apply()
+        return migrated
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         readBookingNotification(intent)
@@ -89,9 +100,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
         setContent {
-            val languageState = remember {
-                mutableStateOf(getSharedPreferences("quickfix_preferences", MODE_PRIVATE).getString("app_language", "hi") ?: "hi")
-            }
+            val languageState = remember { mutableStateOf(loadSavedLanguage()) }
             CompositionLocalProvider(LocalQuickFixLanguage provides languageState) {
             MaterialTheme {
                 Surface(
