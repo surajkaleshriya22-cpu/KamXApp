@@ -216,7 +216,7 @@ const notifyEligiblePartnersOfBooking = async (
         },
         android: {
           priority: 'high',
-          notification: { channelId: 'quickfix_job_alerts' }
+          notification: { channelId: 'kamxapp_job_alerts' }
         }
       });
       sent += result.successCount;
@@ -2207,7 +2207,7 @@ const getAI = () => {
   if (!apiKey) throw new Error('GEMINI_API_KEY is not configured on the server.');
   return new GoogleGenAI({
     apiKey,
-    httpOptions: { headers: { 'User-Agent': 'quickfix-india' } },
+    httpOptions: { headers: { 'User-Agent': 'kamxapp' } },
   });
 };
 
@@ -3691,12 +3691,12 @@ const dispatchAdminSafetySms = async (incident: {
       signal: AbortSignal.timeout(10000)
     });
     if (!response.ok) {
-      console.error('QuickFix admin SOS SMS provider rejected request:', response.status);
+      console.error('KamXApp admin SOS SMS provider rejected request:', response.status);
       return { status: 'failed' };
     }
     return { status: 'sent' };
   } catch (error) {
-    console.error('QuickFix admin SOS SMS request failed:', error instanceof Error ? error.name : 'unknown error');
+    console.error('KamXApp admin SOS SMS request failed:', error instanceof Error ? error.name : 'unknown error');
     return { status: 'failed' };
   }
 };
