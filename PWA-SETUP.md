@@ -9,10 +9,10 @@ This archive keeps the existing React/Vite KamXApp customer, technician and admi
 - `src/main.tsx` — registers the service worker in production builds.
 - `render.yaml` — starter Render web-service configuration for the existing Express API + Vite static build.
 
-## Create the new GitHub repository
-1. On GitHub, create a repository named `KamXApp`.
-2. Upload/push the *contents* of this archive to the repository root; do not upload the ZIP as a single file.
-3. Import the repository into Render using the included `render.yaml`.
+## Keep the existing GitHub project
+1. Continue using the existing repository and its current history; do not create a second repository or upload a duplicate ZIP.
+2. When ready, rename the existing repository to `KamXApp` in GitHub Settings → General → Repository name.
+3. After renaming, verify the existing Render GitHub connection and auto-deploy integration before changing any service or domain settings.
 4. Set the required environment variables in Render. Never commit `.env` files, service-account JSON, Razorpay secrets or webhook secrets.
 
 ## Important staging limitations
