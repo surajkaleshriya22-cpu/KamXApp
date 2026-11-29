@@ -11,7 +11,9 @@
   --color-brand-600: #075fa8;
   --color-brand-700: #0b3d73;
   --color-brand-900: #092d59;
-  --color-accent-400: #ff9a32;\n  --color-accent-500: #f47a20;\n  --color-accent-600: #dd6414;
+  --color-accent-400: #ff9a32;
+  --color-accent-500: #f47a20;
+  --color-accent-600: #dd6414;
 }
 
 body {
