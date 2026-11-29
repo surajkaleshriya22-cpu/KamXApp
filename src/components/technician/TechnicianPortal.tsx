@@ -967,6 +967,7 @@ export const TechnicianPortal: React.FC = () => {
                   </div>)}
                   <div className="border-t border-slate-200 pt-1 flex justify-between text-xs font-bold"><span>Estimated total</span><span>₹{job.lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0)}{job.lineItems.some(line => line.lineTotalMaximum !== line.lineTotalMinimum) ? ' – ₹' + job.lineItems.reduce((sum, line) => sum + line.lineTotalMaximum, 0) : ''}</span></div>
                 </div> : <p className="text-[10px] text-amber-700">Item-wise approved price not available yet; do not add unapproved charges.</p>}
+                <p className="text-[10px] font-semibold text-amber-800">Materials are not included. The customer must supply all required materials.</p>
                 <button type="button" disabled={acceptingBookingId !== null || jobsLoading}
                   onClick={() => void handleAcceptJob(job.id)}
                   className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 text-xs disabled:bg-slate-300">
