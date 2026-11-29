@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
         readBookingNotification(intent)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                "quickfix_job_alerts",
+                "kamxapp_job_alerts",
                 "KamXApp service requests",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
