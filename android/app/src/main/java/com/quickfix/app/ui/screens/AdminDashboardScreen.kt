@@ -86,7 +86,7 @@ fun AdminDashboardScreen(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (isEnglish) "KamXApp Admin HQ" else "QuickFix एडमिन मुख्यालय",
+                                if (isEnglish) "KamXApp Admin HQ" else "KamXApp एडमिन मुख्यालय",
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 fontSize = 18.sp
@@ -812,7 +812,7 @@ fun CommissionsTab(
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(if (isEnglish) "Channel Partner Payouts & Escrow" else "चैनल पार्टनर payout और एस्क्रो", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
-                    Text(if (isEnglish) "Payout processing is disabled. KamXApp has no connected payment provider or verified server-side payout ledger, so this app cannot approve, hold, reverse, or disburse funds." else "अभी payout बंद है। QuickFix में verified server-side payout ledger और payment provider जुड़ने तक पैसा approve, रोकना, वापस करना या भेजना संभव नहीं है।", fontSize = 12.sp, color = Color(0xFFB45309))
+                    Text(if (isEnglish) "Payout processing is disabled. KamXApp has no connected payment provider or verified server-side payout ledger, so this app cannot approve, hold, reverse, or disburse funds." else "अभी payout बंद है। KamXApp में verified server-side payout ledger और payment provider जुड़ने तक पैसा approve, रोकना, वापस करना या भेजना संभव नहीं है।", fontSize = 12.sp, color = Color(0xFFB45309))
                     Surface(
                         color = Color(0xFFFFFBEB),
                         shape = RoundedCornerShape(8.dp),
