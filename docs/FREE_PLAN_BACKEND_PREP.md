@@ -1,4 +1,4 @@
-# QuickFix India — Free-plan backend preparation
+# KamXApp — Free-plan backend preparation
 
 This document records work that can be completed without enabling Firebase billing.
 
