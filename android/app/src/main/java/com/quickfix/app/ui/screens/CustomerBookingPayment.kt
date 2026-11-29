@@ -1,4 +1,4 @@
-package com.quickfix.app.ui.screens
+package com.kamxapp.app.ui.screens
 
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
