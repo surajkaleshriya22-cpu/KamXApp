@@ -340,7 +340,7 @@ class QuickFixViewModel : ViewModel() {
             runCatching {
                 val token = user.getIdToken(true).await().token ?: error("Secure sign-in token unavailable.")
                 withContext(Dispatchers.IO) {
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/admin/payment-bank").openConnection() as java.net.HttpURLConnection
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/admin/payment-bank").openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "GET"
                         connection.setRequestProperty("Authorization", "Bearer $token")
@@ -389,7 +389,7 @@ class QuickFixViewModel : ViewModel() {
             runCatching {
                 val token = user.getIdToken(true).await().token ?: error("Secure sign-in token unavailable.")
                 withContext(Dispatchers.IO) {
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/admin/payment-bank").openConnection() as java.net.HttpURLConnection
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/admin/payment-bank").openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "PUT"
                         connection.doOutput = true
@@ -585,7 +585,7 @@ class QuickFixViewModel : ViewModel() {
             java.net.URLEncoder.encode(key, "UTF-8") + "=" + java.net.URLEncoder.encode(value, "UTF-8")
         }
         val body = withContext(Dispatchers.IO) {
-            val connection = java.net.URL("https://quickfix-india.onrender.com/api/bookings/quote?$params")
+            val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/bookings/quote?$params")
                 .openConnection() as java.net.HttpURLConnection
             try {
                 connection.requestMethod = "GET"
@@ -657,7 +657,7 @@ class QuickFixViewModel : ViewModel() {
             ?: throw SecurityException("Could not obtain a secure sign-in token.")
 
         val responseBody = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val connection = java.net.URL("https://quickfix-india.onrender.com/api/bookings")
+            val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/bookings")
                 .openConnection() as java.net.HttpURLConnection
             try {
                 connection.requestMethod = "POST"
@@ -748,7 +748,7 @@ class QuickFixViewModel : ViewModel() {
             runCatching {
                 val token = user.getIdToken(true).await().token ?: error("Secure sign-in token unavailable.")
                 withContext(Dispatchers.IO) {
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/partners/dispatch-settings")
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/partners/dispatch-settings")
                         .openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "GET"
@@ -791,7 +791,7 @@ class QuickFixViewModel : ViewModel() {
                         .put("latitude", latitude)
                         .put("longitude", longitude))
                 val message = withContext(Dispatchers.IO) {
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/partners/dispatch-settings")
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/partners/dispatch-settings")
                         .openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "PUT"
@@ -844,7 +844,7 @@ class QuickFixViewModel : ViewModel() {
                     ?: throw SecurityException("Secure sign-in token unavailable.")
                 val body = withContext(Dispatchers.IO) {
                     val cursorQuery = cursor?.let { "?cursor=" + java.net.URLEncoder.encode(it, "UTF-8") }.orEmpty()
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/partners/bookings$cursorQuery")
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/partners/bookings$cursorQuery")
                         .openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "GET"
@@ -999,7 +999,7 @@ class QuickFixViewModel : ViewModel() {
                     ?: throw SecurityException("Secure sign-in token unavailable.")
                 val responseBody = withContext(Dispatchers.IO) {
                     val encodedId = java.net.URLEncoder.encode(bookingId, "UTF-8")
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/partners/bookings/$encodedId/accept")
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/partners/bookings/$encodedId/accept")
                         .openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "POST"
@@ -1049,7 +1049,7 @@ class QuickFixViewModel : ViewModel() {
                 val token = user.getIdToken(true).await().token ?: error("Secure sign-in token unavailable.")
                 withContext(Dispatchers.IO) {
                     val encodedId = java.net.URLEncoder.encode(bookingId, "UTF-8")
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/customer/bookings/$encodedId/start-otp")
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/customer/bookings/$encodedId/start-otp")
                         .openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "GET"
@@ -1091,7 +1091,7 @@ class QuickFixViewModel : ViewModel() {
                 val token = user.getIdToken(true).await().token ?: error("Secure sign-in token unavailable.")
                 withContext(Dispatchers.IO) {
                     val encodedId = java.net.URLEncoder.encode(bookingId, "UTF-8")
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/partners/bookings/$encodedId/start")
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/partners/bookings/$encodedId/start")
                         .openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "POST"
@@ -1128,7 +1128,7 @@ class QuickFixViewModel : ViewModel() {
                 val token = user.getIdToken(true).await().token ?: error("Secure sign-in token unavailable.")
                 withContext(Dispatchers.IO) {
                     val encodedId = java.net.URLEncoder.encode(bookingId, "UTF-8")
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/partners/bookings/$encodedId/complete")
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/partners/bookings/$encodedId/complete")
                         .openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "POST"
@@ -1178,7 +1178,7 @@ class QuickFixViewModel : ViewModel() {
                         .put("requestId", java.util.UUID.randomUUID().toString())
                         .put("incidentType", incidentType)
                         .put("message", message.trim())
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/bookings/$encodedId/sos")
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/bookings/$encodedId/sos")
                         .openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "POST"
@@ -1226,7 +1226,7 @@ class QuickFixViewModel : ViewModel() {
                         .put("latitude", latitude)
                         .put("longitude", longitude)
                     if (accuracyMeters != null) payload.put("accuracyMeters", accuracyMeters.toDouble())
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/partners/location")
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/partners/location")
                         .openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "POST"
@@ -1262,7 +1262,7 @@ class QuickFixViewModel : ViewModel() {
                 val token = user.getIdToken(true).await().token ?: error("Secure sign-in token unavailable.")
                 withContext(Dispatchers.IO) {
                     val encodedId = java.net.URLEncoder.encode(bookingId, "UTF-8")
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/customer/bookings/$encodedId/partner-location")
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/customer/bookings/$encodedId/partner-location")
                         .openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "GET"
@@ -1305,7 +1305,7 @@ class QuickFixViewModel : ViewModel() {
             runCatching {
                 val token = user.getIdToken(true).await().token ?: error("Secure sign-in token unavailable.")
                 withContext(Dispatchers.IO) {
-                    val connection = java.net.URL("https://quickfix-india.onrender.com/api/partners/location")
+                    val connection = java.net.URL("https://quickfix-india-1.onrender.com/api/partners/location")
                         .openConnection() as java.net.HttpURLConnection
                     try {
                         connection.requestMethod = "POST"
