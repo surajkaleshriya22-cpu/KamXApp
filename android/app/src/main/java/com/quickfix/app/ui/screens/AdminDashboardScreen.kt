@@ -167,6 +167,7 @@ fun AdminDashboardScreen(
                 )
                 AdminTab.BOOKINGS -> BookingsTab(
                     bookings = bookings,
+                    customers = customers,
                     selectedStatus = selectedBookingStatus,
                     isEnglish = isEnglish,
                     onStatusChange = { selectedBookingStatus = it },
@@ -516,6 +517,7 @@ fun TechniciansTab(
 @Composable
 fun BookingsTab(
     bookings: List<Booking>,
+    customers: List<User>,
     selectedStatus: String,
     isEnglish: Boolean,
     onStatusChange: (String) -> Unit,
@@ -526,6 +528,15 @@ fun BookingsTab(
             Text(if (isEnglish) "All Bookings & Dispatches (${bookings.size})" else "सभी बुकिंग और काम (${bookings.size})", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
         }
         items(bookings) { booking ->
+            val customerProfile = customers.firstOrNull { it.uid == booking.customerUid }
+            val displayCustomerName = booking.customerName.ifBlank { customerProfile?.displayName.orEmpty() }
+            val displayCustomerPhone = booking.customerPhone.ifBlank { customerProfile?.phoneNumber.orEmpty() }
+            val displayLocation = if (booking.customerAddress.isNotBlank()) {
+                booking.customerAddress
+            } else {
+                listOf(booking.city, booking.tehsil, booking.district, booking.state, booking.pincode)
+                    .filter { it.isNotBlank() }.distinct().joinToString(", ")
+            }
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardBg),
                 shape = RoundedCornerShape(10.dp),
@@ -559,12 +570,12 @@ fun BookingsTab(
 
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(booking.serviceTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = TextPrimary)
-                    Text("Customer: ${booking.customerName}", fontSize = 12.sp, color = TextSecondary)
-                    Text("Assigned: ${booking.technicianName ?: "Pending Allocation"}", fontSize = 12.sp, color = TextSecondary)
-                    Text("Booking total: ₹${booking.totalAmount}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DeepBlue)
-                    Text("Location: ${listOf(booking.customerAddress, booking.city, booking.tehsil, booking.district, booking.state, booking.pincode).filter { it.isNotBlank() }.joinToString(", ")}", fontSize = 11.sp, color = TextSecondary)
+                    Text("Customer: ${displayCustomerName.ifBlank { "Name not available" }}", fontSize = 12.sp, color = TextSecondary)
+                    Text("Assigned: ${booking.technicianName?.takeIf { it.isNotBlank() } ?: "Pending Allocation"}", fontSize = 12.sp, color = TextSecondary)
+                    Text(if (booking.totalAmount > 0) "Booking total: ₹${booking.totalAmount}" else "Booking total: Not recorded", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DeepBlue)
+                    if (displayLocation.isNotBlank()) Text("Location: $displayLocation", fontSize = 11.sp, color = TextSecondary)
                     if (booking.scheduledDate.isNotBlank() || booking.scheduledTimeSlot.isNotBlank()) Text("Schedule: ${booking.scheduledDate} ${booking.scheduledTimeSlot}", fontSize = 11.sp, color = TextSecondary)
-                    if (booking.customerPhone.isNotBlank()) Text("Customer phone: ${booking.customerPhone}", fontSize = 11.sp, color = TextSecondary)
+                    if (displayCustomerPhone.isNotBlank()) Text("Customer phone: $displayCustomerPhone", fontSize = 11.sp, color = TextSecondary)
                     if (booking.technicianPhone.isNotBlank()) Text("Partner phone: ${booking.technicianPhone}", fontSize = 11.sp, color = TextSecondary)
                     if (booking.notes.isNotBlank()) Text("Customer notes: ${booking.notes}", fontSize = 11.sp, color = TextSecondary)
                     Text("Payment: ${booking.paymentMethod.ifBlank { "unknown" }} · ${booking.paymentStatus}", fontSize = 11.sp, color = TextSecondary)
