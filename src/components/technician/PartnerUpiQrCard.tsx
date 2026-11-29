@@ -20,7 +20,7 @@ export const PartnerUpiQrCard: React.FC = () => {
   const [savedBank, setSavedBank] = useState<{ bankName: string; accountType: string; accountLast4: string; ifsc: string; accountHolderName: string } | null>(null);
   const [bankSaving, setBankSaving] = useState(false);
 
-  const paymentUri = useMemo(() => savedUpiId ? 'upi://pay?' + new URLSearchParams({ pa: savedUpiId, pn: payeeName || 'QuickFix Partner', cu: 'INR' }).toString() : '', [savedUpiId, payeeName]);
+  const paymentUri = useMemo(() => savedUpiId ? 'upi://pay?' + new URLSearchParams({ pa: savedUpiId, pn: payeeName || 'KamXApp Partner', cu: 'INR' }).toString() : '', [savedUpiId, payeeName]);
 
   useEffect(() => {
     let active = true;
