@@ -13,6 +13,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ onClose, o
   const {
     language,
     currentUser,
+    currentCity,
     isAuthenticated,
     logoutUser,
     activeRole,
@@ -38,11 +39,16 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ onClose, o
   const handleAddAddress = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newAddressText.trim()) return;
+    val selectedCity = currentUser?.city?.trim().takeUnless { it.isNullOrEmpty() } ?: currentCity.trim();
+    if (selectedCity.isBlank()) {
+      window.alert(language === 'hi' ? 'पहले अपना सेवा शहर चुनें।' : 'Please select your service city first.');
+      return;
+    }
     updateCustomerAddress({
       label: addressLabel,
       addressLine: newAddressText.trim(),
-      city: currentUser?.city || 'Bengaluru',
-      pincode: '560034'
+      city: selectedCity,
+      pincode: currentUser?.pincode || ''
     });
     setNewAddressText('');
     setShowAddAddress(false);
