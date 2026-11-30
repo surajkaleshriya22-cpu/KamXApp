@@ -169,10 +169,10 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
   const adminAssignment = await request('/api/admin/bookings/admin-assign-valid/assign', adminToken, 'POST', { partnerUid: partner.uid });
   assert.equal(adminAssignment.status, 200, 'Admin can assign a booking to an eligible online partner');
   assert.equal(adminAssignment.body.partnerUid, partner.uid);
-  const assignedBooking = (await db.collection('bookings').doc('admin-assign-valid').get()).data();
-  assert.equal(assignedBooking?.status, 'assigned');
-  assert.equal(assignedBooking?.technicianUid, partner.uid);
-  assert.equal(assignedBooking?.assignmentMethod, 'admin_manual');
+  const adminAssignedBooking = (await db.collection('bookings').doc('admin-assign-valid').get()).data();
+  assert.equal(adminAssignedBooking?.status, 'assigned');
+  assert.equal(adminAssignedBooking?.technicianUid, partner.uid);
+  assert.equal(adminAssignedBooking?.assignmentMethod, 'admin_manual');
   const assignedOtp = (await db.collection('booking_start_otps').doc('admin-assign-valid').get()).data();
   assert.equal(assignedOtp?.partnerUid, partner.uid, 'Admin assignment creates the partner-bound start OTP');
   const assignmentAudit = await db.collection('admin_booking_assignment_audit_logs')
