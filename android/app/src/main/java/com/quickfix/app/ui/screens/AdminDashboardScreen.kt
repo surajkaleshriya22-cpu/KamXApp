@@ -174,8 +174,8 @@ fun AdminDashboardScreen(
                     selectedFilter = selectedTradeFilter,
                     isEnglish = isEnglish,
                     onFilterChange = { selectedTradeFilter = it },
-                    onApproveKyc = { viewModel.approveTechnicianKyc(it) },
-                    onRejectKyc = { viewModel.rejectTechnicianKyc(it) }
+                    onApproveTrade = { partnerUid, note -> viewModel.reviewPartnerTrade(partnerUid, "approve", note) },
+                    onRejectTrade = { partnerUid, note -> viewModel.reviewPartnerTrade(partnerUid, "reject", note) }
                 )
                 AdminTab.BOOKINGS -> BookingsTab(
                     bookings = bookings,
@@ -411,9 +411,13 @@ fun TechniciansTab(
     selectedFilter: String,
     isEnglish: Boolean,
     onFilterChange: (String) -> Unit,
-    onApproveKyc: (String) -> Unit,
-    onRejectKyc: (String) -> Unit
+    onApproveTrade: (String, String) -> Unit,
+    onRejectTrade: (String, String) -> Unit
 ) {
+    var selectedTradeReviewPartner by remember { mutableStateOf<User?>(null) }
+    var showTradeReviewDialog by remember { mutableStateOf(false) }
+    var rejectingTrade by remember { mutableStateOf(false) }
+    var tradeReviewNote by remember { mutableStateOf("Admin confirmed manual trade-skill and reference check.") }
     val filtered = if (selectedFilter == "all") technicians else technicians.filter { it.trades.contains(selectedFilter) }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
@@ -462,7 +466,7 @@ fun TechniciansTab(
                                 shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text(
-                                    if (tech.isVerified) "Certified & Verified" else "Qualification Audit Pending",
+                                    if (tech.isVerified) "Trade Verified" else "Trade Verification Pending",
                                     color = if (tech.isVerified) Color(0xFF166534) else Color(0xFF92400E),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
@@ -486,7 +490,7 @@ fun TechniciansTab(
                                     color = Color(0xFF1E3A8A)
                                 )
                                 Text(
-                                    "Cert / Reg No: ${if (tech.qualificationRegNumber.isNotBlank()) tech.qualificationRegNumber else tech.kycDocNumber}",
+                                    "Cert / Reg No: ${maskSensitiveValue(tech.qualificationRegNumber.ifBlank { tech.kycDocNumber })}",
                                     fontSize = 11.sp,
                                     color = Color(0xFF334155)
                                 )
@@ -501,31 +505,51 @@ fun TechniciansTab(
                         }
 
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text("KYC Doc: ${tech.kycDocType} (${tech.kycDocNumber})", fontSize = 11.sp, color = Color(0xFF475569))
-                        Text("UPI ID: ${tech.upiId}", fontSize = 11.sp, color = Color(0xFF475569))
+                        Text("KYC Doc: ${tech.kycDocType} (${maskSensitiveValue(tech.kycDocNumber)})", fontSize = 11.sp, color = Color(0xFF475569))
+                        Text("UPI ID: ${maskUpiId(tech.upiId)}", fontSize = 11.sp, color = Color(0xFF475569))
+                        Text(
+                            "Trade review only — this does not approve KYC documents. Confirm only after an offline skill/reference check.",
+                            fontSize = 10.sp,
+                            color = TextSecondary
+                        )
 
                         Spacer(modifier = Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (!tech.isVerified) {
                                 Button(
-                                    onClick = { onApproveKyc(tech.uid) },
+                                    onClick = {
+                                        selectedTradeReviewPartner = tech
+                                        rejectingTrade = false
+                                        tradeReviewNote = "Admin confirmed manual trade-skill and reference check."
+                                        showTradeReviewDialog = true
+                                    },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Approve & Certify", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text("Verify Trade", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                                 OutlinedButton(
-                                    onClick = { onRejectKyc(tech.uid) },
+                                    onClick = {
+                                        selectedTradeReviewPartner = tech
+                                        rejectingTrade = true
+                                        tradeReviewNote = ""
+                                        showTradeReviewDialog = true
+                                    },
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text("Reject", fontSize = 12.sp, color = Color(0xFFEF4444))
                                 }
                             } else {
                                 OutlinedButton(
-                                    onClick = { onRejectKyc(tech.uid) },
+                                    onClick = {
+                                        selectedTradeReviewPartner = tech
+                                        rejectingTrade = true
+                                        tradeReviewNote = "Admin revoked trade verification after review."
+                                        showTradeReviewDialog = true
+                                    },
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Revoke Certification", fontSize = 12.sp, color = Color(0xFFEF4444))
+                                    Text("Revoke Trade Verification", fontSize = 12.sp, color = Color(0xFFEF4444))
                                 }
                             }
                         }
@@ -533,6 +557,59 @@ fun TechniciansTab(
                 }
             }
         }
+    }
+
+    if (showTradeReviewDialog && selectedTradeReviewPartner != null) {
+        AlertDialog(
+            onDismissRequest = {
+                showTradeReviewDialog = false
+                selectedTradeReviewPartner = null
+            },
+            title = {
+                Text(if (rejectingTrade) "Reject trade verification" else "Confirm manual trade verification")
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (rejectingTrade) {
+                            "Enter the reason for rejecting or revoking this partner's trade verification. KYC status remains separate."
+                        } else {
+                            "I confirm that I independently checked this partner's trade skills and references. This action verifies trade qualification only; it does not approve KYC documents."
+                        },
+                        fontSize = 12.sp
+                    )
+                    OutlinedTextField(
+                        value = tradeReviewNote,
+                        onValueChange = { tradeReviewNote = it.take(500) },
+                        label = { Text("Admin review note (10–500 characters)") },
+                        minLines = 2,
+                        maxLines = 4
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = tradeReviewNote.trim().length >= 10,
+                    onClick = {
+                        val partner = selectedTradeReviewPartner ?: return@TextButton
+                        if (rejectingTrade) onRejectTrade(partner.uid, tradeReviewNote.trim())
+                        else onApproveTrade(partner.uid, tradeReviewNote.trim())
+                        showTradeReviewDialog = false
+                        selectedTradeReviewPartner = null
+                    }
+                ) {
+                    Text(if (rejectingTrade) "Confirm rejection" else "Confirm verification")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showTradeReviewDialog = false
+                    selectedTradeReviewPartner = null
+                }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
@@ -1144,6 +1221,23 @@ fun FirestoreTab(status: String, onSync: () -> Unit) {
             }
         }
     }
+}
+
+
+private fun maskSensitiveValue(value: String): String {
+    val cleaned = value.trim()
+    if (cleaned.isBlank()) return "Not submitted"
+    return "••••" + cleaned.takeLast(4)
+}
+
+private fun maskUpiId(value: String): String {
+    val cleaned = value.trim()
+    if (cleaned.isBlank()) return "Not submitted"
+    val atIndex = cleaned.indexOf('@')
+    if (atIndex <= 0) return maskSensitiveValue(cleaned)
+    val name = cleaned.substring(0, atIndex)
+    val maskedName = if (name.length <= 1) "•" else name.take(1) + "•••"
+    return maskedName + cleaned.substring(atIndex)
 }
 
 @Composable
