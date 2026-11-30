@@ -250,6 +250,15 @@ class QuickFixViewModel : ViewModel() {
                                 kycDocType = data["kycDocType"] as? String ?: "",
                                 kycDocNumber = data["kycDocNumber"] as? String ?: "",
                                 isVerified = data["isVerified"] as? Boolean ?: false,
+                                isOnline = data["isOnline"] as? Boolean ?: false,
+                                isSuspended = data["isSuspended"] as? Boolean ?: false,
+                                approvalStatus = data["approvalStatus"] as? String ?: "pending_audit",
+                                serviceArea = (data["serviceArea"] as? Map<*, *>)?.mapNotNull { (key, value) ->
+                                    val areaKey = key as? String ?: return@mapNotNull null
+                                    val areaValue = value as? String ?: return@mapNotNull null
+                                    areaKey to areaValue
+                                }?.toMap() ?: emptyMap(),
+                                dispatchRadiusKm = (data["dispatchRadiusKm"] as? Number)?.toInt() ?: 5,
                                 upiId = data["upiId"] as? String ?: ""
                             )
                         } ?: emptyList()
@@ -327,6 +336,9 @@ class QuickFixViewModel : ViewModel() {
 
     private val _firestoreSyncStatus = MutableStateFlow("Not checked")
     val firestoreSyncStatus: StateFlow<String> = _firestoreSyncStatus.asStateFlow()
+
+    private val _bookingAssignmentStatus = MutableStateFlow("")
+    val bookingAssignmentStatus: StateFlow<String> = _bookingAssignmentStatus.asStateFlow()
 
     init {
         auth.addAuthStateListener(authStateListener)
@@ -450,15 +462,57 @@ class QuickFixViewModel : ViewModel() {
         _firestoreSyncStatus.value = "KYC decision not applied: trusted admin backend is not configured."
     }
 
-    fun reassignBooking(bookingId: String, newTechnicianName: String) {
-        _firestoreSyncStatus.value = "Booking not reassigned: trusted dispatch backend is not configured."
+    fun reassignBooking(bookingId: String, partnerUid: String) {
+        val user = auth.currentUser ?: run {
+            _bookingAssignmentStatus.value = "Authorized Admin sign-in required."
+            return
+        }
+        if (bookingId.isBlank() || partnerUid.isBlank()) {
+            _bookingAssignmentStatus.value = "Select a valid booking and Channel Partner."
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                val token = user.getIdToken(true).await().token ?: error("Secure Admin token unavailable.")
+                withContext(Dispatchers.IO) {
+                    val connection = java.net.URL("${ApiConfig.BASE_URL}/api/admin/bookings/${bookingId}/assign")
+                        .openConnection() as java.net.HttpURLConnection
+                    try {
+                        connection.requestMethod = "POST"
+                        connection.doOutput = true
+                        connection.setRequestProperty("Authorization", "Bearer $token")
+                        connection.setRequestProperty("Content-Type", "application/json")
+                        connection.connectTimeout = 15000
+                        connection.readTimeout = 20000
+                        val payload = org.json.JSONObject().put("partnerUid", partnerUid)
+                        connection.outputStream.bufferedWriter().use { it.write(payload.toString()) }
+                        val status = connection.responseCode
+                        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        val result = org.json.JSONObject(body)
+                        if (status !in 200..299 || !result.optBoolean("success")) {
+                            error(result.optString("error").ifBlank { "Booking assignment failed (HTTP $status)." })
+                        }
+                        result.optString("message").ifBlank { "Verified Channel Partner assigned successfully." }
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+            }.onSuccess { message ->
+                _bookingAssignmentStatus.value = message
+                _firestoreSyncStatus.value = message
+            }.onFailure { error ->
+                _bookingAssignmentStatus.value = error.localizedMessage ?: "Booking assignment failed securely."
+                _firestoreSyncStatus.value = _bookingAssignmentStatus.value
+            }
+        }
     }
 
     fun updateBookingStatus(bookingId: String, newStatus: String) {
         _firestoreSyncStatus.value = "Booking status not changed: trusted server workflow is not configured."
     }
 
-    private val _currentCity = MutableStateFlow("Indore")
+    private val _currentCity = MutableStateFlow("")
     val currentCity: StateFlow<String> = _currentCity.asStateFlow()
 
     fun setCity(city: String) {

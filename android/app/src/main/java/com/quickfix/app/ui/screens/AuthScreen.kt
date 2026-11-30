@@ -2,6 +2,7 @@ package com.kamxapp.app.ui.screens
 
 import android.app.Activity
 import androidx.compose.animation.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -50,7 +52,7 @@ fun AuthScreen(
     var displayName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
-    var city by remember { mutableStateOf("Bengaluru") }
+    var city by remember { mutableStateOf("") }
     var rememberMe by remember { mutableStateOf(true) }
 
     // Partner specific
@@ -67,15 +69,11 @@ fun AuthScreen(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            modifier = Modifier.size(32.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF2563EB)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text("Q", color = Color.White, fontWeight = FontWeight.Bold)
-                            }
-                        }
+                        Image(
+                            painter = painterResource(id = com.kamxapp.app.R.drawable.kamxapp_brand_mark),
+                            contentDescription = "KamXApp logo",
+                            modifier = Modifier.size(36.dp)
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
                             Text("KamXApp", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E3A8A))
@@ -330,7 +328,7 @@ fun AuthScreen(
                             }
 
                             if (selectedRole == UserRole.CHANNEL_PARTNER) {
-                                Text(if (isEnglish) "KYC details are reviewed before activation. Any reserve payment must use a verified payment flow; this screen does not collect money." else "काम शुरू होने से पहले KYC की जाँच होगी। कोई भी रिज़र्व भुगतान केवल सुरक्षित भुगतान व्यवस्था से होगा; इस स्क्रीन पर पैसे नहीं लिए जाते।", fontSize = 11.sp, color = Color(0xFF92400E))
+                                Text(if (isEnglish) "No reserve or security deposit is required or collected during registration. Trade verification is reviewed separately before partner activation." else "पंजीकरण के समय कोई रिज़र्व या सिक्योरिटी डिपॉज़िट नहीं देना है। पार्टनर सक्रिय होने से पहले ट्रेड वेरिफिकेशन अलग से जाँचा जाएगा।", fontSize = 11.sp, color = Color(0xFF92400E))
                                 Text(if (isEnglish) "Select Channel Partner services (you can choose more than one):" else "चैनल पार्टनर की सेवाएँ चुनें (एक से अधिक चुन सकते हैं):", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 val partnerTrades = listOf(
                                     "electrician" to "इलेक्ट्रीशियन (बिजली मिस्त्री)",
@@ -404,6 +402,7 @@ fun AuthScreen(
 
                         Button(
                             enabled = phone.filter { it.isDigit() }.length == 10 &&
+                                (!isSignUp || selectedRole == UserRole.ADMIN || city.isNotBlank()) &&
                                 (!isSignUp || (displayName.trim().length >= 2 &&
                                     email.contains("@") &&
                                     (selectedRole != UserRole.CHANNEL_PARTNER || selectedTrades.isNotEmpty()))),

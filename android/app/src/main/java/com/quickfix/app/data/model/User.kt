@@ -20,8 +20,8 @@ data class User(
     // Set only when the user explicitly selected Partner Registration before OTP.
     val isPartnerRegistration: Boolean = false,
     val address: String = "",
-    val city: String = "Bengaluru",
-    val pincode: String = "560034",
+    val city: String = "",
+    val pincode: String = "",
     // Partner specific
     val trades: List<String> = emptyList(), // "electrician", "plumber"
     val experienceYears: Int = 0,
@@ -33,6 +33,10 @@ data class User(
     val approvalStatus: String = "pending_audit", // "approved", "pending_audit", "rejected"
     val rejectionReason: String? = null,
     val isVerified: Boolean = false,
+    val isOnline: Boolean = false,
+    val isSuspended: Boolean = false,
+    val serviceArea: Map<String, String> = emptyMap(),
+    val dispatchRadiusKm: Int = 5,
     val upiId: String = "",
     val createdAt: Long = System.currentTimeMillis()
 )

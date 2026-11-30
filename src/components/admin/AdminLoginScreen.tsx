@@ -82,7 +82,7 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp 
         displayName: firebaseUser.displayName || tokenEmail,
         phoneNumber: firebaseUser.phoneNumber || adminPhone,
         email: tokenEmail,
-        city: 'Bengaluru'
+        city: ''
       });
 
       if (!result.success) {

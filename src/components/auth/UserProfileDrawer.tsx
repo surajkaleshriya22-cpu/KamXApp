@@ -13,6 +13,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ onClose, o
   const {
     language,
     currentUser,
+    currentCity,
     isAuthenticated,
     logoutUser,
     activeRole,
@@ -38,11 +39,16 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ onClose, o
   const handleAddAddress = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newAddressText.trim()) return;
+    const selectedCity = currentCity.trim() || currentUser?.city?.trim() || '';
+    if (!selectedCity) {
+      window.alert(language === 'hi' ? 'पहले अपना सेवा शहर चुनें।' : 'Please select your service city first.');
+      return;
+    }
     updateCustomerAddress({
       label: addressLabel,
       addressLine: newAddressText.trim(),
-      city: currentUser?.city || 'Bengaluru',
-      pincode: '560034'
+      city: selectedCity,
+      pincode: currentUser?.pincode || ''
     });
     setNewAddressText('');
     setShowAddAddress(false);
@@ -102,7 +108,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ onClose, o
               <div className="mt-1.5 flex items-center gap-2">
                 {getRoleBadge()}
                 <span className="text-[10px] text-blue-200">
-                  {currentUser?.city || 'Bengaluru'}
+                  {currentCity || currentUser?.city || (language === 'hi' ? 'शहर चुनें' : 'Select city')}
                 </span>
               </div>
             </div>

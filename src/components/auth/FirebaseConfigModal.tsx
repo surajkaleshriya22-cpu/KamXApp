@@ -155,9 +155,9 @@ dependencies {
   "displayName": "Ananya Deshmukh",
   "email": "ananya.deshmukh@gmail.com",
   "role": "CUSTOMER", // "CUSTOMER" | "TECHNICIAN"; admin is assigned by trusted server claims
-  "address": "Flat 402, Sai Silver Woods, Koramangala 4th Block",
-  "city": "Bengaluru",
-  "pincode": "560034",
+  "address": "Enter customer service address",
+  "city": "Select city",
+  "pincode": "",
   "createdAt": "2026-11-03T11:00:00Z"
 }`}
                 </pre>
