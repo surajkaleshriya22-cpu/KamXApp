@@ -140,7 +140,7 @@ export const AdminDashboard: React.FC = () => {
   const lookupQuickFixAccount = async () => {
     const id = quickFixLookupId.trim().toUpperCase();
     if (!/^QF[CP]-\d{8}$/.test(id)) {
-      setQuickFixLookupError('Enter a valid ID, e.g. QFC-12345678 or QFP-12345678.');
+      setQuickFixLookupError('Enter a valid KamXApp ID, e.g. KXC-12345678 or KXP-12345678.');
       setQuickFixLookup(null);
       return;
     }
@@ -1070,7 +1070,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="flex gap-2">
                 <input value={quickFixLookupId} onChange={e => setQuickFixLookupId(e.target.value.toUpperCase())}
                   onKeyDown={e => { if (e.key === 'Enter') void lookupQuickFixAccount(); }}
-                  placeholder="QFC-12345678 / QFP-12345678"
+                  placeholder="KXC-12345678 / KXP-12345678"
                   className="min-w-0 flex-1 text-xs px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono uppercase" />
                 <button type="button" onClick={() => void lookupQuickFixAccount()} disabled={quickFixLookupLoading}
                   className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold disabled:opacity-50">
@@ -1081,7 +1081,7 @@ export const AdminDashboard: React.FC = () => {
               {quickFixLookup?.profile && (
                 <div className="rounded-xl border border-slate-700 bg-slate-900 p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-extrabold text-blue-300">{quickFixLookup.profile.quickFixId}</span>
+                    <span className="font-mono font-extrabold text-blue-300">{toKamXAppDisplayId(quickFixLookup.profile.quickFixId)}</span>
                     <span className="text-[10px] text-emerald-300">{quickFixLookup.profile.accountType === 'CHANNEL_PARTNER' ? 'Channel Partner' : 'Customer'}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[11px]">
