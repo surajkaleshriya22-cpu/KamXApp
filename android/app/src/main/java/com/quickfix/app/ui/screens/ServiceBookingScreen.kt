@@ -252,6 +252,7 @@ fun ServiceBookingScreen(
                                             serviceId = service.id,
                                             serviceTitle = service.title,
                                             category = service.category,
+                                            city = currentCity,
                                             customerAddress = address,
                                             scheduledDate = scheduledDate,
                                             scheduledTimeSlot = scheduledTimeSlot,
