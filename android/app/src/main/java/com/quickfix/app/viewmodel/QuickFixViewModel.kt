@@ -321,7 +321,7 @@ class QuickFixViewModel : ViewModel() {
                                 isSuspended = data["isSuspended"] as? Boolean ?: false,
                                 approvalStatus = data["approvalStatus"] as? String ?: "pending_audit",
                                 kycStatus = data["kycStatus"] as? String ?: "not_submitted",
-                                tradeVerificationStatus = data["tradeVerificationStatus"] as? String ?: "pending",
+                                tradeVerificationStatus = data["tradeVerificationStatus"] as? String ?: if (data["isVerified"] == true && data["approvalStatus"] == "approved") "verified" else "pending",
                                 tradeVerificationNote = data["tradeVerificationNote"] as? String ?: "",
                                 tradeVerifiedAt = data["tradeVerifiedAt"]?.toString() ?: "",
                                 tradeVerifiedBy = data["tradeVerifiedBy"] as? String ?: "",
