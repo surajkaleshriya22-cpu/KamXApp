@@ -9,7 +9,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 
-private const val LANGUAGE_PREFS = "quickfix_preferences"
+private const val LANGUAGE_PREFS = "kamxapp_preferences"
 private const val LANGUAGE_KEY = "app_language"
 
 /** One app-wide language state shared by Customer, Partner and Admin destinations. */

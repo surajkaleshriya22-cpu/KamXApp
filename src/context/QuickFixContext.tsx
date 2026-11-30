@@ -199,7 +199,8 @@ interface QuickFixContextType {
 
 const QuickFixContext = createContext<QuickFixContextType | undefined>(undefined);
 
-const LOCAL_STORAGE_AUTH_KEY = 'quickfix_auth_session';
+// Non-authoritative profile cache only; Firebase Auth remains the sole session authority.
+const LOCAL_STORAGE_AUTH_KEY = 'kamxapp_profile_cache';
 
 export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Navigation & Role State
@@ -212,11 +213,18 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Localization & Services
   const [language, setLanguage] = useState<"hi" | "en">(() => {
-    try { return localStorage.getItem('quickfix_app_language') === 'en' ? 'en' : 'hi'; }
-    catch { return 'hi'; }
+    try {
+      const current = localStorage.getItem('kamxapp_app_language');
+      if (current === 'en' || current === 'hi') return current;
+      const legacy = localStorage.getItem('quickfix_app_language');
+      const migrated = legacy === 'en' ? 'en' : 'hi';
+      localStorage.setItem('kamxapp_app_language', migrated);
+      localStorage.removeItem('quickfix_app_language');
+      return migrated;
+    } catch { return 'hi'; }
   });
   useEffect(() => {
-    try { localStorage.setItem('quickfix_app_language', language); } catch { /* private browsing may disable storage */ }
+    try { localStorage.setItem('kamxapp_app_language', language); } catch { /* private browsing may disable storage */ }
   }, [language]);
   const [currentCity, setCurrentCity] = useState('Bengaluru');
   const [services] = useState<ServiceItem[]>(INITIAL_SERVICES);
@@ -361,8 +369,14 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     };
     void loadAdminBookings();
-    return () => { cancelled = true; };
-  }, [currentUser]);
+    // Keep the Admin booking board aligned with the same server records customers
+    // and Channel Partners see. A one-time load left Admin permanently stale.
+    const refreshTimer = window.setInterval(() => { void loadAdminBookings(); }, 20000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshTimer);
+    };
+  }, [currentUser?.uid, currentUser?.role]);
 
 
   // Load canonical Customer and Channel Partner directory for the Web Admin.
@@ -400,6 +414,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         })));
         setTechnicians(partnerRows.map((item: any) => ({
           id: String(item.uid || ''),
+          quickFixId: String(item.quickFixId || ''),
           name: String(item.displayName || ''),
           phone: String(item.phoneNumber || ''),
           email: String(item.email || ''),
@@ -430,7 +445,13 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     };
     void loadAdminUsers();
-    return () => { cancelled = true; };
+    // Refresh customer and partner directories so approvals/status changes are
+    // reflected without requiring an Admin logout or page reload.
+    const refreshTimer = window.setInterval(() => { void loadAdminUsers(); }, 30000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshTimer);
+    };
   }, [currentUser?.uid, currentUser?.role]);
 
   // Sync customer details when currentUser changes
