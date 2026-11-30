@@ -522,7 +522,7 @@ fun TechniciansTab(
 
                         Spacer(modifier = Modifier.height(6.dp))
                         Text("KYC: ${tech.kycStatus} · Identity verified: ${if (tech.isVerified) "Yes" else "No"}", fontSize = 11.sp, color = Color(0xFF475569))
-                        Text("KYC Doc: ${tech.kycDocType} (${maskSensitiveValue(tech.kycDocNumber)})", fontSize = 11.sp, color = Color(0xFF475569))
+                        Text("KYC Doc: ${tech.kycDocType?.ifBlank { "Not submitted" } ?: "Not submitted"} (${maskSensitiveValue(tech.kycDocNumber)})", fontSize = 11.sp, color = Color(0xFF475569))
                         Text("UPI ID: ${maskUpiId(tech.upiId)}", fontSize = 11.sp, color = Color(0xFF475569))
                         Text(
                             "Basic profile approval, trade verification and KYC are separate stages. Dispatch remains blocked until KYC is approved.",
