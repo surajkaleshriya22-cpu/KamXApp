@@ -3,6 +3,7 @@ export type PartnerDispatchProfile = {
   roles?: unknown;
   approvalStatus?: unknown;
   isVerified?: unknown;
+  tradeVerificationStatus?: unknown;
   isOnline?: unknown;
   isSuspended?: unknown;
   /** @deprecated Legacy reserve fields are ignored; they never gate duty. */
@@ -26,6 +27,7 @@ export function canActivatePartnerDuty(profile: PartnerDispatchProfile): boolean
     ((Array.isArray(profile.roles) ? profile.roles : [profile.role]).some((role) => role === 'CHANNEL_PARTNER' || role === 'TECHNICIAN')) &&
     profile.approvalStatus === 'approved' &&
     profile.isVerified === true &&
+    profile.tradeVerificationStatus === 'verified' &&
     profile.isSuspended !== true;
 }
 
@@ -44,6 +46,7 @@ export function isPartnerEligibleForDispatch(profile: PartnerDispatchProfile): b
   return subscriptionValid && ((Array.isArray(profile.roles) ? profile.roles : [profile.role]).some((role) => role === 'CHANNEL_PARTNER' || role === 'TECHNICIAN')) &&
     profile.approvalStatus === 'approved' &&
     profile.isVerified === true &&
+    profile.tradeVerificationStatus === 'verified' &&
     profile.isOnline === true &&
     profile.isSuspended !== true;
 }
