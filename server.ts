@@ -3322,6 +3322,7 @@ app.get('/api/admin/partners', authenticateFirebaseUser, requireServerAdmin, asy
         tradeVerificationStatus: String(data.tradeVerificationStatus || 'pending'),
         tradeVerificationNote: String(data.tradeVerificationNote || ''),
         qualificationType: String(data.qualificationType || ''),
+        qualificationRegNumber: String(data.qualificationRegNumber || ''),
         qualificationInstitute: String(data.qualificationInstitute || ''),
         isVerified: data.isVerified === true,
         isOnline: data.isOnline === true,
