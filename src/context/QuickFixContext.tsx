@@ -199,7 +199,8 @@ interface QuickFixContextType {
 
 const QuickFixContext = createContext<QuickFixContextType | undefined>(undefined);
 
-const LOCAL_STORAGE_AUTH_KEY = 'quickfix_auth_session';
+// Non-authoritative profile cache only; Firebase Auth remains the sole session authority.
+const LOCAL_STORAGE_AUTH_KEY = 'kamxapp_profile_cache';
 
 export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Navigation & Role State
