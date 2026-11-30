@@ -570,11 +570,11 @@ export const TechnicianPortal: React.FC = () => {
             {currentUser?.quickFixId && (
               <div className="mt-1 flex items-center gap-1.5">
                 <span className="text-[9px] font-semibold text-blue-700">KamXApp ID</span>
-                <span className="font-mono text-[10px] font-extrabold tracking-wide text-slate-800">{currentUser.quickFixId}</span>
+                <span className="font-mono text-[10px] font-extrabold tracking-wide text-slate-800">{toKamXAppDisplayId(currentUser.quickFixId)}</span>
                 <button
                   type="button"
                   onClick={() => {
-                    void navigator.clipboard?.writeText(currentUser.quickFixId || '');
+                    void navigator.clipboard?.writeText(toKamXAppDisplayId(currentUser.quickFixId));
                   }}
                   className="rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-700"
                   aria-label="Copy KamXApp ID"
