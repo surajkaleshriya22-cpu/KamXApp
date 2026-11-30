@@ -210,6 +210,7 @@ export const AdminDashboard: React.FC = () => {
 
   // Reassignment Modal state
   const [reassignBookingId, setReassignBookingId] = useState<string | null>(null);
+  const [bookingAssignmentMessage, setBookingAssignmentMessage] = useState('');
 
   // Review reply state
   const [replyTextMap, setReplyTextMap] = useState<Record<string, string>>({});
@@ -1815,14 +1816,18 @@ export const AdminDashboard: React.FC = () => {
                   </div>
 
                   <p className="text-xs text-slate-400">Select an online verified technician to dispatch:</p>
+                  {bookingAssignmentMessage && <p role="status" className="rounded-lg bg-slate-900 p-2 text-xs text-amber-300">{bookingAssignmentMessage}</p>}
 
                   <div className="space-y-1.5 max-h-60 overflow-y-auto">
-                    {technicians.map(t => (
+                    {technicians.filter(t => t.isOnline && t.isVerified && t.approvalStatus === 'approved' && !t.isSuspended).map(t => (
                       <button
                         key={t.id}
                         onClick={() => {
-                          reassignBookingTechnician(reassignBookingId, t.id);
-                          setReassignBookingId(null);
+                          setBookingAssignmentMessage('Checking service area and assigning partner…');
+                          void reassignBookingTechnician(reassignBookingId, t.id).then(result => {
+                            setBookingAssignmentMessage(result.message || (result.success ? 'Partner assigned.' : 'Assignment failed.'));
+                            if (result.success) setReassignBookingId(null);
+                          });
                         }}
                         className="w-full text-left p-2.5 rounded-xl border border-slate-800 hover:border-blue-500 hover:bg-slate-900 flex items-center justify-between text-xs transition-colors"
                       >
@@ -1833,6 +1838,11 @@ export const AdminDashboard: React.FC = () => {
                         <span className="text-amber-400 font-bold">{t.rating} ★</span>
                       </button>
                     ))}
+                    {technicians.filter(t => t.isOnline && t.isVerified && t.approvalStatus === 'approved' && !t.isSuspended).length === 0 && (
+                      <p className="rounded-lg border border-amber-800 bg-amber-950/30 p-3 text-xs text-amber-200">
+                        No verified, online Channel Partner is currently eligible. Check partner approval, trade verification, city, service area and live location.
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
