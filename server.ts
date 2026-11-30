@@ -1995,6 +1995,113 @@ app.get('/api/admin/bookings', authenticateFirebaseUser, requireServerAdmin, asy
 
 // Admin dispatch is server-authoritative. The selected partner must be eligible,
  // verified, online, in the booking's approved service area and within dispatch radius.
+// Trade qualification review is separate from KYC document review. This endpoint
+// records an explicit Admin attestation; it never uploads or approves identity documents.
+app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFirebaseUser, requireServerAdmin, async (req: Request, res: Response) => {
+  try {
+    if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure trade verification is temporarily unavailable.' });
+    const identity = (req as AuthenticatedRequest).firebaseUser!;
+    const partnerUid = String(req.params.partnerUid || '').trim();
+    const decision = String(req.body?.decision || '').trim().toLowerCase();
+    const reviewNote = String(req.body?.reviewNote || '').trim();
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(partnerUid)) {
+      return res.status(400).json({ success: false, error: 'Channel Partner ID is invalid.' });
+    }
+    if (!['approve', 'reject'].includes(decision)) {
+      return res.status(400).json({ success: false, error: 'Decision must be approve or reject.' });
+    }
+    if (reviewNote.length < 10 || reviewNote.length > 500) {
+      return res.status(400).json({ success: false, error: 'A review note of 10 to 500 characters is required.' });
+    }
+
+    const db = getFirestore(firebaseAdminApp);
+    const partnerRef = db.collection('users').doc(partnerUid);
+    const auditRef = db.collection('partner_trade_verification_audit_logs').doc();
+    let partnerName = '';
+    let partnerTrades: string[] = [];
+
+    await db.runTransaction(async (transaction) => {
+      const partnerSnap = await transaction.get(partnerRef);
+      if (!partnerSnap.exists) throw new Error('TRADE_PARTNER_NOT_FOUND');
+      const partner = partnerSnap.data()!;
+      const roleValues = Array.isArray(partner.roles) ? partner.roles : [partner.role];
+      const isPartner = roleValues.some((role: unknown) =>
+        typeof role === 'string' && ['CHANNEL_PARTNER', 'TECHNICIAN', 'channel_partner', 'technician'].includes(role)
+      );
+      if (!isPartner) throw new Error('TRADE_PROFILE_NOT_PARTNER');
+
+      partnerTrades = Array.isArray(partner.trades)
+        ? partner.trades.filter((trade: unknown): trade is string => typeof trade === 'string' && trade.trim().length > 0)
+        : [];
+      if (partnerTrades.length === 0) throw new Error('TRADE_PROFILE_MISSING_TRADES');
+      if (decision === 'approve' && partner.isVerified === true && partner.approvalStatus === 'approved') {
+        throw new Error('TRADE_ALREADY_VERIFIED');
+      }
+
+      partnerName = String(partner.displayName || 'Channel Partner').slice(0, 100);
+      const reviewedAt = FieldValue.serverTimestamp();
+      if (decision === 'approve') {
+        transaction.update(partnerRef, {
+          isVerified: true,
+          approvalStatus: 'approved',
+          tradeVerificationStatus: 'verified',
+          tradeVerificationMethod: 'admin_manual',
+          tradeVerificationNote: reviewNote,
+          tradeVerifiedBy: identity.uid,
+          tradeVerifiedAt: reviewedAt,
+          tradeReviewedAt: reviewedAt,
+          updatedAt: reviewedAt
+        });
+      } else {
+        transaction.update(partnerRef, {
+          isVerified: false,
+          approvalStatus: 'rejected',
+          tradeVerificationStatus: 'rejected',
+          tradeVerificationMethod: 'admin_manual',
+          tradeVerificationNote: reviewNote,
+          tradeVerifiedBy: identity.uid,
+          tradeReviewedAt: reviewedAt,
+          rejectionReason: reviewNote,
+          updatedAt: reviewedAt
+        });
+      }
+      transaction.create(auditRef, {
+        action: decision === 'approve' ? 'partner_trade_verified' : 'partner_trade_rejected',
+        partnerUid,
+        partnerName,
+        adminUid: identity.uid,
+        decision,
+        reviewNote,
+        trades: partnerTrades,
+        qualificationType: String(partner.qualificationType || '').slice(0, 100),
+        qualificationInstitute: String(partner.qualificationInstitute || '').slice(0, 160),
+        createdAt: reviewedAt
+      });
+    });
+
+    return res.json({
+      success: true,
+      partnerUid,
+      partnerName,
+      decision,
+      isVerified: decision === 'approve',
+      approvalStatus: decision === 'approve' ? 'approved' : 'rejected',
+      tradeVerificationStatus: decision === 'approve' ? 'verified' : 'rejected',
+      message: decision === 'approve'
+        ? 'Trade qualification manually verified by Admin. KYC document status is unchanged.'
+        : 'Trade verification rejected. KYC document status is unchanged.'
+    });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : '';
+    if (code === 'TRADE_PARTNER_NOT_FOUND') return res.status(404).json({ success: false, error: 'Channel Partner profile was not found.' });
+    if (code === 'TRADE_PROFILE_NOT_PARTNER') return res.status(400).json({ success: false, error: 'This account is not a Channel Partner.' });
+    if (code === 'TRADE_PROFILE_MISSING_TRADES') return res.status(409).json({ success: false, error: 'Partner has not submitted any service trades to review.' });
+    if (code === 'TRADE_ALREADY_VERIFIED') return res.status(409).json({ success: false, error: 'Partner trade verification is already approved.' });
+    console.error('Admin manual trade verification failed:', error);
+    return res.status(500).json({ success: false, error: 'Trade verification could not be saved securely.' });
+  }
+});
+
 app.post('/api/admin/bookings/:bookingId/assign', authenticateFirebaseUser, requireServerAdmin, async (req: Request, res: Response) => {
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure dispatch service is temporarily unavailable.' });
