@@ -15,13 +15,3 @@ export const toKamXAppDisplayId = (value: unknown): string => {
   if (/^QFP-\d{8}$/.test(normalized)) return normalized.replace(/^QFP/, 'KXP');
   return normalized;
 };
-).test(normalized)) ? normalized : null;
-};
-
-export const toKamXAppDisplayId = (value: unknown): string => {
-  if (typeof value !== 'string') return '';
-  const normalized = value.trim().toUpperCase();
-  if (/^QFC-\d{8}$/.test(normalized)) return normalized.replace(/^QFC/, 'KXC');
-  if (/^QFP-\d{8}$/.test(normalized)) return normalized.replace(/^QFP/, 'KXP');
-  return normalized;
-};
