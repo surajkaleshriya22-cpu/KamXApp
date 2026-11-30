@@ -246,9 +246,11 @@ class AuthRepository(
             kycDocType = data["kycDocType"] as? String ?: "",
             kycDocNumber = data["kycDocNumber"] as? String ?: "",
             kycStatus = data["kycStatus"] as? String ?: "not_submitted",
+            approvalStatus = data["approvalStatus"] as? String ?: "pending_audit",
             tradeVerificationStatus = data["tradeVerificationStatus"] as? String ?: if (data["isVerified"] == true && data["approvalStatus"] == "approved") "verified" else "pending",
             tradeVerificationNote = data["tradeVerificationNote"] as? String ?: "",
             isVerified = data["isVerified"] as? Boolean ?: false,
+            isSuspended = data["isSuspended"] as? Boolean ?: false,
             upiId = data["upiId"] as? String ?: "",
             createdAt = (data["createdAt"] as? Timestamp)?.toDate()?.time
                 ?: (data["createdAt"] as? Long)
