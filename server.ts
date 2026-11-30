@@ -1032,12 +1032,12 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     const db = getFirestore(firebaseAdminApp);
     const profileSnap = await db.collection('users').doc(identity.uid).get();
     const profile = profileSnap.exists ? profileSnap.data()! : undefined;
-    const bookingCity = (typeof city === 'string' && city.trim() ? city.trim() : String(profile.city || '')).slice(0, 100);
     const hasCustomerAccess = profile?.role === 'CUSTOMER' ||
       (Array.isArray(profile?.roles) && profile.roles.includes('CUSTOMER'));
     if (!profile || !hasCustomerAccess) {
       return res.status(403).json({ success: false, error: 'A registered customer profile is required to book a service.' });
     }
+    const bookingCity = (typeof city === 'string' && city.trim() ? city.trim() : String(profile.city || '')).slice(0, 100);
     const resolvedLines: Array<{ service: (typeof INITIAL_SERVICES)[number]; quantity: number; billing: ReturnType<typeof getBillingProfile> }> = requestedLines.map((line: any) => {
       const service = INITIAL_SERVICES.find((item) => item.id === line.serviceId);
       if (!service) throw new Error('INVALID_BOOKING_SERVICE');
