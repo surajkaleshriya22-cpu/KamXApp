@@ -228,6 +228,8 @@ export const AdminDashboard: React.FC = () => {
     uid: string; displayName?: string; phoneNumber?: string; email?: string; role?: string;
     city?: string; serviceArea?: { state?: string; district?: string; tehsil?: string };
     trades?: string[]; approvalStatus?: string; kycStatus?: string;
+    tradeVerificationStatus?: string; tradeVerificationNote?: string;
+    qualificationType?: string; qualificationInstitute?: string;
     isVerified?: boolean; isOnline?: boolean; isSuspended?: boolean;
     securityDepositPaid?: boolean; walletBalance?: number | null;
     dispatchEligible?: boolean; dispatchReady?: boolean; dispatchRadiusKm?: number | null; dispatchLocationConfigured?: boolean;
@@ -563,9 +565,52 @@ export const AdminDashboard: React.FC = () => {
       setPartnerReviewMessage(decision === 'approve_profile'
         ? 'Basic profile review approved. KYC and qualification are still pending.'
         : 'Partner profile rejected.');
-      await loadPendingPartners();
+      await Promise.all([loadPendingPartners(), loadChannelPartnerDirectory()]);
     } catch (error: any) {
       setPartnerReviewError(error?.message || 'Partner review failed.');
+    } finally {
+      setPartnerReviewBusyUid(null);
+    }
+  };
+
+  const reviewPartnerTrade = async (partnerUid: string, decision: 'approve' | 'reject') => {
+    const firebaseUser = auth.currentUser;
+    if (!firebaseUser) {
+      setPartnerReviewError('Firebase admin session not found. Please sign in again.');
+      return;
+    }
+    let reviewNote = '';
+    if (decision === 'approve') {
+      const confirmed = window.confirm(
+        'I confirm that I independently checked this partner’s trade skills and references. This verifies trade qualification only; it does NOT approve KYC documents or enable job acceptance.'
+      );
+      if (!confirmed) return;
+      reviewNote = 'Admin completed an offline trade-skill and reference check.';
+    } else {
+      reviewNote = window.prompt('Reason for rejecting or revoking trade verification (10–500 characters):')?.trim() || '';
+      if (reviewNote.length < 10 || reviewNote.length > 500) {
+        setPartnerReviewError('A trade review reason of 10 to 500 characters is required.');
+        return;
+      }
+    }
+    setPartnerReviewBusyUid(partnerUid);
+    setPartnerReviewError('');
+    setPartnerReviewMessage('');
+    try {
+      const token = await firebaseUser.getIdToken();
+      const response = await fetch(`/api/admin/partners/${encodeURIComponent(partnerUid)}/trade-verification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ decision, reviewNote })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Trade verification could not be saved.');
+      }
+      setPartnerReviewMessage(result.message || 'Trade review saved. KYC remains a separate stage.');
+      await loadChannelPartnerDirectory();
+    } catch (error: any) {
+      setPartnerReviewError(error?.message || 'Trade verification failed.');
     } finally {
       setPartnerReviewBusyUid(null);
     }
@@ -1371,12 +1416,33 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                   <p className="text-[11px] text-slate-300">Category: {(partner.trades || []).join(', ') || 'Not specified'}</p>
                   <p className="text-[11px] text-slate-400">Area: {[partner.serviceArea?.tehsil, partner.serviceArea?.district, partner.serviceArea?.state].filter(Boolean).join(', ') || partner.city || 'Not provided'}</p>
-                  <p className="text-[11px] text-slate-300">KYC: {partner.kycStatus || 'not submitted'} · Verified: {partner.isVerified ? 'Yes' : 'No'} · Online: {partner.isOnline ? 'Yes' : 'No'}</p>
+                  <p className="text-[11px] text-slate-300">Trade review: {partner.tradeVerificationStatus || 'pending'} · KYC: {partner.kycStatus || 'not submitted'} · KYC verified: {partner.isVerified ? 'Yes' : 'No'} · Online: {partner.isOnline ? 'Yes' : 'No'}</p>
+                  {(partner.qualificationType || partner.qualificationInstitute) && (
+                    <p className="text-[10px] text-slate-400">Qualification: {[partner.qualificationType, partner.qualificationInstitute].filter(Boolean).join(' · ')}</p>
+                  )}
                   <p className="text-[11px] text-slate-300">Booking radius: {partner.dispatchRadiusKm ? `${partner.dispatchRadiusKm} km` : 'Not set'} · GPS pin: {partner.dispatchLocationConfigured ? 'Saved' : 'Not saved'}</p>
                   <p className="text-[10px] text-slate-500">Wallet: {partner.walletBalance === null || partner.walletBalance === undefined ? 'Not available' : `₹${partner.walletBalance}`} · Account: {partner.role || 'CHANNEL_PARTNER'}</p>
+                  {partner.approvalStatus === 'basic_profile_approved' && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {partner.tradeVerificationStatus === 'verified' ? (
+                        <button disabled={partnerReviewBusyUid === partner.uid} onClick={() => void reviewPartnerTrade(partner.uid, 'reject')} className="px-3 py-2 rounded-lg bg-rose-900 hover:bg-rose-800 text-xs font-bold text-white disabled:opacity-50">
+                          {partnerReviewBusyUid === partner.uid ? 'Saving…' : 'Revoke Trade Verification'}
+                        </button>
+                      ) : (
+                        <>
+                          <button disabled={partnerReviewBusyUid === partner.uid} onClick={() => void reviewPartnerTrade(partner.uid, 'approve')} className="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-bold text-white disabled:opacity-50">
+                            {partnerReviewBusyUid === partner.uid ? 'Saving…' : 'Verify Trade'}
+                          </button>
+                          <button disabled={partnerReviewBusyUid === partner.uid} onClick={() => void reviewPartnerTrade(partner.uid, 'reject')} className="px-3 py-2 rounded-lg bg-rose-900 hover:bg-rose-800 text-xs font-bold text-white disabled:opacity-50">
+                            Reject Trade
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
-              <p className="text-[10px] text-slate-500">Dispatch ready means the server eligibility checks pass: approved, KYC verified, online and not suspended. GPS is shown separately.</p>
+              <p className="text-[10px] text-slate-500">Trade verification and KYC are separate. Dispatch requires final KYC approval, online status, no suspension, and matching trade, service area, GPS and radius checks.</p>
             </section>
             {/* Filter Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2">
