@@ -117,6 +117,11 @@ fun TechnicianScreen(
     val isEnglish = LocalQuickFixLanguage.current.value == "en"
     var registeredTrades by remember { mutableStateOf<List<String>>(emptyList()) }
     var partnerQuickFixId by remember { mutableStateOf("") }
+    var partnerApprovalStatus by remember { mutableStateOf("pending_audit") }
+    var partnerTradeVerificationStatus by remember { mutableStateOf("pending") }
+    var partnerTradeVerificationNote by remember { mutableStateOf("") }
+    var partnerKycStatus by remember { mutableStateOf("not_submitted") }
+    var partnerIsKycVerified by remember { mutableStateOf(false) }
     var tradesLoadMessage by remember { mutableStateOf("आपकी सेवाएँ लोड हो रही हैं...") }
     var partnerBankName by remember { mutableStateOf("") }
     var partnerBankType by remember { mutableStateOf("savings") }
@@ -195,19 +200,32 @@ fun TechnicianScreen(
 
     LaunchedEffect(Unit) {
         viewModel.loadPartnerDispatchSettings()
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
-        if (uid == null) {
+    }
+
+    val signedInPartnerUid = FirebaseAuth.getInstance().currentUser?.uid
+    DisposableEffect(signedInPartnerUid) {
+        if (signedInPartnerUid == null) {
             tradesLoadMessage = "Partner खाते में लॉगिन करें।"
+            onDispose { }
         } else {
-            FirebaseFirestore.getInstance().collection("users").document(uid).get()
-                .addOnSuccessListener { profile ->
-                    registeredTrades = (profile.get("trades") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                    partnerQuickFixId = profile.getString("partnerQuickFixId")
-                        ?.takeIf { it.isNotBlank() }
-                        ?: profile.getString("quickFixId").orEmpty()
-                    tradesLoadMessage = if (registeredTrades.isEmpty()) "आपकी सेवाएँ अभी प्रोफ़ाइल में दर्ज नहीं हैं।" else ""
+            val profileListener = FirebaseFirestore.getInstance().collection("users").document(signedInPartnerUid)
+                .addSnapshotListener { profile, error ->
+                    if (error != null || profile == null || !profile.exists()) {
+                        tradesLoadMessage = "सेवाएँ और verification status लोड नहीं हो सके। इंटरनेट जाँचें।"
+                    } else {
+                        registeredTrades = (profile.get("trades") as? List<*>)?.filterIsInstance<String>().orEmpty()
+                        partnerQuickFixId = profile.getString("partnerQuickFixId")
+                            ?.takeIf { it.isNotBlank() }
+                            ?: profile.getString("quickFixId").orEmpty()
+                        partnerApprovalStatus = profile.getString("approvalStatus") ?: "pending_audit"
+                        partnerTradeVerificationStatus = profile.getString("tradeVerificationStatus") ?: "pending"
+                        partnerTradeVerificationNote = profile.getString("tradeVerificationNote") ?: ""
+                        partnerKycStatus = profile.getString("kycStatus") ?: "not_submitted"
+                        partnerIsKycVerified = profile.getBoolean("isVerified") == true
+                        tradesLoadMessage = if (registeredTrades.isEmpty()) "आपकी सेवाएँ अभी प्रोफ़ाइल में दर्ज नहीं हैं।" else ""
+                    }
                 }
-                .addOnFailureListener { tradesLoadMessage = "सेवाएँ लोड नहीं हो सकीं। इंटरनेट जाँचें।" }
+            onDispose { profileListener.remove() }
         }
     }
 
@@ -563,10 +581,23 @@ fun TechnicianScreen(
                 }
             }
             // Trade Qualification Certificate Card
+            val tradeStatusLabel = when {
+                partnerApprovalStatus == "pending_audit" -> if (isEnglish) "PROFILE REVIEW PENDING" else "प्रोफ़ाइल जाँच बाकी"
+                partnerApprovalStatus == "rejected" -> if (isEnglish) "PROFILE REJECTED" else "प्रोफ़ाइल अस्वीकृत"
+                partnerTradeVerificationStatus == "rejected" -> if (isEnglish) "TRADE REJECTED" else "ट्रेड अस्वीकृत"
+                partnerTradeVerificationStatus != "verified" -> if (isEnglish) "NOT VERIFIED" else "अभी सत्यापित नहीं"
+                !partnerIsKycVerified -> if (isEnglish) "TRADE VERIFIED · KYC PENDING" else "ट्रेड सत्यापित · KYC बाकी"
+                else -> if (isEnglish) "VERIFIED" else "सत्यापित"
+            }
+            val tradeStatusColor = when {
+                partnerTradeVerificationStatus == "verified" && partnerIsKycVerified -> Color(0xFFDCFCE7)
+                partnerTradeVerificationStatus == "rejected" || partnerApprovalStatus == "rejected" -> Color(0xFFFEE2E2)
+                else -> Color(0xFFFEF3C7)
+            }
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6FF)),
+                colors = CardDefaults.cardColors(containerColor = tradeStatusColor),
                 shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFBFDBFE)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -575,37 +606,45 @@ fun TechnicianScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        color = Color(0xFF2563EB),
+                        color = if (partnerTradeVerificationStatus == "verified") Color(0xFF059669) else Color(0xFFD97706),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.size(38.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = "Certified", tint = Color.White)
+                            Icon(Icons.Default.CheckCircle, contentDescription = if (isEnglish) "Trade verification status" else "ट्रेड सत्यापन स्थिति", tint = Color.White)
                         }
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                "Trade Verification Status",
+                                if (isEnglish) "Trade Verification Status" else "ट्रेड वेरिफिकेशन स्थिति",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 color = DeepNavy
                             )
                             Surface(
-                                color = Color(0xFFFEE2E2),
+                                color = tradeStatusColor,
                                 shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text(
-                                    "NOT VERIFIED",
-                                    color = Color(0xFF991B1B),
+                                    tradeStatusLabel,
+                                    color = if (partnerTradeVerificationStatus == "verified") Color(0xFF166534) else Color(0xFF92400E),
                                     fontSize = 8.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                                 )
                             }
                         }
+                        val statusMessage = when {
+                            partnerApprovalStatus == "pending_audit" -> if (isEnglish) "Your basic partner profile is waiting for Admin approval." else "आपकी पार्टनर प्रोफ़ाइल एडमिन की मंजूरी का इंतज़ार कर रही है।"
+                            partnerApprovalStatus == "rejected" -> if (isEnglish) "Profile review rejected: ${partnerTradeVerificationNote.ifBlank { "Please contact Admin." }}" else "प्रोफ़ाइल अस्वीकृत: ${partnerTradeVerificationNote.ifBlank { "एडमिन से संपर्क करें।" }}"
+                            partnerTradeVerificationStatus == "rejected" -> if (isEnglish) "Trade review rejected: ${partnerTradeVerificationNote}" else "ट्रेड जाँच अस्वीकृत: ${partnerTradeVerificationNote}"
+                            partnerTradeVerificationStatus != "verified" -> if (isEnglish) "Admin must review your registered trades and qualification details." else "एडमिन आपकी सेवाओं और योग्यता की जाँच करेगा।"
+                            !partnerIsKycVerified -> if (isEnglish) "Trade is verified. KYC status: ${partnerKycStatus}. KYC approval is still required before job acceptance." else "ट्रेड सत्यापित है। KYC स्थिति: ${partnerKycStatus}. काम स्वीकार करने से पहले KYC मंजूरी जरूरी है।"
+                            else -> if (isEnglish) "Trade and KYC verification are complete. Jobs still depend on service-area and online checks." else "ट्रेड और KYC सत्यापन पूरा है। काम सेवा क्षेत्र और ऑनलाइन स्थिति पर निर्भर है।"
+                        }
                         Text(
-                            "Your submitted trade and KYC details will appear here after registration and review.",
+                            statusMessage,
                             fontSize = 11.sp,
                             color = Color(0xFF1E40AF),
                             fontWeight = FontWeight.Medium
