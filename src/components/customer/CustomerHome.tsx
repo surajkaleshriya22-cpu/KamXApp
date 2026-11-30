@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { toKamXAppDisplayId } from '../../utils/quickFixId';
 import {
   Zap,
   Wrench,
