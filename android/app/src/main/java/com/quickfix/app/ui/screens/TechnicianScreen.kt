@@ -354,7 +354,7 @@ fun TechnicianScreen(
                         color = TextPrimary
                     )
                     Text(
-                        partnerQuickFixId.ifBlank {
+                        partnerQuickFixId.replace(Regex("^QFP-"), "KXP-").ifBlank {
                             if (isEnglish) "ID is loading. Please refresh or sign in again." else "ID लोड हो रही है। कृपया रिफ्रेश करें या दोबारा लॉगिन करें।"
                         },
                         fontWeight = FontWeight.Bold,
