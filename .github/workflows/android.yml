@@ -182,7 +182,7 @@ jobs:
           import base64, hashlib, os, pathlib, re
           raw = os.environ["ANDROID_KEYSTORE_BASE64"].strip()
           # Handle common mobile clipboard wrappers without printing the secret.
-          raw = raw.replace("\\r", "").replace("\\n", "").strip().strip('"').strip("'").strip("`")
+          raw = raw.replace("\r", "").replace("\n", "").strip().strip('"').strip("'").strip("`")
           raw = re.sub(r"^data:[^,]*;base64,", "", raw, flags=re.I)
           value = re.sub(r"[^A-Za-z0-9_+/-=]", "", raw).replace("-", "+").replace("_", "/").rstrip("=")
           if not value:
@@ -201,16 +201,16 @@ jobs:
                   decoded = base64.b64decode(candidate, validate=True)
               except Exception:
                   continue
-              if decoded.startswith(b"\\x30"):
+              if decoded.startswith(b"\x30"):
                   payload = decoded
                   break
               # One extra Base64 encoding layer is accepted only if it yields PKCS12 DER.
               try:
                   inner = decoded.decode("ascii").strip()
-                  inner = re.sub(r"\\s+", "", inner).rstrip("=")
+                  inner = re.sub(r"\s+", "", inner).rstrip("=")
                   inner += "=" * ((4 - len(inner) % 4) % 4)
                   decoded_inner = base64.b64decode(inner, validate=True)
-                  if decoded_inner.startswith(b"\\x30"):
+                  if decoded_inner.startswith(b"\x30"):
                       payload = decoded_inner
                       print("Detected and removed an extra Base64 encoding layer.")
                       break
