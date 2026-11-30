@@ -108,7 +108,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ onClose, o
               <div className="mt-1.5 flex items-center gap-2">
                 {getRoleBadge()}
                 <span className="text-[10px] text-blue-200">
-                  {currentUser?.city || 'Bengaluru'}
+                  {currentCity || currentUser?.city || (language === 'hi' ? 'शहर चुनें' : 'Select city')}
                 </span>
               </div>
             </div>
