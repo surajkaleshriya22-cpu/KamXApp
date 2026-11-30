@@ -71,6 +71,18 @@ jobs:
             # harmless separators. The JSON and Firebase identity checks below
             # still reject truncated or incorrect credentials.
             encoded="$(printf '%s' "$value" | tr -d '[:space:]' | tr '_-' '/+')"
+            # Normalize copied Base64 padding. Some mobile clipboard exports omit
+            # trailing '=' characters; restore only mathematically required padding.
+            encoded="${encoded%%=*}"
+            remainder=$(( ${#encoded} % 4 ))
+            if [ "$remainder" -eq 2 ]; then
+              encoded+="=="
+            elif [ "$remainder" -eq 3 ]; then
+              encoded+="="
+            elif [ "$remainder" -eq 1 ]; then
+              echo "::error::Firebase Base64 value is truncated or malformed"
+              exit 1
+            fi
             printf '%s' "$encoded" | base64 --decode --ignore-garbage > android/app/google-services.json
           fi
 
