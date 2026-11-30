@@ -39,7 +39,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ onClose, o
   const handleAddAddress = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newAddressText.trim()) return;
-    const selectedCity = currentUser?.city?.trim() || currentCity.trim();
+    const selectedCity = currentCity.trim() || currentUser?.city?.trim() || '';
     if (!selectedCity) {
       window.alert(language === 'hi' ? 'पहले अपना सेवा शहर चुनें।' : 'Please select your service city first.');
       return;
