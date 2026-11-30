@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toKamXAppDisplayId } from '../utils/quickFixId';
 import {
   TrendingUp,
   Percent,
