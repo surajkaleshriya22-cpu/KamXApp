@@ -27,7 +27,7 @@ data class User(
     val experienceYears: Int = 0,
     val kycDocType: String = "",
     val kycDocNumber: String = "",
-    val qualificationType: String = "ITI Trade Certificate", // "ITI Trade Certificate", "Skill India / NSDC Certified", "State Wireman/Plumber License", "Govt Polytechnic Diploma"
+    val qualificationType: String = "", // "ITI Trade Certificate", "Skill India / NSDC Certified", "State Wireman/Plumber License", "Govt Polytechnic Diploma"
     val qualificationRegNumber: String = "",
     val qualificationInstitute: String = "",
     val approvalStatus: String = "pending_audit", // "basic_profile_approved", "approved", "pending_audit", "rejected"
