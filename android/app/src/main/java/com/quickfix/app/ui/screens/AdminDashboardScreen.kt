@@ -67,6 +67,7 @@ fun AdminDashboardScreen(
     val adminPaymentConfig by viewModel.adminPaymentConfig.collectAsState()
     val payouts by viewModel.payouts.collectAsState()
     val firestoreStatus by viewModel.firestoreSyncStatus.collectAsState()
+    val bookingAssignmentStatus by viewModel.bookingAssignmentStatus.collectAsState()
     val isEnglish = LocalQuickFixLanguage.current.value == "en"
 
     var activeTab by remember { mutableStateOf(AdminTab.OVERVIEW) }
@@ -175,9 +176,12 @@ fun AdminDashboardScreen(
                 AdminTab.BOOKINGS -> BookingsTab(
                     bookings = bookings,
                     customers = customers,
+                    technicians = technicians,
+                    assignmentStatus = bookingAssignmentStatus,
                     selectedStatus = selectedBookingStatus,
                     isEnglish = isEnglish,
-                    onStatusChange = { selectedBookingStatus = it }
+                    onStatusChange = { selectedBookingStatus = it },
+                    onAssignPartner = { bookingId, partnerUid -> viewModel.reassignBooking(bookingId, partnerUid) }
                 )
                 AdminTab.COMMISSIONS -> CommissionsTab(
                     settings = commissionSettings,
@@ -524,13 +528,19 @@ fun TechniciansTab(
 fun BookingsTab(
     bookings: List<Booking>,
     customers: List<User>,
+    technicians: List<User>,
+    assignmentStatus: String,
     selectedStatus: String,
     isEnglish: Boolean,
-    onStatusChange: (String) -> Unit
+    onStatusChange: (String) -> Unit,
+    onAssignPartner: (String, String) -> Unit
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text(if (isEnglish) "All Bookings & Dispatches (${bookings.size})" else "सभी बुकिंग और काम (${bookings.size})", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
+            if (assignmentStatus.isNotBlank()) {
+                Text(assignmentStatus, fontSize = 11.sp, color = BrandBlue, modifier = Modifier.padding(top = 6.dp))
+            }
         }
         items(bookings) { booking ->
             val customerProfile = customers.firstOrNull { it.uid == booking.customerUid }
@@ -608,11 +618,52 @@ fun BookingsTab(
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
-                    if (booking.technicianUid.isBlank()) {
+                    if (booking.technicianUid.isBlank() || booking.status == "assigned") {
+                        val eligiblePartners = technicians.filter {
+                            it.isOnline && it.isVerified && it.approvalStatus == "approved" && !it.isSuspended
+                        }
+                        var partnerMenuExpanded by remember(booking.id) { mutableStateOf(false) }
+                        var selectedPartnerUid by remember(booking.id) { mutableStateOf("") }
                         Text(
-                            "Partner assignment pending — verified, online partner selection is required. / पार्टनर आवंटन बाकी है।",
+                            if (isEnglish) "Partner dispatch: select an approved, verified and online partner." else "पार्टनर आवंटन: मंजूर, सत्यापित और ऑनलाइन पार्टनर चुनें।",
                             fontSize = 10.sp, color = Color(0xFFB45309)
                         )
+                        if (eligiblePartners.isEmpty()) {
+                            Text(
+                                if (isEnglish) "No verified online partner is currently available." else "अभी कोई सत्यापित ऑनलाइन पार्टनर उपलब्ध नहीं है।",
+                                fontSize = 10.sp, color = Color(0xFFB45309)
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    OutlinedButton(onClick = { partnerMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                                        val selectedPartner = eligiblePartners.firstOrNull { it.uid == selectedPartnerUid }
+                                        Text(selectedPartner?.displayName ?: if (isEnglish) "Select partner" else "पार्टनर चुनें", fontSize = 11.sp)
+                                    }
+                                    DropdownMenu(expanded = partnerMenuExpanded, onDismissRequest = { partnerMenuExpanded = false }) {
+                                        eligiblePartners.forEach { partner ->
+                                            DropdownMenuItem(
+                                                text = { Text("${partner.displayName} · ${partner.city}") },
+                                                onClick = {
+                                                    selectedPartnerUid = partner.uid
+                                                    partnerMenuExpanded = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                                Button(
+                                    onClick = { onAssignPartner(booking.id, selectedPartnerUid) },
+                                    enabled = selectedPartnerUid.isNotBlank()
+                                ) {
+                                    Text(if (isEnglish) "Assign" else "आवंटित करें", fontSize = 11.sp)
+                                }
+                            }
+                        }
                     }
                 }
             }
