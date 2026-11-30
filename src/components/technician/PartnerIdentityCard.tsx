@@ -1,4 +1,5 @@
 import React from 'react';
+import { toKamXAppDisplayId } from '../../utils/quickFixId';
 import { Download, ShieldCheck, UserRound } from 'lucide-react';
 import { AppUser, Technician } from '../../types';
 
@@ -62,7 +63,7 @@ export const PartnerIdentityCard: React.FC<PartnerIdentityCardProps> = ({ user, 
             <div className="text-[8px] font-bold uppercase tracking-widest text-slate-400">{hindi ? 'नाम' : 'Name'}</div>
             <div className="truncate text-[15px] font-extrabold leading-tight text-slate-950">{user.displayName || technician.name}</div>
             <div className="text-[8px] font-bold uppercase tracking-widest text-slate-400">Partner ID</div>
-            <div className="font-mono text-[12px] font-black tracking-wide text-blue-900">{user.quickFixId || technician.id || (hindi ? 'ID लंबित' : 'ID pending')}</div>
+            <div className="font-mono text-[12px] font-black tracking-wide text-blue-900">{toKamXAppDisplayId(user.quickFixId || technician.id) || (hindi ? 'ID लंबित' : 'ID pending')}</div>
             <div className="text-[8px] font-bold uppercase tracking-widest text-slate-400">{hindi ? 'कार्य / सेवा' : 'Trades / Services'}</div>
             <div className="line-clamp-2 text-[10px] font-bold leading-snug text-slate-800">{formatDesignation(technician.trades)}</div>
             <div className="text-[8px] font-bold uppercase tracking-widest text-slate-400">{hindi ? 'सेवा क्षेत्र' : 'Service area'}</div>
