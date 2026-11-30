@@ -162,7 +162,7 @@ fun CustomerHomeScreen(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                currentCity,
+                                currentCity.ifBlank { if (isEnglish) "Select city" else "शहर चुनें" },
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 fontSize = 15.sp
