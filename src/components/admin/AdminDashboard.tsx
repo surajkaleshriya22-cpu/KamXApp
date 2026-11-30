@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { toKamXAppDisplayId } from '../utils/quickFixId';
+import { toKamXAppDisplayId } from '../../utils/quickFixId';
 import {
   TrendingUp,
   Percent,
@@ -1451,7 +1451,7 @@ export const AdminDashboard: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-2">
                           <h4 className="text-sm font-bold text-white">{tech.name}</h4>
-                          {tech.quickFixId && <span className="text-[10px] font-mono text-blue-300">ID: {tech.quickFixId}</span>}
+                          {tech.quickFixId && <span className="text-[10px] font-mono text-blue-300">ID: {toKamXAppDisplayId(tech.quickFixId)}</span>}
                           {tech.approvalStatus === 'approved' || (tech.isVerified && tech.approvalStatus !== 'rejected') ? (
                             <span className="bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] font-bold px-2 py-0.2 rounded-full flex items-center gap-1">
                               <ShieldCheck className="w-3 h-3 text-emerald-400" />
