@@ -50,7 +50,7 @@ fun AuthScreen(
     var displayName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
-    var city by remember { mutableStateOf("Bengaluru") }
+    var city by remember { mutableStateOf("") }
     var rememberMe by remember { mutableStateOf(true) }
 
     // Partner specific
