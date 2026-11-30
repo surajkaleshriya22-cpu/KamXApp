@@ -146,7 +146,7 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
   const adminToken = await signInEmulatorUser('admin-assign@example.test');
 
   await db.collection('users').doc(partner.uid).set({
-    uid: partner.uid, role: 'CHANNEL_PARTNER', approvalStatus: 'approved', isVerified: true,
+    uid: partner.uid, displayName: 'Test Channel Partner', role: 'CHANNEL_PARTNER', approvalStatus: 'approved', isVerified: true,
     isOnline: true, isSuspended: false, securityDepositPaid: true, walletBalance: 2000,
     city: 'Indore', serviceArea: { state: 'Madhya Pradesh', district: 'Indore', tehsil: 'Rau' },
     trades: ['electrician'], dispatchRadiusKm: 5,
