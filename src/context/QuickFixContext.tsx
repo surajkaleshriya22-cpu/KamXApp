@@ -212,11 +212,18 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Localization & Services
   const [language, setLanguage] = useState<"hi" | "en">(() => {
-    try { return localStorage.getItem('quickfix_app_language') === 'en' ? 'en' : 'hi'; }
-    catch { return 'hi'; }
+    try {
+      const current = localStorage.getItem('kamxapp_app_language');
+      if (current === 'en' || current === 'hi') return current;
+      const legacy = localStorage.getItem('quickfix_app_language');
+      const migrated = legacy === 'en' ? 'en' : 'hi';
+      localStorage.setItem('kamxapp_app_language', migrated);
+      localStorage.removeItem('quickfix_app_language');
+      return migrated;
+    } catch { return 'hi'; }
   });
   useEffect(() => {
-    try { localStorage.setItem('quickfix_app_language', language); } catch { /* private browsing may disable storage */ }
+    try { localStorage.setItem('kamxapp_app_language', language); } catch { /* private browsing may disable storage */ }
   }, [language]);
   const [currentCity, setCurrentCity] = useState('Bengaluru');
   const [services] = useState<ServiceItem[]>(INITIAL_SERVICES);
