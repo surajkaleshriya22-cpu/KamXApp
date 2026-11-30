@@ -404,7 +404,7 @@ fun AuthScreen(
 
                         Button(
                             enabled = phone.filter { it.isDigit() }.length == 10 &&
-                                (selectedRole == UserRole.ADMIN || city.isNotBlank()) &&
+                                (!isSignUp || selectedRole == UserRole.ADMIN || city.isNotBlank()) &&
                                 (!isSignUp || (displayName.trim().length >= 2 &&
                                     email.contains("@") &&
                                     (selectedRole != UserRole.CHANNEL_PARTNER || selectedTrades.isNotEmpty()))),
