@@ -32,6 +32,7 @@ import com.kamxapp.app.data.model.Booking
 import com.kamxapp.app.data.model.PayoutRecord
 import com.kamxapp.app.data.model.User
 import com.kamxapp.app.data.model.UserRole
+import com.kamxapp.app.viewmodel.AdminRateCard
 import com.kamxapp.app.viewmodel.QuickFixViewModel
 
 // Modern Dark Blue and Crisp White Theme Colors
@@ -51,6 +52,7 @@ enum class AdminTab(val title: String) {
     BOOKINGS("Bookings"),
     COMMISSIONS("Payments & Payouts"),
     REVIEWS("Reviews"),
+    RATES("Rates"),
     FIRESTORE("Firestore")
 }
 
@@ -68,6 +70,8 @@ fun AdminDashboardScreen(
     val payouts by viewModel.payouts.collectAsState()
     val firestoreStatus by viewModel.firestoreSyncStatus.collectAsState()
     val bookingAssignmentStatus by viewModel.bookingAssignmentStatus.collectAsState()
+    val rateCards by viewModel.rateCards.collectAsState()
+    val rateCardActionStatus by viewModel.rateCardActionStatus.collectAsState()
     val isEnglish = LocalQuickFixLanguage.current.value == "en"
 
     var activeTab by remember { mutableStateOf(AdminTab.OVERVIEW) }
@@ -142,7 +146,7 @@ fun AdminDashboardScreen(
                         onClick = { activeTab = tab },
                         text = {
                             Text(
-                                if (isEnglish) tab.title else when (tab) { AdminTab.OVERVIEW -> "सारांश"; AdminTab.CUSTOMERS -> "ग्राहक"; AdminTab.TECHNICIANS -> "पार्टनर"; AdminTab.BOOKINGS -> "बुकिंग"; AdminTab.COMMISSIONS -> "भुगतान"; AdminTab.REVIEWS -> "रिव्यू"; AdminTab.FIRESTORE -> "डेटाबेस" },
+                                if (isEnglish) tab.title else when (tab) { AdminTab.OVERVIEW -> "सारांश"; AdminTab.CUSTOMERS -> "ग्राहक"; AdminTab.TECHNICIANS -> "पार्टनर"; AdminTab.BOOKINGS -> "बुकिंग"; AdminTab.COMMISSIONS -> "भुगतान"; AdminTab.REVIEWS -> "रिव्यू"; AdminTab.RATES -> "रेट"; AdminTab.FIRESTORE -> "डेटाबेस" },
                                 fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 13.sp,
                                 color = if (activeTab == tab) Color(0xFF60A5FA) else Color(0xFF94A3B8)
@@ -199,6 +203,14 @@ fun AdminDashboardScreen(
                     isEnglish = isEnglish
                 )
                 AdminTab.REVIEWS -> ReviewsTab(bookings = bookings)
+                AdminTab.RATES -> RatesTab(
+                    rateCards = rateCards,
+                    actionStatus = rateCardActionStatus,
+                    isEnglish = isEnglish,
+                    onApprove = { viewModel.approveRateCard(it) },
+                    onRetire = { viewModel.retireRateCard(it) },
+                    onApplyAdjustment = { id, percent -> viewModel.applyRateCardAdjustment(id, percent) }
+                )
                 AdminTab.FIRESTORE -> FirestoreTab(
                     status = firestoreStatus,
                     onSync = { viewModel.triggerFirestoreSync() }
@@ -1128,6 +1140,153 @@ fun FirestoreTab(status: String, onSync: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Ping Firestore Realtime Listener")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun RatesTab(
+    rateCards: List<AdminRateCard>,
+    actionStatus: String,
+    isEnglish: Boolean,
+    onApprove: (String) -> Unit,
+    onRetire: (String) -> Unit,
+    onApplyAdjustment: (String, String) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text(
+                if (isEnglish) "Local Service Rate Cards" else "स्थानीय सेवा रेट कार्ड",
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+                color = TextPrimary
+            )
+            Text(
+                if (isEnglish) "Only Admin-approved cards affect new customer quotes. Existing booking price snapshots never change." else "केवल एडमिन द्वारा मंजूर रेट से नई बुकिंग का भाव बनेगा। पुरानी बुकिंग का रेट नहीं बदलेगा।",
+                fontSize = 11.sp,
+                color = TextSecondary,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            if (actionStatus.isNotBlank()) {
+                Text(actionStatus, fontSize = 11.sp, color = BrandBlue, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        if (rateCards.isEmpty()) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = CardBg),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (isEnglish) "No rate cards found" else "अभी कोई रेट कार्ड नहीं है", fontWeight = FontWeight.Bold, color = TextPrimary)
+                        Text(
+                            if (isEnglish) "Create draft cards in the Web Admin Rate Manager. They will appear here for review and approval. Customer booking remains safely blocked until a matching rate is approved." else "वेब एडमिन रेट मैनेजर में ड्राफ्ट रेट कार्ड बनाएँ। वे यहाँ जाँच और मंजूरी के लिए दिखेंगे। सही रेट मंजूर होने तक ग्राहक की बुकिंग सुरक्षित रूप से बंद रहेगी।",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+            }
+        }
+        items(rateCards, key = { it.id }) { card ->
+            var adjustment by remember(card.id) { mutableStateOf(card.percentageAdjustment.toString()) }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CardBg),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            card.serviceCategory.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = TextPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            card.approvalStatus.uppercase(),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = when (card.approvalStatus) {
+                                "approved" -> Color(0xFF059669)
+                                "retired" -> TextSecondary
+                                else -> Color(0xFFB45309)
+                            }
+                        )
+                    }
+                    val locality = listOf(card.tehsil, card.city, card.district, card.state)
+                        .filter { it.isNotBlank() }.distinct().joinToString(", ")
+                    Text(locality, fontSize = 11.sp, color = TextSecondary)
+                    Text(
+                        "₹${String.format(java.util.Locale.US, "%.0f", card.minimumRate)}–₹${String.format(java.util.Locale.US, "%.0f", card.maximumRate)} / ${card.unit}",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BrandBlue
+                    )
+                    Text(
+                        if (isEnglish) "Minimum charge ₹${card.minimumCharge.toInt()} • Base fee ₹${card.baseFee.toInt()}" else "न्यूनतम शुल्क ₹${card.minimumCharge.toInt()} • बेस फीस ₹${card.baseFee.toInt()}",
+                        fontSize = 10.sp,
+                        color = TextSecondary
+                    )
+                    Text(
+                        if (card.materialsIncluded) {
+                            if (isEnglish) "Materials included" else "सामग्री शामिल"
+                        } else {
+                            if (isEnglish) "Materials are customer's responsibility" else "सामग्री ग्राहक की जिम्मेदारी होगी"
+                        },
+                        fontSize = 11.sp,
+                        color = TextPrimary
+                    )
+                    if (card.sourceName.isNotBlank()) Text("Source: ${card.sourceName}", fontSize = 10.sp, color = TextSecondary)
+                    if (card.notes.isNotBlank()) Text(card.notes, fontSize = 10.sp, color = TextSecondary)
+                    if (card.approvalStatus == "draft") {
+                        Button(
+                            onClick = { onApprove(card.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = DeepBlue)
+                        ) {
+                            Text(if (isEnglish) "Approve and publish rate" else "रेट मंजूर करके प्रकाशित करें")
+                        }
+                    } else if (card.approvalStatus == "approved") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = adjustment,
+                                onValueChange = { adjustment = it },
+                                label = { Text(if (isEnglish) "Decrease % (enter -13 for 13%)" else "कमी % (13% के लिए -13 लिखें)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(onClick = { onApplyAdjustment(card.id, adjustment) }) {
+                                Text(if (isEnglish) "Apply" else "लागू")
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = { onRetire(card.id) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (isEnglish) "Retire rate card" else "रेट कार्ड बंद करें")
+                        }
+                    }
                 }
             }
         }
