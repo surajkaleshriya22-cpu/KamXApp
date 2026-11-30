@@ -344,7 +344,7 @@ export const TechnicianPortal: React.FC = () => {
             <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 flex items-center justify-between gap-2">
               <div>
                 <p className="text-[10px] font-semibold text-blue-700">Your permanent KamXApp ID</p>
-                <p className="font-mono text-sm font-extrabold tracking-wide text-blue-950">{currentUser.quickFixId}</p>
+                <p className="font-mono text-sm font-extrabold tracking-wide text-blue-950">{toKamXAppDisplayId(currentUser.quickFixId)}</p>
               </div>
               <button type="button" onClick={() => { void navigator.clipboard?.writeText(currentUser.quickFixId || ''); }}
                 className="rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-bold text-white">Copy ID</button>
