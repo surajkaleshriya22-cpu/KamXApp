@@ -140,7 +140,7 @@ export const AdminDashboard: React.FC = () => {
 
   const lookupQuickFixAccount = async () => {
     const id = quickFixLookupId.trim().toUpperCase();
-    if (!/^QF[CP]-\d{8}$/.test(id)) {
+    if (!/^(?:KX[CP]|QF[CP])-\d{8}$/.test(id)) {
       setQuickFixLookupError('Enter a valid KamXApp ID, e.g. KXC-12345678 or KXP-12345678.');
       setQuickFixLookup(null);
       return;
