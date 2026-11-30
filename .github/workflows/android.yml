@@ -232,7 +232,7 @@ jobs:
           path.write_bytes(payload)
           path.chmod(0o600)
           print(f"{store_type} keystore payload decoded; SHA-256:", hashlib.sha256(payload).hexdigest())
-          pathlib.Path(os.environ["GITHUB_ENV"]).open("a").write(f"ANDROID_KEYSTORE_TYPE={store_type}\\n")
+          pathlib.Path(os.environ["GITHUB_ENV"]).open("a").write(f"ANDROID_KEYSTORE_TYPE={store_type}\n")
           PY
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/kamxapp-signing/upload.keystore" >> "$GITHUB_ENV"
           echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
