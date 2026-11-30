@@ -186,7 +186,7 @@ interface QuickFixContextType {
   customers: CustomerUser[];
   deleteCustomer: (customerId: string) => void;
   toggleCustomerStatus: (customerId: string) => void;
-  reassignBookingTechnician: (bookingId: string, technicianId: string) => void;
+  reassignBookingTechnician: (bookingId: string, technicianId: string) => Promise<{ success: boolean; message?: string }>;
   deleteBooking: (bookingId: string) => void;
   toggleTechnicianSuspension: (techId: string) => void;
   updateTechnicianRating: (techId: string, newRating: number) => void;
@@ -1161,8 +1161,39 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     console.warn('Customer suspension changes require trusted server-side admin authorization. No customer status changed.');
   };
 
-  const reassignBookingTechnician = (_bookingId: string, _technicianId: string) => {
-    console.warn('Booking assignment requires trusted server-side partner eligibility and atomic assignment checks. No booking was reassigned.');
+  const reassignBookingTechnician = async (bookingId: string, technicianId: string): Promise<{ success: boolean; message?: string }> => {
+    const firebaseUser = auth.currentUser;
+    if (!firebaseUser || currentUser?.role !== 'admin' || firebaseUser.uid !== currentUser.uid) {
+      return { success: false, message: 'Admin Firebase sign-in is required to assign a booking.' };
+    }
+    const selectedPartner = technicians.find(item => item.id === technicianId);
+    if (!selectedPartner || !selectedPartner.isOnline || !selectedPartner.isVerified ||
+        selectedPartner.approvalStatus !== 'approved' || selectedPartner.isSuspended) {
+      return { success: false, message: 'Only an approved, verified and online Channel Partner can be assigned.' };
+    }
+    try {
+      const token = await firebaseUser.getIdToken();
+      const response = await fetch(`/api/admin/bookings/${encodeURIComponent(bookingId)}/assign`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ partnerUid: technicianId })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) {
+        return { success: false, message: result.error || 'Booking could not be assigned securely.' };
+      }
+      setBookings(previous => previous.map(item => item.id === bookingId ? {
+        ...item,
+        status: 'assigned',
+        technicianId,
+        technicianName: String(result.partnerName || selectedPartner.name || ''),
+        acceptedAt: String(result.assignedAt || new Date().toISOString())
+      } : item));
+      return { success: true, message: result.message || 'Verified Channel Partner assigned successfully.' };
+    } catch (error) {
+      console.error('Admin booking assignment failed:', error);
+      return { success: false, message: 'Secure dispatch service is unavailable. Please retry.' };
+    }
   };
 
   const deleteBooking = (_bookingId: string) => {
