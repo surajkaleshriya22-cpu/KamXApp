@@ -243,7 +243,7 @@ const notifyEligiblePartnersOfBooking = async (
       devices: tokenEntries.length
     };
   } catch (error) {
-    console.error('QuickFix partner booking push notification failed:', error instanceof Error ? error.name : 'unknown error');
+    console.error('KamXApp partner booking push notification failed:', error instanceof Error ? error.name : 'unknown error');
     return { status: 'failed', eligiblePartners: 0, devices: 0 };
   }
 };
@@ -373,7 +373,7 @@ app.get('/api/rates/quote', authenticateFirebaseUser, async (req: Request, res: 
   }
 });
 
-// Customer identity registration. The permanent QuickFix ID is issued only by the server.
+// Customer identity registration. The permanent KamXApp account ID is issued only by the server.
 app.post('/api/customers/register', authenticateFirebaseUser, async (req: Request, res: Response) => {
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure customer registration is temporarily unavailable.' });
@@ -2224,7 +2224,7 @@ const getAI = () => {
   if (!apiKey) throw new Error('GEMINI_API_KEY is not configured on the server.');
   return new GoogleGenAI({
     apiKey,
-    httpOptions: { headers: { 'User-Agent': 'quickfix-india' } },
+    httpOptions: { headers: { 'User-Agent': 'kamxapp' } },
   });
 };
 
@@ -2865,7 +2865,7 @@ app.post('/api/admin/complaints/:complaintId/review', authenticateFirebaseUser, 
   }
 });
 
-// Customer Care: search by the permanent QuickFix ID. Only server-authorized admins can access it.
+// Customer Care: search by the permanent KamXApp account ID. Only server-authorized admins can access it.
 app.get('/api/admin/customer-care/:quickFixId', authenticateFirebaseUser, requireCustomerCareAccess, async (req: Request, res: Response) => {
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure Customer Care lookup is unavailable.' });
@@ -3708,12 +3708,12 @@ const dispatchAdminSafetySms = async (incident: {
       signal: AbortSignal.timeout(10000)
     });
     if (!response.ok) {
-      console.error('QuickFix admin SOS SMS provider rejected request:', response.status);
+      console.error('KamXApp admin SOS SMS provider rejected request:', response.status);
       return { status: 'failed' };
     }
     return { status: 'sent' };
   } catch (error) {
-    console.error('QuickFix admin SOS SMS request failed:', error instanceof Error ? error.name : 'unknown error');
+    console.error('KamXApp admin SOS SMS request failed:', error instanceof Error ? error.name : 'unknown error');
     return { status: 'failed' };
   }
 };
