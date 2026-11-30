@@ -567,6 +567,8 @@ app.post('/api/partners/register', authenticateFirebaseUser, async (req: Request
         isVerified: false,
         approvalStatus: 'pending_audit',
         kycStatus: 'not_submitted',
+        tradeVerificationStatus: 'pending',
+        tradeVerificationNote: '',
         securityDepositPaid: false,
         ...(existingData?.createdAt ? {} : { createdAt: FieldValue.serverTimestamp() }),
         updatedAt: FieldValue.serverTimestamp()
