@@ -1612,7 +1612,7 @@ export const AdminDashboard: React.FC = () => {
                           <span>Trade Certificate / License:</span>
                         </span>
                         <span className="text-[9px] text-blue-300 font-semibold truncate max-w-[140px]">
-                          {tech.qualificationType || tech.kycDocType}
+                          {tech.qualificationType || tech.kycDocType || 'Not provided'}
                         </span>
                       </div>
                       <div className="font-mono text-xs text-blue-300 truncate">
