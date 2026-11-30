@@ -9,7 +9,7 @@ interface KotlinCodeViewerProps {
 export const KOTLIN_FILES: { title: string; path: string; language: string; content: string }[] = [
   {
     title: 'AuthViewModel.kt',
-    path: 'app/src/main/java/com/quickfix/app/viewmodel/AuthViewModel.kt',
+    path: 'app/src/main/java/com/kamxapp/app/viewmodel/AuthViewModel.kt',
     language: 'kotlin',
     content: `package com.kamxapp.app.viewmodel
 
@@ -139,7 +139,7 @@ class AuthViewModel(
   },
   {
     title: 'AuthRepository.kt',
-    path: 'app/src/main/java/com/quickfix/app/data/repository/AuthRepository.kt',
+    path: 'app/src/main/java/com/kamxapp/app/data/repository/AuthRepository.kt',
     language: 'kotlin',
     content: `package com.kamxapp.app.data.repository
 
@@ -211,7 +211,7 @@ class AuthRepository(
   },
   {
     title: 'AuthScreen.kt',
-    path: 'app/src/main/java/com/quickfix/app/ui/screens/AuthScreen.kt',
+    path: 'app/src/main/java/com/kamxapp/app/ui/screens/AuthScreen.kt',
     language: 'kotlin',
     content: `package com.kamxapp.app.ui.screens
 
@@ -316,7 +316,7 @@ fun AuthScreen(
   },
   {
     title: 'MainActivity.kt',
-    path: 'app/src/main/java/com/quickfix/app/MainActivity.kt',
+    path: 'app/src/main/java/com/kamxapp/app/MainActivity.kt',
     language: 'kotlin',
     content: `package com.kamxapp.app
 
@@ -337,10 +337,10 @@ import androidx.navigation.compose.rememberNavController
 import com.kamxapp.app.data.model.AuthState
 import com.kamxapp.app.ui.screens.*
 import com.kamxapp.app.viewmodel.AuthViewModel
-import com.kamxapp.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.viewmodel.KamXAppViewModel
 
 class MainActivity : ComponentActivity() {
-    private val quickFixViewModel: QuickFixViewModel by viewModels()
+    private val kamXAppViewModel: KamXAppViewModel by viewModels()
     private val authViewModel: AuthViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -351,8 +351,8 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    QuickFixNavHost(
-                        quickFixViewModel = quickFixViewModel,
+                    KamXAppNavHost(
+                        kamXAppViewModel = kamXAppViewModel,
                         authViewModel = authViewModel
                     )
                 }
@@ -362,8 +362,8 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun QuickFixNavHost(
-    quickFixViewModel: QuickFixViewModel,
+fun KamXAppNavHost(
+    kamXAppViewModel: KamXAppViewModel,
     authViewModel: AuthViewModel
 ) {
     val navController = rememberNavController()
@@ -380,7 +380,7 @@ fun QuickFixNavHost(
 
     NavHost(navController = navController, startDestination = startDest) {
         composable("customer_home") {
-            CustomerHomeScreen(navController = navController, viewModel = quickFixViewModel)
+            CustomerHomeScreen(navController = navController, viewModel = kamXAppViewModel)
         }
         composable("auth_screen") {
             AuthScreen(navController = navController, authViewModel = authViewModel)
@@ -391,7 +391,7 @@ fun QuickFixNavHost(
             ProfileScreen(navController = navController, authViewModel = authViewModel, user = user)
         }
         composable("technician_portal") {
-            TechnicianScreen(navController = navController, viewModel = quickFixViewModel)
+            TechnicianScreen(navController = navController, viewModel = kamXAppViewModel)
         }
         composable("admin_login") {
             AdminLoginScreen(navController = navController, authViewModel = authViewModel)
@@ -399,7 +399,7 @@ fun QuickFixNavHost(
         composable("admin_dashboard") {
             val user = (authState as? AuthState.Authenticated)?.user
             if (user?.role == com.kamxapp.app.data.model.UserRole.ADMIN) {
-                AdminDashboardScreen(navController = navController, viewModel = quickFixViewModel)
+                AdminDashboardScreen(navController = navController, viewModel = kamXAppViewModel)
             } else {
                 AdminLoginScreen(navController = navController, authViewModel = authViewModel)
             }
@@ -409,7 +409,7 @@ fun QuickFixNavHost(
   },
   {
     title: 'AdminLoginScreen.kt',
-    path: 'app/src/main/java/com/quickfix/app/ui/screens/AdminLoginScreen.kt',
+    path: 'app/src/main/java/com/kamxapp/app/ui/screens/AdminLoginScreen.kt',
     language: 'kotlin',
     content: `package com.kamxapp.app.ui.screens
 
@@ -531,7 +531,7 @@ fun AdminLoginScreen(
   },
   {
     title: 'AdminDashboardScreen.kt',
-    path: 'app/src/main/java/com/quickfix/app/ui/screens/AdminDashboardScreen.kt',
+    path: 'app/src/main/java/com/kamxapp/app/ui/screens/AdminDashboardScreen.kt',
     language: 'kotlin',
     content: `package com.kamxapp.app.ui.screens
 
@@ -560,7 +560,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.kamxapp.app.data.model.Booking
 import com.kamxapp.app.data.model.User
-import com.kamxapp.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.viewmodel.KamXAppViewModel
 
 private val DarkNavy = Color(0xFF0F172A)
 private val DeepBlue = Color(0xFF1E3A8A)
@@ -584,7 +584,7 @@ enum class AdminTab(val title: String) {
 @Composable
 fun AdminDashboardScreen(
     navController: NavController,
-    viewModel: QuickFixViewModel
+    viewModel: KamXAppViewModel
 ) {
     val bookings by viewModel.bookings.collectAsState()
     val technicians by viewModel.technicians.collectAsState()
@@ -721,7 +721,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class QuickFixViewModel : ViewModel() {
+class KamXAppViewModel : ViewModel() {
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 
     private val _commissionSettings = MutableStateFlow(
