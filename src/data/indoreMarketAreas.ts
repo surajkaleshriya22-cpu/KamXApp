@@ -1,6 +1,6 @@
 /**
  * Indore locality coverage used to organize city-wide market research.
- * This is NOT a QuickFix service-availability map and does NOT assign locality-specific prices.
+ * This is NOT a KamXApp service-availability map and does NOT assign locality-specific prices.
  * A locality price can only be promoted after comparable local provider quotes are collected and approved.
  */
 export type IndoreMarketEvidence = 'citywide_public_estimates_only' | 'multi_locality_provider_listing';
