@@ -1612,11 +1612,11 @@ export const AdminDashboard: React.FC = () => {
                           <span>Trade Certificate / License:</span>
                         </span>
                         <span className="text-[9px] text-blue-300 font-semibold truncate max-w-[140px]">
-                          {tech.qualificationType || tech.kycDocType || 'Not provided'}
+                          {tech.qualificationType || 'Not provided'}
                         </span>
                       </div>
                       <div className="font-mono text-xs text-blue-300 truncate">
-                        {tech.qualificationRegNumber || tech.kycDocNumber}
+                        {tech.qualificationRegNumber ? '••••' + tech.qualificationRegNumber.slice(-4) : 'Not provided'}
                       </div>
                       {tech.qualificationInstitute && (
                         <div className="text-[10px] text-slate-500 truncate">
