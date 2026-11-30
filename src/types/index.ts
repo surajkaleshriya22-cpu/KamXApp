@@ -135,7 +135,7 @@ export interface Technician {
   customCommissionPct?: number; // Per-technician commission rate override set by Admin HQ
   kycDocType: 'Aadhaar' | 'PAN' | 'Skill India Certificate';
   kycDocNumber: string;
-  qualificationType?: 'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma';
+  qualificationType?: 'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma' | 'Experience-based practical assessment';
   qualificationRegNumber?: string;
   qualificationInstitute?: string;
   approvalStatus?: 'approved' | 'basic_profile_approved' | 'pending_audit' | 'rejected';
@@ -288,7 +288,7 @@ export interface AppUser {
   experienceYears?: number;
   kycDocType?: 'Aadhaar' | 'PAN' | 'Skill India Certificate';
   kycDocNumber?: string;
-  qualificationType?: 'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma';
+  qualificationType?: 'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma' | 'Experience-based practical assessment';
   qualificationRegNumber?: string;
   qualificationInstitute?: string;
   approvalStatus?: 'approved' | 'pending_audit' | 'rejected';
