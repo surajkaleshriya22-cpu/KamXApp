@@ -67,7 +67,7 @@ class AuthViewModel(
                 ?: throw IllegalStateException("Partner application was submitted, but the profile could not be loaded. Please sign in again.")
         }
         if (existing != null) {
-            // Older Customer accounts may predate server-issued QuickFix IDs.
+            // Older Customer accounts may predate server-issued KamXApp account IDs.
             // Re-run the authenticated registration endpoint on Customer login
             // when the ID is missing; the server transaction safely issues or
             // repairs the permanent QFC ID for this verified Firebase UID.
@@ -113,7 +113,7 @@ class AuthViewModel(
                     val adminProfile = repository.getAdminUser(repository.currentUserEmail.orEmpty())
                     val storedProfile = if (adminProfile != null) adminProfile else repository.getUserProfile(uid)
                     // Older Customer accounts can already have a valid Firebase session
-                    // while their server-issued QuickFix ID is missing. Repair that
+                    // while their server-issued KamXApp account ID is missing. Repair that
                     // profile through the authenticated registration API before showing it.
                     val profile = if (
                         adminProfile == null &&
