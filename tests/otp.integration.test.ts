@@ -156,7 +156,7 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
     serviceArea: { state: 'Madhya Pradesh', district: 'Indore', tehsil: 'Rau' },
     isOnline: true,
     isVerified: false,
-    approvalStatus: 'pending_audit',
+    approvalStatus: 'basic_profile_approved',
     isSuspended: false,
     dispatchRadiusKm: 5,
     dispatchLocation: { latitude: 22.7196, longitude: 75.8577 },
@@ -178,8 +178,8 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
   );
   assert.equal(tradeReviewResponse.status, 200, 'Admin can record a manual trade verification attestation');
   const tradeReviewedProfile = (await db.collection('users').doc(tradeReviewPartner.uid).get()).data();
-  assert.equal(tradeReviewedProfile?.isVerified, true);
-  assert.equal(tradeReviewedProfile?.approvalStatus, 'approved');
+  assert.equal(tradeReviewedProfile?.isVerified, false, 'Manual trade review must not approve dispatch eligibility');
+  assert.equal(tradeReviewedProfile?.approvalStatus, 'basic_profile_approved', 'Basic profile status is preserved');
   assert.equal(tradeReviewedProfile?.tradeVerificationStatus, 'verified');
   assert.equal(tradeReviewedProfile?.kycStatus, 'not_submitted', 'Trade verification does not approve or change KYC status');
   assert.equal(tradeReviewedProfile?.kycDocNumber, '', 'No KYC document number is collected by trade verification');
@@ -204,9 +204,10 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
     'POST',
     { partnerUid: tradeReviewPartner.uid }
   );
-  assert.equal(dispatchAfterTradeReview.status, 200, 'Manually trade-verified partner can be assigned without collecting KYC documents');
+  assert.equal(dispatchAfterTradeReview.status, 403, 'Manual trade verification must not bypass the required KYC/dispatch approval stage');
   const tradeReviewAssignedBooking = (await db.collection('bookings').doc('trade-review-booking').get()).data();
-  assert.equal(tradeReviewAssignedBooking?.technicianUid, tradeReviewPartner.uid);
+  assert.equal(tradeReviewAssignedBooking?.status, 'requested');
+  assert.equal(tradeReviewAssignedBooking?.technicianUid || '', '');
 
   await db.collection('users').doc(partner.uid).set({
     uid: partner.uid, displayName: 'Test Channel Partner', role: 'CHANNEL_PARTNER', approvalStatus: 'approved', isVerified: true,
