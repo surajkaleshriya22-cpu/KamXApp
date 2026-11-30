@@ -506,7 +506,7 @@ fun TechniciansTab(
                                     color = Color(0xFF1E3A8A)
                                 )
                                 Text(
-                                    "Cert / Reg No: ${maskSensitiveValue(tech.qualificationRegNumber.ifBlank { tech.kycDocNumber })}",
+                                    "Cert / Reg No: ${maskSensitiveValue(tech.qualificationRegNumber)}",
                                     fontSize = 11.sp,
                                     color = Color(0xFF334155)
                                 )
@@ -525,7 +525,7 @@ fun TechniciansTab(
                         Text("KYC Doc: ${tech.kycDocType.ifBlank { "Not submitted" }} (${maskSensitiveValue(tech.kycDocNumber)})", fontSize = 11.sp, color = Color(0xFF475569))
                         Text("UPI ID: ${maskUpiId(tech.upiId)}", fontSize = 11.sp, color = Color(0xFF475569))
                         Text(
-                            "Basic profile approval, trade verification and KYC are separate stages. Dispatch remains blocked until KYC is approved.",
+                            "Basic profile approval, trade verification and KYC are separate stages. Dispatch remains blocked until both trade verification and KYC are approved.",
                             fontSize = 10.sp,
                             color = TextSecondary
                         )
