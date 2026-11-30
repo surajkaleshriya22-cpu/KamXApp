@@ -361,8 +361,14 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     };
     void loadAdminBookings();
-    return () => { cancelled = true; };
-  }, [currentUser]);
+    // Keep the Admin booking board aligned with the same server records customers
+    // and Channel Partners see. A one-time load left Admin permanently stale.
+    const refreshTimer = window.setInterval(() => { void loadAdminBookings(); }, 20000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshTimer);
+    };
+  }, [currentUser?.uid, currentUser?.role]);
 
 
   // Load canonical Customer and Channel Partner directory for the Web Admin.
@@ -430,7 +436,13 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     };
     void loadAdminUsers();
-    return () => { cancelled = true; };
+    // Refresh customer and partner directories so approvals/status changes are
+    // reflected without requiring an Admin logout or page reload.
+    const refreshTimer = window.setInterval(() => { void loadAdminUsers(); }, 30000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshTimer);
+    };
   }, [currentUser?.uid, currentUser?.role]);
 
   // Sync customer details when currentUser changes
