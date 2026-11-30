@@ -133,8 +133,8 @@ export interface Technician {
   isVerified: boolean;
   isSuspended?: boolean;
   customCommissionPct?: number; // Per-technician commission rate override set by Admin HQ
-  kycDocType: 'Aadhaar' | 'PAN' | 'Skill India Certificate';
-  kycDocNumber: string;
+  kycDocType?: 'Aadhaar' | 'PAN' | 'Skill India Certificate';
+  kycDocNumber?: string;
   qualificationType?: 'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma' | 'Experience-based practical assessment';
   qualificationRegNumber?: string;
   qualificationInstitute?: string;
