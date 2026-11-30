@@ -401,7 +401,7 @@ app.post('/api/customers/register', authenticateFirebaseUser, async (req: Reques
       const storedId = typeof data?.customerQuickFixId === 'string'
         ? data.customerQuickFixId.trim().toUpperCase()
         : '';
-      const hasValidStoredId = /^QFC-\d{8}$/.test(storedId);
+      const hasValidStoredId = /^(?:KXC|QFC)-\d{8}$/.test(storedId);
       if (hasValidStoredId) {
         const storedIndexRef = db.collection('quickfix_id_index').doc(storedId);
         const storedIndex = await transaction.get(storedIndexRef);
@@ -618,7 +618,7 @@ app.get('/api/partners/profile', authenticateFirebaseUser, async (req: Request, 
       const storedId = typeof freshData.partnerQuickFixId === 'string'
         ? freshData.partnerQuickFixId.trim().toUpperCase()
         : '';
-      const hasValidStoredId = /^QFP-\d{8}$/.test(storedId);
+      const hasValidStoredId = /^(?:KXP|QFP)-\d{8}$/.test(storedId);
 
       if (hasValidStoredId) {
         const storedIndexRef = db.collection('quickfix_id_index').doc(storedId);
@@ -2993,7 +2993,7 @@ app.get('/api/admin/customer-care/:quickFixId', authenticateFirebaseUser, requir
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure Customer Care lookup is unavailable.' });
     const quickFixId = String(req.params.quickFixId || '').trim().toUpperCase();
-    if (!/^QF[CP]-\d{8}$/.test(quickFixId)) return res.status(400).json({ success: false, error: 'Enter a valid KamXApp ID.' });
+    if (!/^(?:KX[CP]|QF[CP])-\d{8}$/.test(quickFixId)) return res.status(400).json({ success: false, error: 'Enter a valid KamXApp ID.' });
     const db = getFirestore(firebaseAdminApp);
     const index = await db.collection('quickfix_id_index').doc(quickFixId).get();
     if (!index.exists) return res.status(404).json({ success: false, error: 'No account was found for this KamXApp ID.' });
