@@ -222,7 +222,7 @@ export const CustomerHome: React.FC = () => {
               <p className="font-mono text-sm font-extrabold tracking-wide text-blue-950">{toKamXAppDisplayId(currentUser.quickFixId)}</p>
               <p className="text-[10px] text-blue-700">{language === 'hi' ? 'Customer Care से मदद लेते समय यह ID बताएं।' : 'Share this ID with Customer Care when you need help.'}</p>
             </div>
-            <button type="button" onClick={() => { void navigator.clipboard?.writeText(currentUser.quickFixId || ''); }}
+            <button type="button" onClick={() => { void navigator.clipboard?.writeText(toKamXAppDisplayId(currentUser.quickFixId)); }}
               className="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-bold text-white inline-flex items-center gap-1">
               <Copy className="w-3 h-3" /> {language === 'hi' ? 'कॉपी' : 'Copy ID'}
             </button>
