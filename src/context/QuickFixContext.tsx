@@ -406,6 +406,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         })));
         setTechnicians(partnerRows.map((item: any) => ({
           id: String(item.uid || ''),
+          quickFixId: String(item.quickFixId || ''),
           name: String(item.displayName || ''),
           phone: String(item.phoneNumber || ''),
           email: String(item.email || ''),
