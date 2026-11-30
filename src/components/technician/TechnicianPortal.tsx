@@ -165,6 +165,9 @@ export const TechnicianPortal: React.FC = () => {
   const [regTrades, setRegTrades] = useState<ServiceCategoryType[]>(['electrician']);
   const [regExp, setRegExp] = useState(5);
   const [regCity, setRegCity] = useState('');
+  const [regQualificationType, setRegQualificationType] = useState<'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma' | 'Experience-based practical assessment'>('Experience-based practical assessment');
+  const [regQualificationRegNumber, setRegQualificationRegNumber] = useState('');
+  const [regQualificationInstitute, setRegQualificationInstitute] = useState('');
   const [regError, setRegError] = useState('');
   const [qualificationAlertMsg, setQualificationAlertMsg] = useState('');
   const [showNearbyStores, setShowNearbyStores] = useState(false);
@@ -485,9 +488,39 @@ export const TechnicianPortal: React.FC = () => {
                 </select>
               </div>
 
+              <div className="space-y-2">
+                <label className="font-bold text-slate-700 block">Trade Qualification Type</label>
+                <select
+                  value={regQualificationType}
+                  onChange={e => setRegQualificationType(e.target.value as typeof regQualificationType)}
+                  className="w-full p-2 rounded-lg border border-slate-300 bg-white"
+                >
+                  <option value="Experience-based practical assessment">Experience-based practical assessment</option>
+                  <option value="ITI Trade Certificate">ITI Trade Certificate</option>
+                  <option value="Skill India / NSDC Certified">Skill India / NSDC Certified</option>
+                  <option value="State Wireman/Plumber License">State Wireman / Plumber License</option>
+                  <option value="Govt Polytechnic Diploma">Government Polytechnic Diploma</option>
+                </select>
+                <label className="font-bold text-slate-700 block">Certificate / Registration Number (optional)</label>
+                <input
+                  value={regQualificationRegNumber}
+                  onChange={e => setRegQualificationRegNumber(e.target.value.slice(0, 80))}
+                  placeholder="Trade certificate number, if available"
+                  className="w-full p-2 rounded-lg border border-slate-300 bg-white"
+                  maxLength={80}
+                />
+                <label className="font-bold text-slate-700 block">Institute / Training Centre (optional)</label>
+                <input
+                  value={regQualificationInstitute}
+                  onChange={e => setRegQualificationInstitute(e.target.value.slice(0, 160))}
+                  placeholder="ITI / NSDC / training centre name"
+                  className="w-full p-2 rounded-lg border border-slate-300 bg-white"
+                  maxLength={160}
+                />
+              </div>
               <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 text-sm text-amber-950">
-                <div className="font-bold mb-1">KYC verification is a separate, secure step</div>
-                <p>Abhi sirf basic partner profile submit hoga. Is form mein Aadhaar/PAN number, certificate number, UPI ID ya security deposit collect nahi kiya jayega. Secure document upload aur admin verification available hone tak aapka KYC pending rahega aur aap jobs accept nahi kar sakenge. Kisi ko bhi WhatsApp/chat par apne documents ya OTP na bhejein.</p>
+                <div className="font-bold mb-1">Trade review and KYC are separate</div>
+                <p>Trade qualification details above are for Admin review only. This form does not collect Aadhaar/PAN numbers, KYC documents, UPI ID or security deposit. KYC document review is separate and job acceptance remains disabled until final KYC approval. Never share OTPs or identity documents through WhatsApp/chat.</p>
               </div>
 
               {regError && (
@@ -517,7 +550,10 @@ export const TechnicianPortal: React.FC = () => {
                       email: regEmail.trim(),
                       trades: regTrades,
                       experienceYears: Math.max(0, regExp),
-                      city: regCity.trim()
+                      city: regCity.trim(),
+                      qualificationType: regQualificationType,
+                      qualificationRegNumber: regQualificationRegNumber.trim(),
+                      qualificationInstitute: regQualificationInstitute.trim()
                     });
                     if (!res.success) {
                       setRegError(res.message || 'Registration failed');
