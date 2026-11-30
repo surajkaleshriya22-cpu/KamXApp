@@ -114,20 +114,17 @@ class AuthViewModel(
         }
     }
 
-    fun verifyAdminPasscode(passcode: String, phone: String, onSuccess: (User) -> Unit) {
-        if (passcode.trim() == "ADMIN2026") {
-            val adminUser = User(
-                uid = "admin-master-uid",
-                phoneNumber = phone,
-                displayName = "KamXApp HQ Admin",
-                email = "surajkaleshriya22@gmail.com",
-                role = UserRole.ADMIN,
-                city = "Bengaluru"
-            )
-            _authState.value = AuthState.Authenticated(adminUser)
-            onSuccess(adminUser)
-        } else {
-            _authState.value = AuthState.Error("Invalid Admin Passcode. Use demonstration key: ADMIN2026")
+    fun verifyAdminSession(email: String, onSuccess: (User) -> Unit) {
+        _authState.value = AuthState.Loading
+        viewModelScope.launch {
+            try {
+                val adminUser = repository.getAdminUser(email)
+                    ?: throw SecurityException("Admin access denied. A server-issued admin permission is required.")
+                _authState.value = AuthState.Authenticated(adminUser)
+                onSuccess(adminUser)
+            } catch (e: Exception) {
+                _authState.value = AuthState.Error(e.localizedMessage ?: "Admin verification failed.")
+            }
         }
     }
 
@@ -253,9 +250,9 @@ fun AuthScreen(
 
     var selectedRole by remember { mutableStateOf(initialRole) }
     var isSignUp by remember { mutableStateOf(false) }
-    var phone by remember { mutableStateOf("9845199221") }
-    var displayName by remember { mutableStateOf("Ananya Deshmukh") }
-    var otpCode by remember { mutableStateOf("4821") }
+    var phone by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var otpCode by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -499,31 +496,25 @@ fun AdminLoginScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
-                value = passcode,
-                onValueChange = { passcode = it },
-                label = { Text("Passcode (Default: ADMIN2026)") },
-                visualTransformation = if (showPasscode) VisualTransformation.None else PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
+            Text(
+                "Admin access is available only to an authenticated Firebase account with a server-issued admin permission.",
+                color = Color(0xFF94A3B8),
+                fontSize = 12.sp
             )
 
             Button(
                 onClick = {
-                    if (passcode.trim() != "ADMIN2026") {
-                        localError = "Invalid Passcode. Use demonstration key: ADMIN2026"
-                    } else {
-                        localError = null
-                        authViewModel.verifyAdminPasscode(passcode, phone) {
-                            navController.navigate("admin_dashboard") {
-                                popUpTo("admin_login") { inclusive = true }
-                            }
+                    localError = null
+                    authViewModel.verifyAdminSession(email) {
+                        navController.navigate("admin_dashboard") {
+                            popUpTo("admin_login") { inclusive = true }
                         }
                     }
                 },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
             ) {
-                Text("Unlock Admin Console", fontWeight = FontWeight.Bold)
+                Text("Check Authorized Admin Session", fontWeight = FontWeight.Bold)
             }
         }
     }
