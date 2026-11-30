@@ -51,8 +51,10 @@ test('legacy wallet balance values do not affect online duty activation', () => 
 });
 
 test('keeps previously KYC-approved legacy partners eligible when the new trade status field is absent', () => {
-  const { tradeVerificationStatus: _legacyField, ...legacyActivation } = activationEligible;
-  const { tradeVerificationStatus: _legacyDispatchField, ...legacyDispatch } = eligible;
+  const { tradeVerificationStatus: legacyActivationTradeStatus, ...legacyActivation } = activationEligible;
+  const { tradeVerificationStatus: legacyDispatchTradeStatus, ...legacyDispatch } = eligible;
+  void legacyActivationTradeStatus;
+  void legacyDispatchTradeStatus;
   assert.equal(canActivatePartnerDuty(legacyActivation), true);
   assert.equal(isPartnerEligibleForDispatch(legacyDispatch), true);
 });
