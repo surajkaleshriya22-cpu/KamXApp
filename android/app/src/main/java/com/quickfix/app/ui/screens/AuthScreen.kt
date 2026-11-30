@@ -2,6 +2,7 @@ package com.kamxapp.app.ui.screens
 
 import android.app.Activity
 import androidx.compose.animation.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -67,15 +69,11 @@ fun AuthScreen(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            modifier = Modifier.size(32.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF2563EB)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text("Q", color = Color.White, fontWeight = FontWeight.Bold)
-                            }
-                        }
+                        Image(
+                            painter = painterResource(id = com.kamxapp.app.R.drawable.kamxapp_brand_mark),
+                            contentDescription = "KamXApp logo",
+                            modifier = Modifier.size(36.dp)
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
                             Text("KamXApp", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E3A8A))
