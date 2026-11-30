@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toKamXAppDisplayId } from '../../utils/quickFixId';
 import { X, User, Phone, Mail, MapPin, Shield, LogOut, Check, Plus, Edit2, ShieldCheck, Wrench, Zap } from 'lucide-react';
 import { useQuickFix } from '../../context/QuickFixContext';
 import { auth } from '../../lib/firebase';
@@ -138,7 +139,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ onClose, o
             {currentUser?.quickFixId && (
               <div className="flex items-center justify-between gap-2 rounded-lg bg-blue-50 border border-blue-100 px-2.5 py-2">
                 <span className="font-bold text-blue-800">{language === 'hi' ? 'आपकी KamXApp ID' : 'Your KamXApp ID'}</span>
-                <span className="font-mono font-extrabold tracking-wide text-blue-900">{currentUser.quickFixId}</span>
+                <span className="font-mono font-extrabold tracking-wide text-blue-900">{toKamXAppDisplayId(currentUser.quickFixId)}</span>
               </div>
             )}
 
