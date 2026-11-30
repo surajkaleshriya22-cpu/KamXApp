@@ -31,6 +31,31 @@ private fun bookingFieldText(value: Any?): String = when (value) {
     else -> ""
 }
 
+data class AdminRateCard(
+    val id: String,
+    val state: String,
+    val district: String,
+    val city: String,
+    val tehsil: String,
+    val serviceCategory: String,
+    val serviceId: String,
+    val unit: String,
+    val minimumRate: Double,
+    val maximumRate: Double,
+    val minimumCharge: Double,
+    val baseFee: Double,
+    val percentageAdjustment: Double,
+    val materialsIncluded: Boolean,
+    val approvalStatus: String,
+    val effectiveFrom: String,
+    val sourceName: String,
+    val sourceUrl: String,
+    val sourceCheckedAt: String,
+    val approvedBy: String,
+    val approvedAt: String,
+    val notes: String
+)
+
 data class CustomerBookingQuote(
     val quoteAvailable: Boolean,
     val pricingStatus: String,
@@ -109,6 +134,7 @@ class QuickFixViewModel : ViewModel() {
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
     private var bookingsListener: ListenerRegistration? = null
     private var usersListener: ListenerRegistration? = null
+    private var rateCardsListener: ListenerRegistration? = null
 
     private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
         observeSignedInAccount(firebaseAuth)
@@ -117,13 +143,17 @@ class QuickFixViewModel : ViewModel() {
     private fun observeSignedInAccount(firebaseAuth: FirebaseAuth) {
         bookingsListener?.remove()
         usersListener?.remove()
+        rateCardsListener?.remove()
         bookingsListener = null
         usersListener = null
+        rateCardsListener = null
 
         val firebaseUser = firebaseAuth.currentUser
         _bookings.value = emptyList()
         _customers.value = emptyList()
         _technicians.value = emptyList()
+        _rateCards.value = emptyList()
+        _rateCardActionStatus.value = ""
         _customerStartOtps.value = emptyMap()
         _customerStartOtpStatus.value = emptyMap()
 
@@ -221,6 +251,40 @@ class QuickFixViewModel : ViewModel() {
                 }
 
                 if (isAdmin) {
+                    rateCardsListener = firestore.collection("rate_cards").addSnapshotListener { snapshot, error ->
+                        if (error != null) {
+                            _rateCardActionStatus.value = "Rate cards could not be loaded: " + (error.localizedMessage ?: "permission/network error")
+                            return@addSnapshotListener
+                        }
+                        _rateCards.value = snapshot?.documents?.map { document ->
+                            val data = document.data.orEmpty()
+                            AdminRateCard(
+                                id = document.id,
+                                state = data["state"] as? String ?: "",
+                                district = data["district"] as? String ?: "",
+                                city = data["city"] as? String ?: "",
+                                tehsil = data["tehsil"] as? String ?: "",
+                                serviceCategory = data["serviceCategory"] as? String ?: "",
+                                serviceId = data["serviceId"] as? String ?: "",
+                                unit = data["unit"] as? String ?: "",
+                                minimumRate = (data["minimumRate"] as? Number)?.toDouble() ?: 0.0,
+                                maximumRate = (data["maximumRate"] as? Number)?.toDouble() ?: 0.0,
+                                minimumCharge = (data["minimumCharge"] as? Number)?.toDouble() ?: 0.0,
+                                baseFee = (data["baseFee"] as? Number)?.toDouble() ?: 0.0,
+                                percentageAdjustment = (data["percentageAdjustment"] as? Number)?.toDouble() ?: 0.0,
+                                materialsIncluded = data["materialsIncluded"] as? Boolean ?: false,
+                                approvalStatus = data["approvalStatus"] as? String ?: "draft",
+                                effectiveFrom = data["effectiveFrom"] as? String ?: "",
+                                sourceName = data["sourceName"] as? String ?: "",
+                                sourceUrl = data["sourceUrl"] as? String ?: "",
+                                sourceCheckedAt = data["sourceCheckedAt"] as? String ?: "",
+                                approvedBy = data["approvedBy"] as? String ?: "",
+                                approvedAt = data["approvedAt"] as? String ?: "",
+                                notes = data["notes"] as? String ?: ""
+                            )
+                        }?.sortedWith(compareBy<AdminRateCard> { it.approvalStatus }.thenBy { it.serviceCategory }.thenBy { it.city })
+                            ?: emptyList()
+                    }
                     usersListener = firestore.collection("users").addSnapshotListener { snapshot, error ->
                         if (error != null) {
                             _firestoreSyncStatus.value = "User list load failed: " + (error.localizedMessage ?: "permission/network error")
@@ -280,6 +344,7 @@ class QuickFixViewModel : ViewModel() {
     override fun onCleared() {
         bookingsListener?.remove()
         usersListener?.remove()
+        rateCardsListener?.remove()
         auth.removeAuthStateListener(authStateListener)
         super.onCleared()
     }
@@ -339,6 +404,75 @@ class QuickFixViewModel : ViewModel() {
 
     private val _bookingAssignmentStatus = MutableStateFlow("")
     val bookingAssignmentStatus: StateFlow<String> = _bookingAssignmentStatus.asStateFlow()
+
+    private val _rateCards = MutableStateFlow<List<AdminRateCard>>(emptyList())
+    val rateCards: StateFlow<List<AdminRateCard>> = _rateCards.asStateFlow()
+    private val _rateCardActionStatus = MutableStateFlow("")
+    val rateCardActionStatus: StateFlow<String> = _rateCardActionStatus.asStateFlow()
+
+    fun approveRateCard(rateCardId: String) = updateRateCardStatus(rateCardId, "approved")
+
+    fun retireRateCard(rateCardId: String) = updateRateCardStatus(rateCardId, "retired")
+
+    private fun updateRateCardStatus(rateCardId: String, status: String) {
+        val user = auth.currentUser ?: run {
+            _rateCardActionStatus.value = "Authorized Admin sign-in required."
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                val token = user.getIdTokenResult(true).await()
+                if (token.claims["admin"] != true) error("Admin custom claim is missing.")
+                val card = _rateCards.value.firstOrNull { it.id == rateCardId } ?: error("Rate card was not found.")
+                if (status == "approved" && card.approvalStatus != "draft") error("Only draft rate cards can be approved.")
+                if (status == "retired" && card.approvalStatus != "approved") error("Only approved rate cards can be retired.")
+                val updates = mutableMapOf<String, Any>(
+                    "approvalStatus" to status,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                if (status == "approved") {
+                    updates["approvedBy"] = user.uid
+                    updates["approvedAt"] = java.time.Instant.now().toString()
+                } else {
+                    updates["retiredAt"] = java.time.Instant.now().toString()
+                }
+                firestore.collection("rate_cards").document(rateCardId).update(updates).await()
+                if (status == "approved") "Rate card approved. It is now active for new customer quotes."
+                else "Rate card retired. Existing booking price snapshots are unchanged."
+            }.onSuccess { _rateCardActionStatus.value = it }
+             .onFailure { _rateCardActionStatus.value = it.localizedMessage ?: "Rate card update failed." }
+        }
+    }
+
+    fun applyRateCardAdjustment(rateCardId: String, percentageText: String) {
+        val percent = percentageText.trim().toDoubleOrNull()
+        if (percent == null || !percent.isFinite() || percent < -100.0 || percent > 0.0) {
+            _rateCardActionStatus.value = "Rate decrease must be between 0% and 100%."
+            return
+        }
+        val user = auth.currentUser ?: run {
+            _rateCardActionStatus.value = "Authorized Admin sign-in required."
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                val token = user.getIdTokenResult(true).await()
+                if (token.claims["admin"] != true) error("Admin custom claim is missing.")
+                val card = _rateCards.value.firstOrNull { it.id == rateCardId } ?: error("Rate card was not found.")
+                if (card.approvalStatus == "retired") error("Retired rate cards cannot be adjusted.")
+                firestore.collection("rate_cards").document(rateCardId).update(
+                    mapOf(
+                        "percentageAdjustment" to percent,
+                        "adjustmentUpdatedBy" to user.uid,
+                        "adjustmentUpdatedAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+                "${kotlin.math.abs(percent).toInt()}% rate decrease saved. New quotes use the reduced rate; existing bookings stay unchanged."
+            }.onSuccess { _rateCardActionStatus.value = it }
+             .onFailure { _rateCardActionStatus.value = it.localizedMessage ?: "Rate adjustment failed." }
+        }
+    }
 
     init {
         auth.addAuthStateListener(authStateListener)
