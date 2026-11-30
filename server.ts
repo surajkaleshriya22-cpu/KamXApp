@@ -2041,6 +2041,7 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
     const partnerRef = db.collection('users').doc(partnerUid);
     const auditRef = db.collection('partner_trade_verification_audit_logs').doc();
     let partnerName = '';
+    let partnerApprovalStatus = 'basic_profile_approved';
     let partnerTrades: string[] = [];
 
     await db.runTransaction(async (transaction) => {
@@ -2057,7 +2058,7 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
         ? partner.trades.filter((trade: unknown): trade is string => typeof trade === 'string' && trade.trim().length > 0)
         : [];
       if (partnerTrades.length === 0) throw new Error('TRADE_PROFILE_MISSING_TRADES');
-      if (partner.approvalStatus !== 'basic_profile_approved') {
+      if (!['basic_profile_approved', 'approved'].includes(String(partner.approvalStatus || ''))) {
         throw new Error('TRADE_PROFILE_NOT_BASIC_APPROVED');
       }
       if (decision === 'approve' && partner.tradeVerificationStatus === 'verified') {
@@ -2065,6 +2066,7 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
       }
 
       partnerName = String(partner.displayName || 'Channel Partner').slice(0, 100);
+      partnerApprovalStatus = String(partner.approvalStatus || 'basic_profile_approved');
       const reviewedAt = FieldValue.serverTimestamp();
       if (decision === 'approve') {
         transaction.update(partnerRef, {
@@ -2107,7 +2109,7 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
       partnerName,
       decision,
       isVerified: false,
-      approvalStatus: 'basic_profile_approved',
+      approvalStatus: partnerApprovalStatus,
       tradeVerificationStatus: decision === 'approve' ? 'verified' : 'rejected',
       message: decision === 'approve'
         ? 'Trade qualification manually verified by Admin. KYC review is still required before the partner can accept jobs.'
