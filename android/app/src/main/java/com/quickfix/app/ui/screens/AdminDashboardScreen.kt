@@ -591,7 +591,31 @@ fun TechniciansTab(
                                     }
                                 }
                             }
-                            "approved" -> Text("KYC and Admin verification approved. Dispatch still requires online status and service-area match.", fontSize = 10.sp, color = Color(0xFF059669))
+                            "approved" -> if (tech.tradeVerificationStatus == "verified") {
+                                Text("KYC and trade verification approved. Dispatch still requires online status and service-area match.", fontSize = 10.sp, color = Color(0xFF059669))
+                            } else {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = {
+                                            selectedTradeReviewPartner = tech
+                                            tradeReviewAction = "trade_approve"
+                                            tradeReviewNote = "Admin confirmed manual trade-skill and reference check."
+                                            showTradeReviewDialog = true
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("Verify Trade", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                                    OutlinedButton(
+                                        onClick = {
+                                            selectedTradeReviewPartner = tech
+                                            tradeReviewAction = "trade_reject"
+                                            tradeReviewNote = ""
+                                            showTradeReviewDialog = true
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("Reject Trade", fontSize = 11.sp, color = Color(0xFFEF4444)) }
+                                }
+                            }
                             "rejected" -> Text("Basic partner profile rejected: ${tech.rejectionReason.orEmpty()}", fontSize = 10.sp, color = Color(0xFFDC2626))
                             else -> Text("Profile status: ${tech.approvalStatus}", fontSize = 10.sp, color = TextSecondary)
                         }
