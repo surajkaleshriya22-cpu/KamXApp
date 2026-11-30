@@ -421,7 +421,7 @@ class QuickFixViewModel : ViewModel() {
         }
         viewModelScope.launch {
             runCatching {
-                val token = user.getIdTokenResult(true).await()
+                val token = user.getIdToken(true).await()
                 if (token.claims["admin"] != true) error("Admin custom claim is missing.")
                 val card = _rateCards.value.firstOrNull { it.id == rateCardId } ?: error("Rate card was not found.")
                 if (status == "approved" && card.approvalStatus != "draft") error("Only draft rate cards can be approved.")
@@ -456,7 +456,7 @@ class QuickFixViewModel : ViewModel() {
         }
         viewModelScope.launch {
             runCatching {
-                val token = user.getIdTokenResult(true).await()
+                val token = user.getIdToken(true).await()
                 if (token.claims["admin"] != true) error("Admin custom claim is missing.")
                 val card = _rateCards.value.firstOrNull { it.id == rateCardId } ?: error("Rate card was not found.")
                 if (card.approvalStatus == "retired") error("Retired rate cards cannot be adjusted.")
