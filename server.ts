@@ -2016,7 +2016,7 @@ app.post('/api/admin/bookings/:bookingId/assign', authenticateFirebaseUser, requ
     const assignedAt = new Date();
     const serviceDeadline = new Date(assignedAt.getTime() + 60 * 60 * 1000);
     const startOtp = String(randomInt(0, 1000000)).padStart(6, '0');
-    let assignment: { previousPartnerUid: string; partnerName: string };
+    let assignment: { previousPartnerUid: string; partnerName: string } = { previousPartnerUid: '', partnerName: '' };
 
     await db.runTransaction(async (transaction) => {
       const [partnerSnap, bookingSnap] = await Promise.all([
