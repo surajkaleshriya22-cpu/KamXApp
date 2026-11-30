@@ -628,7 +628,7 @@ export const INITIAL_TECHNICIANS: Technician[] = [
     totalJobsCompleted: 140,
     avatar: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150&auto=format&fit=crop&q=80',
     isOnline: false,
-    isVerified: false, // Pending Trade Qualification & Security Deposit
+    isVerified: false, // Pending trade qualification review; no security deposit is required
     approvalStatus: 'pending_audit',
     qualificationType: 'Skill India / NSDC Certified',
     qualificationRegNumber: 'NSDC-PL-2022-81992',
