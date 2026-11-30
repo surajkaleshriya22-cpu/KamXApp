@@ -156,13 +156,27 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
     serviceArea: { state: 'Madhya Pradesh', district: 'Indore', tehsil: 'Rau' },
     isOnline: true,
     isVerified: false,
-    approvalStatus: 'basic_profile_approved',
+    approvalStatus: 'pending_audit',
     isSuspended: false,
     dispatchRadiusKm: 5,
     dispatchLocation: { latitude: 22.7196, longitude: 75.8577 },
     kycStatus: 'not_submitted',
     kycDocNumber: ''
   });
+  const tradeBeforeProfileApproval = await request(
+    `/api/admin/partners/${tradeReviewPartner.uid}/trade-verification`,
+    adminToken,
+    'POST',
+    { decision: 'approve', reviewNote: 'Admin completed an offline electrician skill and reference check.' }
+  );
+  assert.equal(tradeBeforeProfileApproval.status, 409, 'Trade verification cannot skip basic profile approval');
+  const basicProfileReview = await request(
+    `/api/admin/partners/${tradeReviewPartner.uid}/review`,
+    adminToken,
+    'POST',
+    { decision: 'approve_profile' }
+  );
+  assert.equal(basicProfileReview.status, 200, 'Admin can approve the basic partner profile as a separate stage');
   const nonAdminTradeReview = await request(
     `/api/admin/partners/${tradeReviewPartner.uid}/trade-verification`,
     tradeReviewPartner.token,
