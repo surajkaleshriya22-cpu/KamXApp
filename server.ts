@@ -2114,8 +2114,10 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
       approvalStatus: partnerApprovalStatus,
       tradeVerificationStatus: decision === 'approve' ? 'verified' : 'rejected',
       message: decision === 'approve'
-        ? 'Trade qualification manually verified by Admin. KYC review is still required before the partner can accept jobs.'
-        : 'Trade verification rejected. KYC document status is unchanged.'
+        ? partnerIsVerified && partnerApprovalStatus === 'approved'
+          ? 'Trade qualification manually verified by Admin. Dispatch still depends on online, service-area and booking checks.'
+          : 'Trade qualification manually verified by Admin. KYC review is still required before the partner can accept jobs.'
+        : 'Trade verification rejected. KYC document status is unchanged and dispatch remains blocked.'
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : '';
