@@ -546,7 +546,7 @@ export const INITIAL_TECHNICIANS: Technician[] = [
     bankAccount: {
       accountNumber: '•••• •••• 4129',
       ifsc: 'SBIN0004128',
-      upiId: 'ramesh.quickfix@okaxis'
+      upiId: 'ramesh.kamxapp@okaxis'
     },
     todayEarnings: 1450,
     totalEarnings: 84200,
@@ -1301,7 +1301,7 @@ export const INITIAL_PAYOUTS: PayoutRecord[] = [
     technicianId: 'tech-101',
     technicianName: 'Ramesh Kumar',
     amount: 4200,
-    upiId: 'ramesh.quickfix@okaxis',
+    upiId: 'ramesh.kamxapp@okaxis',
     status: 'settled',
     adminApprovalStatus: 'approved_and_released',
     adminApprovedBy: 'HQ Admin Operations',
