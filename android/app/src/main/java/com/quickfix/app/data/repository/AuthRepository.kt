@@ -170,6 +170,9 @@ class AuthRepository(
             put("experienceYears", user.experienceYears)
             put("city", user.city.trim())
             put("address", user.address.trim())
+            put("qualificationType", user.qualificationType.trim())
+            put("qualificationRegNumber", user.qualificationRegNumber.trim())
+            put("qualificationInstitute", user.qualificationInstitute.trim())
         }
 
         withContext(Dispatchers.IO) {
