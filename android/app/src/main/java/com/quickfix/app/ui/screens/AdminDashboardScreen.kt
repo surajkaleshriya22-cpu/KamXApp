@@ -174,6 +174,8 @@ fun AdminDashboardScreen(
                     selectedFilter = selectedTradeFilter,
                     isEnglish = isEnglish,
                     onFilterChange = { selectedTradeFilter = it },
+                    onApproveProfile = { viewModel.reviewPartnerProfile(it, "approve_profile") },
+                    onRejectProfile = { partnerUid, reason -> viewModel.reviewPartnerProfile(partnerUid, "reject", reason) },
                     onApproveTrade = { partnerUid, note -> viewModel.reviewPartnerTrade(partnerUid, "approve", note) },
                     onRejectTrade = { partnerUid, note -> viewModel.reviewPartnerTrade(partnerUid, "reject", note) }
                 )
@@ -411,12 +413,14 @@ fun TechniciansTab(
     selectedFilter: String,
     isEnglish: Boolean,
     onFilterChange: (String) -> Unit,
+    onApproveProfile: (String) -> Unit,
+    onRejectProfile: (String, String) -> Unit,
     onApproveTrade: (String, String) -> Unit,
     onRejectTrade: (String, String) -> Unit
 ) {
     var selectedTradeReviewPartner by remember { mutableStateOf<User?>(null) }
     var showTradeReviewDialog by remember { mutableStateOf(false) }
-    var rejectingTrade by remember { mutableStateOf(false) }
+    var tradeReviewAction by remember { mutableStateOf("trade_approve") }
     var tradeReviewNote by remember { mutableStateOf("Admin confirmed manual trade-skill and reference check.") }
     val filtered = if (selectedFilter == "all") technicians else technicians.filter { it.trades.contains(selectedFilter) }
 
@@ -462,12 +466,24 @@ fun TechniciansTab(
                                 Text("Trade: ${tech.trades.joinToString(", ")} • ${tech.experienceYears}y exp", fontSize = 12.sp, color = TextSecondary)
                             }
                             Surface(
-                                color = if (tech.isVerified) Color(0xFFDCFCE7) else Color(0xFFFEF3C7),
+                                color = when (tech.tradeVerificationStatus) {
+                                    "verified" -> Color(0xFFDCFCE7)
+                                    "rejected" -> Color(0xFFFEE2E2)
+                                    else -> Color(0xFFFEF3C7)
+                                },
                                 shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text(
-                                    if (tech.isVerified) "Trade Verified" else "Trade Verification Pending",
-                                    color = if (tech.isVerified) Color(0xFF166534) else Color(0xFF92400E),
+                                    when (tech.tradeVerificationStatus) {
+                                        "verified" -> "Trade Verified"
+                                        "rejected" -> "Trade Review Rejected"
+                                        else -> "Trade Verification Pending"
+                                    },
+                                    color = when (tech.tradeVerificationStatus) {
+                                        "verified" -> Color(0xFF166534)
+                                        "rejected" -> Color(0xFF991B1B)
+                                        else -> Color(0xFF92400E)
+                                    },
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -505,53 +521,79 @@ fun TechniciansTab(
                         }
 
                         Spacer(modifier = Modifier.height(6.dp))
+                        Text("KYC: ${tech.kycStatus} · Identity verified: ${if (tech.isVerified) "Yes" else "No"}", fontSize = 11.sp, color = Color(0xFF475569))
                         Text("KYC Doc: ${tech.kycDocType} (${maskSensitiveValue(tech.kycDocNumber)})", fontSize = 11.sp, color = Color(0xFF475569))
                         Text("UPI ID: ${maskUpiId(tech.upiId)}", fontSize = 11.sp, color = Color(0xFF475569))
                         Text(
-                            "Trade review only — this does not approve KYC documents. Confirm only after an offline skill/reference check.",
+                            "Basic profile approval, trade verification and KYC are separate stages. Dispatch remains blocked until KYC is approved.",
                             fontSize = 10.sp,
                             color = TextSecondary
                         )
 
                         Spacer(modifier = Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (!tech.isVerified) {
+                        when (tech.approvalStatus) {
+                            "pending_audit" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
-                                    onClick = {
-                                        selectedTradeReviewPartner = tech
-                                        rejectingTrade = false
-                                        tradeReviewNote = "Admin confirmed manual trade-skill and reference check."
-                                        showTradeReviewDialog = true
-                                    },
+                                    onClick = { onApproveProfile(tech.uid) },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Verify Trade", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text("Approve Basic Profile", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
                                 OutlinedButton(
                                     onClick = {
                                         selectedTradeReviewPartner = tech
-                                        rejectingTrade = true
+                                        tradeReviewAction = "profile_reject"
                                         tradeReviewNote = ""
                                         showTradeReviewDialog = true
                                     },
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Reject", fontSize = 12.sp, color = Color(0xFFEF4444))
-                                }
-                            } else {
-                                OutlinedButton(
-                                    onClick = {
-                                        selectedTradeReviewPartner = tech
-                                        rejectingTrade = true
-                                        tradeReviewNote = "Admin revoked trade verification after review."
-                                        showTradeReviewDialog = true
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text("Revoke Trade Verification", fontSize = 12.sp, color = Color(0xFFEF4444))
+                                    Text("Reject Profile", fontSize = 11.sp, color = Color(0xFFEF4444))
                                 }
                             }
+                            "basic_profile_approved" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (tech.tradeVerificationStatus == "verified") {
+                                    OutlinedButton(
+                                        onClick = {
+                                            selectedTradeReviewPartner = tech
+                                            tradeReviewAction = "trade_reject"
+                                            tradeReviewNote = "Admin revoked trade verification after review."
+                                            showTradeReviewDialog = true
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("Revoke Trade Verification", fontSize = 11.sp, color = Color(0xFFEF4444))
+                                    }
+                                } else {
+                                    Button(
+                                        onClick = {
+                                            selectedTradeReviewPartner = tech
+                                            tradeReviewAction = "trade_approve"
+                                            tradeReviewNote = "Admin confirmed manual trade-skill and reference check."
+                                            showTradeReviewDialog = true
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Verify Trade", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            selectedTradeReviewPartner = tech
+                                            tradeReviewAction = "trade_reject"
+                                            tradeReviewNote = ""
+                                            showTradeReviewDialog = true
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Reject Trade", fontSize = 11.sp, color = Color(0xFFEF4444))
+                                    }
+                                }
+                            }
+                            "approved" -> Text("KYC and Admin verification approved. Dispatch still requires online status and service-area match.", fontSize = 10.sp, color = Color(0xFF059669))
+                            "rejected" -> Text("Basic partner profile rejected: ${tech.rejectionReason.orEmpty()}", fontSize = 10.sp, color = Color(0xFFDC2626))
+                            else -> Text("Profile status: ${tech.approvalStatus}", fontSize = 10.sp, color = TextSecondary)
                         }
                     }
                 }
@@ -566,15 +608,21 @@ fun TechniciansTab(
                 selectedTradeReviewPartner = null
             },
             title = {
-                Text(if (rejectingTrade) "Reject trade verification" else "Confirm manual trade verification")
+                Text(
+                    when (tradeReviewAction) {
+                        "profile_reject" -> "Reject basic partner profile"
+                        "trade_reject" -> "Reject trade verification"
+                        else -> "Confirm manual trade verification"
+                    }
+                )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        if (rejectingTrade) {
-                            "Enter the reason for rejecting or revoking this partner's trade verification. KYC status remains separate."
-                        } else {
-                            "I confirm that I independently checked this partner's trade skills and references. This action verifies trade qualification only; it does not approve KYC documents."
+                        when (tradeReviewAction) {
+                            "profile_reject" -> "Enter the reason for rejecting this basic partner profile."
+                            "trade_reject" -> "Enter the reason for rejecting or revoking this partner's trade verification. KYC status remains separate."
+                            else -> "I confirm that I independently checked this partner's trade skills and references. This action verifies trade qualification only; it does not approve KYC documents."
                         },
                         fontSize = 12.sp
                     )
@@ -592,13 +640,22 @@ fun TechniciansTab(
                     enabled = tradeReviewNote.trim().length >= 10,
                     onClick = {
                         val partner = selectedTradeReviewPartner ?: return@TextButton
-                        if (rejectingTrade) onRejectTrade(partner.uid, tradeReviewNote.trim())
-                        else onApproveTrade(partner.uid, tradeReviewNote.trim())
+                        when (tradeReviewAction) {
+                            "profile_reject" -> onRejectProfile(partner.uid, tradeReviewNote.trim())
+                            "trade_reject" -> onRejectTrade(partner.uid, tradeReviewNote.trim())
+                            else -> onApproveTrade(partner.uid, tradeReviewNote.trim())
+                        }
                         showTradeReviewDialog = false
                         selectedTradeReviewPartner = null
                     }
                 ) {
-                    Text(if (rejectingTrade) "Confirm rejection" else "Confirm verification")
+                    Text(
+                        when (tradeReviewAction) {
+                            "profile_reject" -> "Confirm profile rejection"
+                            "trade_reject" -> "Confirm trade rejection"
+                            else -> "Confirm trade verification"
+                        }
+                    )
                 }
             },
             dismissButton = {
