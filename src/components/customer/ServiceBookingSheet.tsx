@@ -326,7 +326,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
       window.alert('Booking se pehle poori price range, billing unit aur materials/extra charges ki shartein padhkar sahmati dein.');
       return;
     }
-    if (!stateName.trim() || !districtName.trim() || !tehsilName.trim() || basketServices.length === 0 || basketServices.some(line => !Number.isFinite(Number(line.quantity)) || Number(line.quantity) <= 0)) {
+    if (!currentCity.trim() || !stateName.trim() || !districtName.trim() || !tehsilName.trim() || basketServices.length === 0 || basketServices.some(line => !Number.isFinite(Number(line.quantity)) || Number(line.quantity) <= 0)) {
       window.alert('Booking ke liye State, District, Tehsil aur quantity bharein.');
       return;
     }
@@ -346,6 +346,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
       if (!bookingId) {
         const result = await submitCustomerBooking({
           serviceId: service.id,
+          city: currentCity.trim(),
           scheduledDate: selectedDate,
           scheduledTimeSlot: selectedSlot,
           address: selectedAddress,
