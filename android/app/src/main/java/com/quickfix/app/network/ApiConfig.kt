@@ -5,5 +5,5 @@ package com.kamxapp.app.network
  * Keep API endpoint paths in their calling features; change the host here only.
  */
 object ApiConfig {
-    const val BASE_URL = "https://quickfix-india-1.onrender.com"
+    const val BASE_URL = "https://quickfix-india.onrender.com"
 }
