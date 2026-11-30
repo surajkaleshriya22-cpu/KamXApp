@@ -705,8 +705,8 @@ fun AdminDashboardScreen(
 }`
   },
   {
-    title: 'QuickFixViewModel.kt',
-    path: 'app/src/main/java/com/quickfix/app/viewmodel/QuickFixViewModel.kt',
+    title: 'KamXAppViewModel.kt',
+    path: 'app/src/main/java/com/kamxapp/app/viewmodel/KamXAppViewModel.kt',
     language: 'kotlin',
     content: `package com.kamxapp.app.viewmodel
 
