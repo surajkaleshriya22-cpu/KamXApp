@@ -119,6 +119,7 @@ export interface WalletTransaction {
 
 export interface Technician {
   id: string;
+  quickFixId?: string;
   name: string;
   phone: string;
   email: string;
