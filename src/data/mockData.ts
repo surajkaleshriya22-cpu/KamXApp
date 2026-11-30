@@ -537,7 +537,7 @@ export const INITIAL_TECHNICIANS: Technician[] = [
     qualificationType: 'ITI Trade Certificate',
     qualificationRegNumber: 'ITI-KA-EL-2016-8812',
     qualificationInstitute: 'Govt ITI Industrial Training Institute, Bengaluru',
-    walletBalance: 2850,
+    walletBalance: 850,
     withdrawableBalance: 850,
     lifetimeCashCollected: 2400,
     lifetimeCommissionPaid: 288,
@@ -569,7 +569,7 @@ export const INITIAL_TECHNICIANS: Technician[] = [
     qualificationType: 'State Wireman/Plumber License',
     qualificationRegNumber: 'KA-PLUMB-LIC-2013-4091',
     qualificationInstitute: 'Karnataka State Directorate of Vocational Training',
-    walletBalance: 3400,
+    walletBalance: 1400,
     withdrawableBalance: 1400,
     lifetimeCashCollected: 3100,
     lifetimeCommissionPaid: 465,
@@ -633,7 +633,7 @@ export const INITIAL_TECHNICIANS: Technician[] = [
     qualificationType: 'Skill India / NSDC Certified',
     qualificationRegNumber: 'NSDC-PL-2022-81992',
     qualificationInstitute: 'National Skill Development Corporation (Plumbing Council)',
-    walletBalance: 1500, // Below ₹2000 mandatory threshold -> Duty blocked
+    walletBalance: 1500, // No security deposit is required; balance reflects wallet activity only.
     withdrawableBalance: 0,
     lifetimeCashCollected: 0,
     lifetimeCommissionPaid: 0,
@@ -793,7 +793,7 @@ export const INITIAL_TECHNICIANS: Technician[] = [
     qualificationType: 'Govt Polytechnic Diploma',
     qualificationRegNumber: 'RAC-DIP-MP-2016-902',
     qualificationInstitute: 'Indore Institute of Refrigeration & AC Technology',
-    walletBalance: 3200,
+    walletBalance: 1200,
     withdrawableBalance: 1200,
     lifetimeCashCollected: 3400,
     lifetimeCommissionPaid: 510,
@@ -1374,20 +1374,11 @@ export const INITIAL_PAYOUTS: PayoutRecord[] = [
 
 export const INITIAL_WALLET_TRANSACTIONS: WalletTransaction[] = [
   {
-    id: 'TXN-W101',
-    technicianId: 'tech-101',
-    type: 'security_deposit',
-    amount: 2000,
-    balanceAfter: 2000,
-    description: 'Mandatory Partner Security Deposit (Non-withdrawable)',
-    timestamp: '2026-10-15T09:00:00Z'
-  },
-  {
     id: 'TXN-W102',
     technicianId: 'tech-101',
     type: 'online_payout_credit',
     amount: 1138,
-    balanceAfter: 3138,
+    balanceAfter: 1138,
     bookingId: 'QF-7049',
     description: 'Online Job Net Payout credited for #QF-7049',
     timestamp: '2026-11-03T10:30:00Z'
@@ -1397,44 +1388,26 @@ export const INITIAL_WALLET_TRANSACTIONS: WalletTransaction[] = [
     technicianId: 'tech-101',
     type: 'cash_commission_deduction',
     amount: 288,
-    balanceAfter: 2850,
+    balanceAfter: 850,
     bookingId: 'QF-7052',
     description: 'Auto-commission deduction for Cash Job (Customer paid ₹2,400 cash)',
     timestamp: '2026-11-03T13:45:00Z'
-  },
-  {
-    id: 'TXN-W104',
-    technicianId: 'tech-102',
-    type: 'security_deposit',
-    amount: 2000,
-    balanceAfter: 2000,
-    description: 'Mandatory Partner Security Deposit (Non-withdrawable)',
-    timestamp: '2026-10-18T11:00:00Z'
   },
   {
     id: 'TXN-W105',
     technicianId: 'tech-102',
     type: 'topup',
     amount: 1400,
-    balanceAfter: 3400,
+    balanceAfter: 1400,
     description: 'Technician Wallet Top-up via UPI (Fast Transfer)',
     timestamp: '2026-11-01T14:20:00Z'
-  },
-  {
-    id: 'TXN-W106',
-    technicianId: 'tech-109',
-    type: 'security_deposit',
-    amount: 2000,
-    balanceAfter: 2000,
-    description: 'Mandatory Partner Security Deposit (Non-withdrawable)',
-    timestamp: '2026-10-20T10:00:00Z'
   },
   {
     id: 'TXN-W107',
     technicianId: 'tech-109',
     type: 'topup',
     amount: 1200,
-    balanceAfter: 3200,
+    balanceAfter: 1200,
     description: 'Technician Wallet Top-up via PhonePe/GPay',
     timestamp: '2026-11-02T16:15:00Z'
   }
