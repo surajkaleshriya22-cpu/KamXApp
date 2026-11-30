@@ -44,8 +44,6 @@
         "kycDocType": { "type": "string" },
         "kycDocNumber": { "type": "string" },
         "walletBalance": { "type": "number" },
-        "securityDepositRequired": { "type": "number" },
-        "securityDepositPaid": { "type": "boolean" },
         "withdrawableBalance": { "type": "number" },
         "todayEarnings": { "type": "number" },
         "totalEarnings": { "type": "number" },
