@@ -161,7 +161,7 @@ jobs:
       # A production upload APK is built only on an intentional manual dispatch.
       # The upload keystore and passwords are supplied through repository secrets.
       - name: Configure Play Store release signing
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
