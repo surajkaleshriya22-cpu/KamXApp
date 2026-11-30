@@ -1422,7 +1422,7 @@ export const AdminDashboard: React.FC = () => {
                   )}
                   <p className="text-[11px] text-slate-300">Booking radius: {partner.dispatchRadiusKm ? `${partner.dispatchRadiusKm} km` : 'Not set'} · GPS pin: {partner.dispatchLocationConfigured ? 'Saved' : 'Not saved'}</p>
                   <p className="text-[10px] text-slate-500">Wallet: {partner.walletBalance === null || partner.walletBalance === undefined ? 'Not available' : `₹${partner.walletBalance}`} · Account: {partner.role || 'CHANNEL_PARTNER'}</p>
-                  {partner.approvalStatus === 'basic_profile_approved' && (
+                  {(partner.approvalStatus === 'basic_profile_approved' || partner.approvalStatus === 'approved') && (
                     <div className="flex flex-wrap gap-2 pt-1">
                       {partner.tradeVerificationStatus === 'verified' ? (
                         <button disabled={partnerReviewBusyUid === partner.uid} onClick={() => void reviewPartnerTrade(partner.uid, 'reject')} className="px-3 py-2 rounded-lg bg-rose-900 hover:bg-rose-800 text-xs font-bold text-white disabled:opacity-50">
