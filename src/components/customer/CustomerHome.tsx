@@ -218,7 +218,7 @@ export const CustomerHome: React.FC = () => {
           <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[10px] font-semibold text-blue-700">{language === 'hi' ? 'आपकी स्थायी KamXApp ID' : 'Your permanent KamXApp ID'}</p>
-              <p className="font-mono text-sm font-extrabold tracking-wide text-blue-950">{currentUser.quickFixId}</p>
+              <p className="font-mono text-sm font-extrabold tracking-wide text-blue-950">{toKamXAppDisplayId(currentUser.quickFixId)}</p>
               <p className="text-[10px] text-blue-700">{language === 'hi' ? 'Customer Care से मदद लेते समय यह ID बताएं।' : 'Share this ID with Customer Care when you need help.'}</p>
             </div>
             <button type="button" onClick={() => { void navigator.clipboard?.writeText(currentUser.quickFixId || ''); }}
