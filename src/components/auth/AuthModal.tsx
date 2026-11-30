@@ -350,6 +350,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, initialRole = 'cu
                   Service City
                 </label>
                 <select
+                  required
                   value={currentCity}
                   onChange={e => setCurrentCity(e.target.value)}
                   className="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
