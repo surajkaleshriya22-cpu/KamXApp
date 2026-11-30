@@ -176,14 +176,46 @@ jobs:
             fi
           done
           mkdir -p "$RUNNER_TEMP/kamxapp-signing"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/kamxapp-signing/upload.jks"
-          chmod 600 "$RUNNER_TEMP/kamxapp-signing/upload.jks"
+          # Decode the repository secret robustly. Mobile copy/paste can sometimes
+          # leave whitespace or accidentally store a Base64-encoded Base64 file.
+          python3 - <<'PY'
+          import base64, os, pathlib, re, sys
+          value = re.sub(r"\\s+", "", os.environ["ANDROID_KEYSTORE_BASE64"])
+          value = value.replace("-", "+").replace("_", "/")
+          value = value.rstrip("=")
+          if len(value) % 4 == 1:
+              raise SystemExit("Keystore secret is malformed Base64 (invalid length).")
+          value += "=" * ((4 - len(value) % 4) % 4)
+          try:
+              payload = base64.b64decode(value, validate=True)
+          except Exception as exc:
+              raise SystemExit(f"Keystore secret is not valid Base64: {exc}")
+          if not payload.startswith(b"\\x30"):
+              # PKCS12 files begin with an ASN.1 SEQUENCE (0x30). If the first
+              # decode is still printable Base64, safely try one additional decode.
+              try:
+                  inner = payload.decode("ascii").strip()
+                  inner = re.sub(r"\\s+", "", inner).rstrip("=")
+                  inner += "=" * ((4 - len(inner) % 4) % 4)
+                  candidate = base64.b64decode(inner, validate=True)
+              except Exception:
+                  candidate = b""
+              if candidate.startswith(b"\\x30"):
+                  payload = candidate
+                  print("Detected an extra Base64 layer and decoded it safely.")
+          if not payload.startswith(b"\\x30"):
+              raise SystemExit("Decoded keystore is not a PKCS12 file; secret content is not the expected .jks/.p12 binary.")
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "kamxapp-signing" / "upload.jks"
+          path.write_bytes(payload)
+          path.chmod(0o600)
+          print("PKCS12 keystore payload decoded; SHA-256:", __import__("hashlib").sha256(payload).hexdigest())
+          PY
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/kamxapp-signing/upload.jks" >> "$GITHUB_ENV"
           echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_ALIAS=kamxapp-upload" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
           echo "Checking uploaded keystore integrity and alias (no secrets are printed)."
-          if ! keytool -list -v -keystore "$RUNNER_TEMP/kamxapp-signing/upload.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias kamxapp-upload > "$RUNNER_TEMP/kamxapp-signing/keytool-check.txt" 2>&1; then
+          if ! keytool -list -v -storetype PKCS12 -keystore "$RUNNER_TEMP/kamxapp-signing/upload.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias kamxapp-upload > "$RUNNER_TEMP/kamxapp-signing/keytool-check.txt" 2>&1; then
             echo "::error::Keystore verification failed. Safe diagnostic follows:"
             cat "$RUNNER_TEMP/kamxapp-signing/keytool-check.txt"
             exit 1
