@@ -206,13 +206,16 @@ jobs:
               if decoded.startswith(b"\x30"):
                   payload = decoded
                   break
-              # One extra Base64 encoding layer is accepted only if it yields PKCS12 DER.
+              if decoded.startswith(bytes.fromhex("feedfeed")):
+                  payload = decoded
+                  break
+              # Also accept one accidental extra Base64 layer for either keystore format.
               try:
                   inner = decoded.decode("ascii").strip()
                   inner = re.sub(r"\s+", "", inner).rstrip("=")
                   inner += "=" * ((4 - len(inner) % 4) % 4)
                   decoded_inner = base64.b64decode(inner, validate=True)
-                  if decoded_inner.startswith(b"\x30"):
+                  if decoded_inner.startswith(b"\x30") or decoded_inner.startswith(bytes.fromhex("feedfeed")):
                       payload = decoded_inner
                       print("Detected and removed an extra Base64 encoding layer.")
                       break
@@ -220,16 +223,18 @@ jobs:
                   pass
           if payload is None:
               raise SystemExit(
-                  "Keystore secret could not be decoded as PKCS12. "
+                  "Keystore secret is not recognized as PKCS12 or JKS. "
                   f"Normalized Base64 length: {len(value)} characters; "
                   f"length remainder: {len(value) % 4}. No secret content was printed."
               )
-          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "kamxapp-signing" / "upload.jks"
+          store_type = "JKS" if payload.startswith(bytes.fromhex("feedfeed")) else "PKCS12"
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "kamxapp-signing" / "upload.keystore"
           path.write_bytes(payload)
           path.chmod(0o600)
-          print("PKCS12 keystore payload decoded; SHA-256:", hashlib.sha256(payload).hexdigest())
+          print(f"{store_type} keystore payload decoded; SHA-256:", hashlib.sha256(payload).hexdigest())
+          pathlib.Path(os.environ["GITHUB_ENV"]).open("a").write(f"ANDROID_KEYSTORE_TYPE={store_type}\\n")
           PY
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/kamxapp-signing/upload.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/kamxapp-signing/upload.keystore" >> "$GITHUB_ENV"
           echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_ALIAS=kamxapp-upload" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
@@ -242,7 +247,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "Checking decoded keystore integrity and alias (no secrets are printed)."
-          if ! keytool -list -v -storetype PKCS12 -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > "$RUNNER_TEMP/kamxapp-signing/keytool-check.txt" 2>&1; then
+          if ! keytool -list -v -storetype "$ANDROID_KEYSTORE_TYPE" -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > "$RUNNER_TEMP/kamxapp-signing/keytool-check.txt" 2>&1; then
             echo "::error::Decoded file exists, but PKCS12/password/alias verification failed. Safe diagnostic follows:"
             cat "$RUNNER_TEMP/kamxapp-signing/keytool-check.txt"
             exit 1
