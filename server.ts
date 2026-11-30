@@ -2995,7 +2995,17 @@ app.get('/api/admin/customer-care/:quickFixId', authenticateFirebaseUser, requir
     const quickFixId = String(req.params.quickFixId || '').trim().toUpperCase();
     if (!/^(?:KX[CP]|QF[CP])-\d{8}$/.test(quickFixId)) return res.status(400).json({ success: false, error: 'Enter a valid KamXApp ID.' });
     const db = getFirestore(firebaseAdminApp);
-    const index = await db.collection('quickfix_id_index').doc(quickFixId).get();
+    let indexId = quickFixId;
+    let index = await db.collection('quickfix_id_index').doc(indexId).get();
+    // Existing accounts keep their legacy index key in Firestore; accept the new
+    // KamXApp display prefix and resolve it to that same stored account record.
+    if (!index.exists && quickFixId.startsWith('KXC-')) {
+      indexId = quickFixId.replace(/^KXC-/, 'QFC-');
+      index = await db.collection('quickfix_id_index').doc(indexId).get();
+    } else if (!index.exists && quickFixId.startsWith('KXP-')) {
+      indexId = quickFixId.replace(/^KXP-/, 'QFP-');
+      index = await db.collection('quickfix_id_index').doc(indexId).get();
+    }
     if (!index.exists) return res.status(404).json({ success: false, error: 'No account was found for this KamXApp ID.' });
     const uid = String(index.data()?.uid || '');
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return res.status(404).json({ success: false, error: 'The KamXApp ID record is unavailable.' });
