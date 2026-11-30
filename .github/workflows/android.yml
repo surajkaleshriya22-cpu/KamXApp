@@ -233,9 +233,17 @@ jobs:
           echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_ALIAS=kamxapp-upload" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
-          echo "Checking uploaded keystore integrity and alias (no secrets are printed)."
-          if ! keytool -list -v -storetype PKCS12 -keystore "$RUNNER_TEMP/kamxapp-signing/upload.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias kamxapp-upload > "$RUNNER_TEMP/kamxapp-signing/keytool-check.txt" 2>&1; then
-            echo "::error::Keystore verification failed. Safe diagnostic follows:"
+
+      - name: Verify Play Store upload keystore and alias
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Checking decoded keystore integrity and alias (no secrets are printed)."
+          if ! keytool -list -v -storetype PKCS12 -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > "$RUNNER_TEMP/kamxapp-signing/keytool-check.txt" 2>&1; then
+            echo "::error::Decoded file exists, but PKCS12/password/alias verification failed. Safe diagnostic follows:"
             cat "$RUNNER_TEMP/kamxapp-signing/keytool-check.txt"
             exit 1
           fi
