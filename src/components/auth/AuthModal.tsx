@@ -253,14 +253,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, initialRole = 'cu
             <X className="w-4 h-4" />
           </button>
 
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-8 h-8 rounded-lg bg-white text-blue-600 flex items-center justify-center font-black text-lg shadow-sm">
-              Q
-            </div>
-            <div>
-              <span className="font-extrabold tracking-tight text-white text-sm">KamXApp</span>
-              <span className="text-[10px] text-blue-200 ml-1.5 uppercase tracking-wider font-semibold">India</span>
-            </div>
+          <div className="flex items-center mb-2">
+            <img
+              src="/brand/kamxapp-logo.svg"
+              alt="KamXApp — हर काम का एक समाधान"
+              className="h-11 w-auto max-w-[190px] rounded-sm bg-white p-1 object-contain"
+            />
           </div>
 
           <h3 className="text-base font-bold">
@@ -675,7 +673,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, initialRole = 'cu
                     {isSignupMode
                       ? 'Already registered? Sign In'
                       : selectedRoleTab === 'technician'
-                      ? 'New Service Technician? Register Trade & KYC'
+                      ? 'New Channel Partner? Register'
                       : 'New to KamXApp? Create Account'}
                   </button>
                 </div>
