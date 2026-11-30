@@ -141,7 +141,7 @@ const requireCustomerCareAccess = (req: Request, res: Response, next: NextFuncti
   return res.status(403).json({ success: false, error: 'Authorized Customer Care access is required.' });
 };
 
-const createQuickFixId = (kind: 'CUSTOMER' | 'PARTNER') => 'QF' + (kind === 'CUSTOMER' ? 'C' : 'P') + '-' + randomInt(10000000, 100000000);
+const createQuickFixId = (kind: 'CUSTOMER' | 'PARTNER') => (kind === 'CUSTOMER' ? 'KXC' : 'KXP') + '-' + randomInt(10000000, 100000000);
 
 
 // Apply the API rate limit before registering any API route, including booking creation.
