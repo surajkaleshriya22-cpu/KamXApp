@@ -3386,8 +3386,8 @@ export const AdminDashboard: React.FC = () => {
               <div className="p-3 bg-slate-900 rounded-xl border border-slate-800/80 space-y-1">
                 <div className="flex justify-between items-start">
                   <div>
-                    <h4 className="font-bold text-white text-sm">KamXApp Technologies India</h4>
-                    <p className="text-[11px] text-slate-400">Embassy TechVillage, Outer Ring Road, Bengaluru - 560103</p>
+                    <h4 className="font-bold text-white text-sm">KamXApp</h4>
+                    <p className="text-[11px] text-slate-400">Registered business address not configured</p>
                     <p className="text-[11px] text-slate-400 font-mono">Tax registration details are not configured</p>
                   </div>
                   <div className="text-right font-mono">
