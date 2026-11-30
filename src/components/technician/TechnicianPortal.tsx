@@ -783,7 +783,7 @@ export const TechnicianPortal: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Credential Type:</span>
-                <span className="font-semibold text-slate-800">{currentTechnician.qualificationType || 'ITI Trade Certificate'}</span>
+                <span className="font-semibold text-slate-800">{currentTechnician.qualificationType || 'Not provided'}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Cert / Reg No:</span>
