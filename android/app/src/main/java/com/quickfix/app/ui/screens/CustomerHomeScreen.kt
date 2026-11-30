@@ -79,7 +79,7 @@ fun CustomerHomeScreen(
     LaunchedEffect(voiceMessage) {
         if (voiceMessage.isNotBlank()) {
             hindiSpeaker?.language = if (isEnglish) Locale.US else Locale("hi", "IN")
-            hindiSpeaker?.speak(voiceMessage, TextToSpeech.QUEUE_FLUSH, null, "quickfix_voice_feedback")
+            hindiSpeaker?.speak(voiceMessage, TextToSpeech.QUEUE_FLUSH, null, "kamxapp_voice_feedback")
         }
     }
     val voiceBookingLauncher = rememberLauncherForActivityResult(
