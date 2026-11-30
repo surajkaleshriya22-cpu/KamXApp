@@ -466,7 +466,7 @@ app.post('/api/partners/register', authenticateFirebaseUser, async (req: Request
     }
     const identity = (req as AuthenticatedRequest).firebaseUser!;
     const verifiedPhone = identity.phone_number;
-    const { displayName, email, trades, experienceYears, city, address, serviceArea } = req.body ?? {};
+    const { displayName, email, trades, experienceYears, city, address, serviceArea, qualificationType, qualificationRegNumber, qualificationInstitute } = req.body ?? {};
     const validServiceArea = serviceArea === undefined || (
       serviceArea !== null && typeof serviceArea === 'object' && !Array.isArray(serviceArea) &&
       ['state', 'district', 'tehsil'].every((key) =>
@@ -482,6 +482,17 @@ app.post('/api/partners/register', authenticateFirebaseUser, async (req: Request
        ['stateCode', 'districtCode', 'tehsilCode'].every((key) => serviceArea[key] === undefined))
     );
     const allowedTrades = new Set(['electrician', 'plumber', 'technician', 'ac_repair', 'fridge_repair', 'ac_fridge', 'appliance_repair', 'welder', 'mechanic', 'driver', 'tourist_guide', 'contractor', 'bike_taxi', 'bike_rider', 'kaamkaaj_partner', 'house_cleaning', 'cook', 'laundry', 'maid', 'carpenter', 'painter', 'gardener', 'pest_control', 'house_shifting', 'car_wash', 'transport', 'labour']);
+    const allowedQualificationTypes = new Set([
+      'ITI Trade Certificate',
+      'Skill India / NSDC Certified',
+      'State Wireman/Plumber License',
+      'Govt Polytechnic Diploma',
+      'Experience-based practical assessment'
+    ]);
+    const validQualificationDetails =
+      (qualificationType === undefined || qualificationType === '' || (typeof qualificationType === 'string' && allowedQualificationTypes.has(qualificationType))) &&
+      (qualificationRegNumber === undefined || (typeof qualificationRegNumber === 'string' && qualificationRegNumber.trim().length <= 80)) &&
+      (qualificationInstitute === undefined || (typeof qualificationInstitute === 'string' && qualificationInstitute.trim().length <= 160));
 
     if (!verifiedPhone || typeof displayName !== 'string' || displayName.trim().length < 2 ||
         displayName.trim().length > 100 ||
@@ -492,7 +503,7 @@ app.post('/api/partners/register', authenticateFirebaseUser, async (req: Request
         trades.some((trade: unknown) => typeof trade !== 'string' || !allowedTrades.has(trade)) ||
         !Number.isInteger(experienceYears) || experienceYears < 0 || experienceYears > 60 ||
         typeof city !== 'string' || city.trim().length < 2 || city.trim().length > 100 ||
-        !validServiceArea ||
+        !validServiceArea || !validQualificationDetails ||
         (address !== undefined && (typeof address !== 'string' || address.trim().length > 500))) {
       return res.status(400).json({ success: false, error: 'Partner profile details are invalid.' });
     }
@@ -564,6 +575,9 @@ app.post('/api/partners/register', authenticateFirebaseUser, async (req: Request
         } : {}),
         trades: [...new Set(trades)],
         experienceYears,
+        qualificationType: typeof qualificationType === 'string' ? qualificationType : '',
+        qualificationRegNumber: typeof qualificationRegNumber === 'string' ? qualificationRegNumber.trim() : '',
+        qualificationInstitute: typeof qualificationInstitute === 'string' ? qualificationInstitute.trim() : '',
         isVerified: false,
         approvalStatus: 'pending_audit',
         kycStatus: 'not_submitted',
