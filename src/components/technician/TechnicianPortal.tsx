@@ -347,7 +347,7 @@ export const TechnicianPortal: React.FC = () => {
                 <p className="text-[10px] font-semibold text-blue-700">Your permanent KamXApp ID</p>
                 <p className="font-mono text-sm font-extrabold tracking-wide text-blue-950">{toKamXAppDisplayId(currentUser.quickFixId)}</p>
               </div>
-              <button type="button" onClick={() => { void navigator.clipboard?.writeText(currentUser.quickFixId || ''); }}
+              <button type="button" onClick={() => { void navigator.clipboard?.writeText(toKamXAppDisplayId(currentUser.quickFixId)); }}
                 className="rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-bold text-white">Copy ID</button>
             </div>
           )}
