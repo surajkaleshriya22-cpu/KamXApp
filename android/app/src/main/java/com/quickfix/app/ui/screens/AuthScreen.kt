@@ -58,6 +58,9 @@ fun AuthScreen(
     // Partner specific
     val selectedTrades = remember { mutableStateListOf("electrician") }
     var experienceYears by remember { mutableStateOf("7") }
+    var qualificationType by remember { mutableStateOf("Experience-based practical assessment") }
+    var qualificationRegNumber by remember { mutableStateOf("") }
+    var qualificationInstitute by remember { mutableStateOf("") }
     
     
 
@@ -207,6 +210,9 @@ fun AuthScreen(
                                     city = city,
                                     trades = if (selectedRole == UserRole.CHANNEL_PARTNER) selectedTrades.toList() else emptyList(),
                                     experienceYears = experienceYears.toIntOrNull() ?: 5,
+                                    qualificationType = if (selectedRole == UserRole.CHANNEL_PARTNER) qualificationType else "",
+                                    qualificationRegNumber = if (selectedRole == UserRole.CHANNEL_PARTNER) qualificationRegNumber.trim() else "",
+                                    qualificationInstitute = if (selectedRole == UserRole.CHANNEL_PARTNER) qualificationInstitute.trim() else "",
                                 )
                                 authViewModel.verifyOtp(otpCode, pendingUser) { verifiedUser ->
                                     when (verifiedUser.role) {
@@ -235,6 +241,9 @@ fun AuthScreen(
                                     city = city,
                                     trades = if (selectedRole == UserRole.CHANNEL_PARTNER) selectedTrades.toList() else emptyList(),
                                     experienceYears = experienceYears.toIntOrNull() ?: 5,
+                                    qualificationType = if (selectedRole == UserRole.CHANNEL_PARTNER) qualificationType else "",
+                                    qualificationRegNumber = if (selectedRole == UserRole.CHANNEL_PARTNER) qualificationRegNumber.trim() else "",
+                                    qualificationInstitute = if (selectedRole == UserRole.CHANNEL_PARTNER) qualificationInstitute.trim() else "",
                                 )
                                 activity?.let { act ->
                                     authViewModel.sendOtp("+91 $phone", act, pendingUser)
@@ -373,11 +382,49 @@ fun AuthScreen(
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.fillMaxWidth()
                                 )
+                                Text(if (isEnglish) "Trade Qualification Type" else "ट्रेड योग्यता का प्रकार", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                val qualificationOptions = listOf(
+                                    "Experience-based practical assessment",
+                                    "ITI Trade Certificate",
+                                    "Skill India / NSDC Certified",
+                                    "State Wireman/Plumber License",
+                                    "Govt Polytechnic Diploma"
+                                )
+                                qualificationOptions.forEach { option ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        RadioButton(
+                                            selected = qualificationType == option,
+                                            onClick = { qualificationType = option }
+                                        )
+                                        Text(
+                                            if (isEnglish) option else when (option) {
+                                                "Experience-based practical assessment" -> "अनुभव आधारित व्यावहारिक जाँच"
+                                                "ITI Trade Certificate" -> "ITI ट्रेड प्रमाणपत्र"
+                                                "Skill India / NSDC Certified" -> "स्किल इंडिया / NSDC प्रमाणित"
+                                                "State Wireman/Plumber License" -> "राज्य वायरमैन / प्लंबर लाइसेंस"
+                                                else -> "सरकारी पॉलिटेक्निक डिप्लोमा"
+                                            },
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                }
+                                OutlinedTextField(
+                                    value = qualificationRegNumber,
+                                    onValueChange = { qualificationRegNumber = it.take(80) },
+                                    label = { Text(if (isEnglish) "Certificate / Registration Number (optional)" else "प्रमाणपत्र / पंजीकरण संख्या (वैकल्पिक)") },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                OutlinedTextField(
+                                    value = qualificationInstitute,
+                                    onValueChange = { qualificationInstitute = it.take(160) },
+                                    label = { Text(if (isEnglish) "Institute / Training Centre (optional)" else "संस्थान / प्रशिक्षण केंद्र (वैकल्पिक)") },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                                 if (selectedTrades.isEmpty()) {
                                     Text(if (isEnglish) "Select at least one service." else "कम से कम एक सेवा चुनें।", color = Color(0xFFDC2626), fontSize = 11.sp)
                                 }
                                 Text(
-                                    "Next step: enter your 10-digit mobile number below and tap Send Firebase Mobile OTP. Your partner profile is submitted only after Firebase verifies the OTP; KYC and payment setup happen later.",
+                                    if (isEnglish) "Trade qualification details are sent for Admin review. Aadhaar/PAN, KYC documents, UPI ID and any security deposit are not collected here. KYC review is separate and required before job acceptance." else "ट्रेड योग्यता की जानकारी एडमिन जाँच के लिए भेजी जाएगी। यहाँ Aadhaar/PAN, KYC दस्तावेज़, UPI ID या सिक्योरिटी डिपॉज़िट नहीं लिया जाता। काम स्वीकार करने से पहले KYC जाँच अलग से जरूरी है।",
                                     fontSize = 11.sp,
                                     color = Color(0xFF92400E)
                                 )
@@ -417,6 +464,9 @@ fun AuthScreen(
                                         city = city,
                                         trades = if (selectedRole == UserRole.CHANNEL_PARTNER) selectedTrades.toList() else emptyList(),
                                         experienceYears = experienceYears.toIntOrNull() ?: 5,
+                                    qualificationType = if (selectedRole == UserRole.CHANNEL_PARTNER) qualificationType else "",
+                                    qualificationRegNumber = if (selectedRole == UserRole.CHANNEL_PARTNER) qualificationRegNumber.trim() else "",
+                                    qualificationInstitute = if (selectedRole == UserRole.CHANNEL_PARTNER) qualificationInstitute.trim() else "",
                                     )
                                     authViewModel.sendOtp("+91 $phone", act, pendingUser)
                                 }
