@@ -317,6 +317,11 @@ class QuickFixViewModel : ViewModel() {
                                 isOnline = data["isOnline"] as? Boolean ?: false,
                                 isSuspended = data["isSuspended"] as? Boolean ?: false,
                                 approvalStatus = data["approvalStatus"] as? String ?: "pending_audit",
+                                kycStatus = data["kycStatus"] as? String ?: "not_submitted",
+                                tradeVerificationStatus = data["tradeVerificationStatus"] as? String ?: "pending",
+                                tradeVerificationNote = data["tradeVerificationNote"] as? String ?: "",
+                                tradeVerifiedAt = data["tradeVerifiedAt"]?.toString() ?: "",
+                                tradeVerifiedBy = data["tradeVerifiedBy"] as? String ?: "",
                                 serviceArea = (data["serviceArea"] as? Map<*, *>)?.mapNotNull { (key, value) ->
                                     val areaKey = key as? String ?: return@mapNotNull null
                                     val areaValue = value as? String ?: return@mapNotNull null
