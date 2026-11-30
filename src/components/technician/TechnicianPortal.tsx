@@ -634,18 +634,22 @@ export const TechnicianPortal: React.FC = () => {
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs ${
               currentTechnician.isOnline
                 ? 'bg-emerald-600 text-white ring-2 ring-emerald-200'
-                : !currentTechnician.isVerified || currentTechnician.approvalStatus === 'pending_audit'
+                : !currentTechnician.isVerified || currentTechnician.approvalStatus === 'pending_audit' || currentTechnician.tradeVerificationStatus !== 'verified'
                 ? 'bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200 cursor-pointer'
                 : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
             }`}
-            title={!currentTechnician.isVerified ? 'Qualification approval required' : undefined}
+            title={!currentTechnician.isVerified ? 'KYC approval is required before duty' : undefined}
           >
             <Power className="w-3.5 h-3.5" />
             <span>
               {currentTechnician.isOnline
                 ? 'ONLINE'
-                : !currentTechnician.isVerified || currentTechnician.approvalStatus === 'pending_audit'
-                ? 'AUDIT PENDING'
+                : currentTechnician.approvalStatus === 'pending_audit'
+                ? 'PROFILE REVIEW PENDING'
+                : currentTechnician.tradeVerificationStatus !== 'verified'
+                ? 'TRADE REVIEW PENDING'
+                : !currentTechnician.isVerified
+                ? 'KYC PENDING'
                 : 'OFFLINE'}
             </span>
           </button>
@@ -717,22 +721,22 @@ export const TechnicianPortal: React.FC = () => {
         {!currentTechnician.isVerified && <PartnerKycPanel />}
 
         {/* Trade Qualification Status Banner */}
-        {(!currentTechnician.isVerified || currentTechnician.approvalStatus === 'pending_audit') ? (
+        {(currentTechnician.approvalStatus === 'pending_audit' || (currentTechnician.tradeVerificationStatus !== 'verified' && currentTechnician.tradeVerificationStatus !== 'rejected' && currentTechnician.approvalStatus !== 'rejected')) ? (
           <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 shadow-sm space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-full flex items-center gap-1">
                 <AlertCircle className="w-3 h-3 text-amber-800" />
-                <span>Trade Qualification Audit In Progress</span>
+                <span>Trade Verification Pending</span>
               </span>
-              <span className="text-[10px] text-amber-800 font-bold">Admin Clearance Pending</span>
+              <span className="text-[10px] text-amber-800 font-bold">Trade Review Pending</span>
             </div>
 
             <div>
               <h4 className="text-sm font-extrabold text-amber-950">
-                Awaiting KamXApp HQ Qualification Clearance
+                Awaiting manual trade review
               </h4>
               <p className="text-xs text-amber-900 mt-1 leading-relaxed">
-                As per KamXApp safety policy, only verified and qualified <strong className="font-bold">Electricians</strong>, <strong className="font-bold">Plumbers</strong>, and <strong className="font-bold">Appliance Technicians</strong> can go online or accept bookings.
+                KamXApp Admin must review your registered trades and qualification details. Trade verification is separate from KYC; KYC approval is still required before job acceptance.
               </p>
             </div>
 
@@ -747,7 +751,7 @@ export const TechnicianPortal: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Cert / Reg No:</span>
-                <span className="font-mono font-bold text-blue-700">{currentTechnician.qualificationRegNumber || currentTechnician.kycDocNumber}</span>
+                <span className="font-mono font-bold text-blue-700">{currentTechnician.qualificationRegNumber ? '••••' + currentTechnician.qualificationRegNumber.slice(-4) : 'Not submitted'}</span>
               </div>
               {currentTechnician.qualificationInstitute && (
                 <div className="flex justify-between">
@@ -757,14 +761,14 @@ export const TechnicianPortal: React.FC = () => {
               )}
             </div>
           </div>
-        ) : currentTechnician.approvalStatus === 'rejected' ? (
+        ) : currentTechnician.approvalStatus === 'rejected' || currentTechnician.tradeVerificationStatus === 'rejected' ? (
           <div className="bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 shadow-sm space-y-2 text-rose-900">
             <div className="flex items-center gap-1.5 text-xs font-bold text-rose-800">
               <AlertCircle className="w-4 h-4 text-rose-600" />
-              <span>Qualification Audit Rejected</span>
+              <span>Trade Verification Rejected</span>
             </div>
             <p className="text-xs">
-              Reason: {currentTechnician.rejectionReason || 'Trade qualification could not be validated.'} Please contact KamXApp Admin to arrange a manual review. Do not send sensitive identity documents through an unverified channel.
+              Reason: {currentTechnician.tradeVerificationNote || currentTechnician.rejectionReason || 'Trade qualification could not be verified.'} Please contact KamXApp Admin to arrange a manual review. Do not send sensitive identity documents through an unverified channel.
             </p>
           </div>
         ) : (
@@ -775,15 +779,15 @@ export const TechnicianPortal: React.FC = () => {
               </div>
               <div className="text-xs">
                 <span className="font-bold block text-emerald-900">
-                  KamXApp Certified {currentTechnician.trades.map(t => t.replace(/_/g, ' ')).join(' & ')}
+                  Trade verified by Admin · {currentTechnician.trades.map(t => t.replace(/_/g, ' ')).join(' & ')}
                 </span>
                 <span className="text-[11px] text-emerald-700 font-mono">
-                  {currentTechnician.qualificationType} ({currentTechnician.qualificationRegNumber})
+                  KYC status: {currentTechnician.kycStatus || 'not submitted'}
                 </span>
               </div>
             </div>
             <span className="text-[10px] font-bold bg-emerald-200/80 text-emerald-900 px-2 py-0.5 rounded-full">
-              Verified Pro
+              Trade Verified
             </span>
           </div>
         )}
@@ -922,7 +926,7 @@ export const TechnicianPortal: React.FC = () => {
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2.5 text-xs text-amber-900">
             <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold">KYC Pending Admin Review:</span> Your trade documentation ({currentTechnician.kycDocType}) is queued for verification by the KamXApp operations team.
+              <span className="font-bold">KYC status: {currentTechnician.kycStatus || 'not submitted'}.</span> KYC review is separate from trade verification and is required before job acceptance is enabled.
             </div>
           </div>
         )}
