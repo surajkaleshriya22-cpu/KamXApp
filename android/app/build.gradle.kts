@@ -11,6 +11,7 @@ val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
 val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+val releaseKeystoreType = System.getenv("ANDROID_KEYSTORE_TYPE")
 
 android {
     namespace = "com.kamxapp.app"
@@ -30,6 +31,9 @@ android {
         create("release") {
             if (!releaseKeystorePath.isNullOrBlank()) {
                 storeFile = file(releaseKeystorePath)
+            }
+            if (!releaseKeystoreType.isNullOrBlank()) {
+                storeType = releaseKeystoreType
             }
             storePassword = releaseStorePassword
             keyAlias = releaseKeyAlias
