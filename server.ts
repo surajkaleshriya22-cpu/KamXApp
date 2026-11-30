@@ -1993,6 +1993,127 @@ app.get('/api/admin/bookings', authenticateFirebaseUser, requireServerAdmin, asy
   }
 });
 
+// Admin dispatch is server-authoritative. The selected partner must be eligible,
+ // verified, online, in the booking's approved service area and within dispatch radius.
+app.post('/api/admin/bookings/:bookingId/assign', authenticateFirebaseUser, requireServerAdmin, async (req: Request, res: Response) => {
+  try {
+    if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure dispatch service is temporarily unavailable.' });
+    const identity = (req as AuthenticatedRequest).firebaseUser!;
+    const bookingId = String(req.params.bookingId || '');
+    const partnerUid = String(req.body?.partnerUid || '').trim();
+    if (!/^[A-Za-z0-9_-]{1,150}$/.test(bookingId)) {
+      return res.status(400).json({ success: false, error: 'Booking ID is invalid.' });
+    }
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(partnerUid)) {
+      return res.status(400).json({ success: false, error: 'A valid Channel Partner must be selected.' });
+    }
+
+    const db = getFirestore(firebaseAdminApp);
+    const partnerRef = db.collection('users').doc(partnerUid);
+    const bookingRef = db.collection('bookings').doc(bookingId);
+    const otpRef = db.collection('booking_start_otps').doc(bookingId);
+    const auditRef = db.collection('admin_booking_assignment_audit_logs').doc();
+    const assignedAt = new Date();
+    const serviceDeadline = new Date(assignedAt.getTime() + 60 * 60 * 1000);
+    const startOtp = String(randomInt(0, 1000000)).padStart(6, '0');
+    let assignment: { previousPartnerUid: string; partnerName: string };
+
+    await db.runTransaction(async (transaction) => {
+      const [partnerSnap, bookingSnap] = await Promise.all([
+        transaction.get(partnerRef),
+        transaction.get(bookingRef)
+      ]);
+      if (!partnerSnap.exists) throw new Error('PARTNER_PROFILE_NOT_FOUND');
+      if (!bookingSnap.exists) throw new Error('BOOKING_NOT_FOUND');
+
+      const partner = partnerSnap.data()!;
+      const booking = bookingSnap.data()!;
+      if (!isPartnerEligibleForDispatch(partner)) throw new Error('PARTNER_NOT_ELIGIBLE');
+
+      const partnerCity = typeof partner.city === 'string' ? partner.city.trim() : '';
+      const trades = Array.isArray(partner.trades)
+        ? partner.trades.filter((trade): trade is string => typeof trade === 'string')
+        : [];
+      const partnerArea = partner.serviceArea && typeof partner.serviceArea === 'object'
+        ? partner.serviceArea as Record<string, unknown> : null;
+      const bookingArea = booking.serviceArea && typeof booking.serviceArea === 'object'
+        ? booking.serviceArea as Record<string, unknown> : null;
+      if (!matchesPartnerServiceArea(partnerArea, bookingArea, partnerCity, String(booking.city || '')) ||
+          !canPartnerReceiveBookingCategories(trades, Array.isArray(booking.lineItems) && booking.lineItems.length
+            ? booking.lineItems.map((line: any) => line?.category)
+            : [booking.category]) ||
+          !isWithinPartnerDispatchRadius(partner, booking)) {
+        throw new Error('BOOKING_OUTSIDE_PARTNER_SCOPE');
+      }
+
+      if (!['requested', 'assigned'].includes(String(booking.status || 'requested'))) {
+        throw new Error('BOOKING_NOT_ASSIGNABLE');
+      }
+      const previousPartnerUid = String(booking.technicianUid || booking.technicianId || '');
+      if (previousPartnerUid === partnerUid) throw new Error('PARTNER_ALREADY_ASSIGNED');
+
+      const partnerName = String(partner.displayName || '').trim().slice(0, 100);
+      if (!partnerName) throw new Error('PARTNER_NAME_MISSING');
+
+      transaction.update(bookingRef, {
+        status: 'assigned',
+        technicianUid: partnerUid,
+        technicianId: partnerUid,
+        technicianName: partnerName,
+        acceptedAt: assignedAt.toISOString(),
+        assignedAt: FieldValue.serverTimestamp(),
+        serviceDeadline: serviceDeadline.toISOString(),
+        assignmentMethod: 'admin_manual',
+        assignedByAdminUid: identity.uid,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      transaction.set(otpRef, {
+        bookingId,
+        customerUid: String(booking.customerUid || ''),
+        partnerUid,
+        code: startOtp,
+        expiresAt: new Date(assignedAt.getTime() + 60 * 60 * 1000).toISOString(),
+        createdAt: FieldValue.serverTimestamp(),
+        createdByAdminUid: identity.uid
+      });
+      transaction.create(auditRef, {
+        action: 'admin_booking_assigned',
+        bookingId,
+        adminUid: identity.uid,
+        previousPartnerUid,
+        partnerUid,
+        partnerName,
+        assignedAt: FieldValue.serverTimestamp(),
+        serviceDeadline: serviceDeadline.toISOString()
+      });
+      assignment = { previousPartnerUid, partnerName };
+    });
+
+    return res.json({
+      success: true,
+      bookingId,
+      partnerUid,
+      partnerName: assignment!.partnerName,
+      previousPartnerUid: assignment!.previousPartnerUid,
+      status: 'assigned',
+      assignedAt: assignedAt.toISOString(),
+      serviceDeadline: serviceDeadline.toISOString(),
+      message: 'Verified online Channel Partner assigned successfully.'
+    });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : '';
+    if (code === 'PARTNER_PROFILE_NOT_FOUND') return res.status(404).json({ success: false, error: 'Channel Partner profile was not found.' });
+    if (code === 'BOOKING_NOT_FOUND') return res.status(404).json({ success: false, error: 'Booking was not found.' });
+    if (code === 'PARTNER_NOT_ELIGIBLE') return res.status(403).json({ success: false, error: 'Assignment requires an approved, verified, online Channel Partner.' });
+    if (code === 'BOOKING_OUTSIDE_PARTNER_SCOPE') return res.status(403).json({ success: false, error: 'Selected partner is outside the booking city, trade or dispatch radius.' });
+    if (code === 'BOOKING_NOT_ASSIGNABLE') return res.status(409).json({ success: false, error: 'Only requested or assigned bookings can be reassigned. Work already in progress cannot be moved.' });
+    if (code === 'PARTNER_ALREADY_ASSIGNED') return res.status(409).json({ success: false, error: 'This Channel Partner is already assigned to the booking.' });
+    if (code === 'PARTNER_NAME_MISSING') return res.status(409).json({ success: false, error: 'Selected Channel Partner has no registered display name.' });
+    console.error('Secure Admin booking assignment failed:', error);
+    return res.status(500).json({ success: false, error: 'Booking could not be assigned securely. Please retry.' });
+  }
+});
+
 app.get('/api/customer/bookings', authenticateFirebaseUser, async (req: Request, res: Response) => {
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure booking service is temporarily unavailable.' });
