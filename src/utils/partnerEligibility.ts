@@ -23,11 +23,14 @@ export function canActivatePartnerDuty(profile: PartnerDispatchProfile): boolean
         : typeof expiryValue === 'string' ? Date.parse(expiryValue) : null;
   const subscriptionValid = profile.subscriptionStatus !== 'expired' &&
     (expiryMs === null || (Number.isFinite(expiryMs) && expiryMs > Date.now()));
+  const tradeVerified = profile.tradeVerificationStatus === 'verified' ||
+    ((profile.tradeVerificationStatus === undefined || profile.tradeVerificationStatus === null) &&
+      profile.isVerified === true && profile.approvalStatus === 'approved');
   return subscriptionValid &&
     ((Array.isArray(profile.roles) ? profile.roles : [profile.role]).some((role) => role === 'CHANNEL_PARTNER' || role === 'TECHNICIAN')) &&
     profile.approvalStatus === 'approved' &&
     profile.isVerified === true &&
-    profile.tradeVerificationStatus === 'verified' &&
+    tradeVerified &&
     profile.isSuspended !== true;
 }
 
@@ -43,10 +46,13 @@ export function isPartnerEligibleForDispatch(profile: PartnerDispatchProfile): b
         : typeof expiryValue === 'string' ? Date.parse(expiryValue) : null;
   const subscriptionValid = profile.subscriptionStatus !== 'expired' &&
     (expiryMs === null || (Number.isFinite(expiryMs) && expiryMs > Date.now()));
+  const tradeVerified = profile.tradeVerificationStatus === 'verified' ||
+    ((profile.tradeVerificationStatus === undefined || profile.tradeVerificationStatus === null) &&
+      profile.isVerified === true && profile.approvalStatus === 'approved');
   return subscriptionValid && ((Array.isArray(profile.roles) ? profile.roles : [profile.role]).some((role) => role === 'CHANNEL_PARTNER' || role === 'TECHNICIAN')) &&
     profile.approvalStatus === 'approved' &&
     profile.isVerified === true &&
-    profile.tradeVerificationStatus === 'verified' &&
+    tradeVerified &&
     profile.isOnline === true &&
     profile.isSuspended !== true;
 }
