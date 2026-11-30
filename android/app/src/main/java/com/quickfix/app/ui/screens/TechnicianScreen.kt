@@ -218,7 +218,7 @@ fun TechnicianScreen(
                             ?.takeIf { it.isNotBlank() }
                             ?: profile.getString("quickFixId").orEmpty()
                         partnerApprovalStatus = profile.getString("approvalStatus") ?: "pending_audit"
-                        partnerTradeVerificationStatus = profile.getString("tradeVerificationStatus") ?: "pending"
+                        partnerTradeVerificationStatus = profile.getString("tradeVerificationStatus") ?: if (profile.getBoolean("isVerified") == true && profile.getString("approvalStatus") == "approved") "verified" else "pending"
                         partnerTradeVerificationNote = profile.getString("tradeVerificationNote") ?: ""
                         partnerKycStatus = profile.getString("kycStatus") ?: "not_submitted"
                         partnerIsKycVerified = profile.getBoolean("isVerified") == true
