@@ -67,8 +67,11 @@ jobs:
           if [[ "$value" =~ ^[[:space:]]*\{ ]]; then
             printf '%s' "$value" > android/app/google-services.json
           else
-            encoded="$(printf '%s' "$value" | tr -d '[:space:]')"
-            printf '%s' "$encoded" | base64 --decode > android/app/google-services.json
+            # Accept standard and URL-safe Base64, including copied values with
+            # harmless separators. The JSON and Firebase identity checks below
+            # still reject truncated or incorrect credentials.
+            encoded="$(printf '%s' "$value" | tr -d '[:space:]' | tr '_-' '/+')"
+            printf '%s' "$encoded" | base64 --decode --ignore-garbage > android/app/google-services.json
           fi
 
           python3 -m json.tool android/app/google-services.json > /dev/null
