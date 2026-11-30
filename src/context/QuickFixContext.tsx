@@ -32,7 +32,7 @@ import {
   updateTechnicianFirestoreStatus
 } from '../services/geofenceService';
 import { auth, db, testFirestoreConnection } from '../lib/firebase';
-import { doc, getDoc, setDoc, updateDoc, Timestamp, collection } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, Timestamp, collection, onSnapshot } from 'firebase/firestore';
 import { getIdTokenResult, signOut, User as FirebaseUser } from 'firebase/auth';
 
 interface QuickFixContextType {
@@ -268,6 +268,36 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     pendingPayout: 0
   });
   const [isTechnicianLoggedIn, setIsTechnicianLoggedIn] = useState(false);
+
+  // Keep the Partner Portal aligned with Admin trade/KYC decisions without requiring logout.
+  useEffect(() => {
+    if (!isTechnicianLoggedIn || !currentTechnician.id) return;
+    const partnerRef = doc(db, 'users', currentTechnician.id);
+    const unsubscribe = onSnapshot(partnerRef, snapshot => {
+      if (!snapshot.exists()) return;
+      const data = snapshot.data();
+      setCurrentTechnician(previous => ({
+        ...previous,
+        trades: Array.isArray(data.trades) ? data.trades : previous.trades,
+        experienceYears: Number(data.experienceYears ?? previous.experienceYears),
+        qualificationType: typeof data.qualificationType === 'string' ? data.qualificationType : '',
+        qualificationRegNumber: typeof data.qualificationRegNumber === 'string' ? data.qualificationRegNumber : '',
+        qualificationInstitute: typeof data.qualificationInstitute === 'string' ? data.qualificationInstitute : '',
+        approvalStatus: typeof data.approvalStatus === 'string' ? data.approvalStatus : 'pending_audit',
+        kycStatus: typeof data.kycStatus === 'string' ? data.kycStatus : 'not_submitted',
+        tradeVerificationStatus: typeof data.tradeVerificationStatus === 'string' ? data.tradeVerificationStatus : 'pending',
+        tradeVerificationNote: typeof data.tradeVerificationNote === 'string' ? data.tradeVerificationNote : '',
+        tradeVerifiedAt: data.tradeVerifiedAt ? String(data.tradeVerifiedAt) : '',
+        tradeVerifiedBy: typeof data.tradeVerifiedBy === 'string' ? data.tradeVerifiedBy : '',
+        isVerified: data.isVerified === true,
+        isOnline: data.isOnline === true,
+        isSuspended: data.isSuspended === true
+      }));
+    }, error => {
+      console.error('Partner verification status listener failed:', error);
+    });
+    return unsubscribe;
+  }, [isTechnicianLoggedIn, currentTechnician.id]);
 
   // Commissions & Payouts & Admin Gateway Control
   const [commissionSettings, setCommissionSettings] = useState<CommissionSettings>(INITIAL_COMMISSION_SETTINGS);
