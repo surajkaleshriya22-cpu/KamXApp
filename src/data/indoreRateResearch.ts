@@ -1,6 +1,6 @@
 /**
  * Research-only Indore market benchmarks gathered 18 Nov 2026.
- * These are NOT approved QuickFix tariffs and must never be shown as live prices.
+ * These are NOT approved KamXApp tariffs and must never be shown as live prices.
  * Scope is Indore city-wide, not Rau-only. Published web prices are low-confidence asking-price references,
  * not independently verified quotes. Neighborhood-level dispersion and partner quotations remain required.
  */
