@@ -5,7 +5,7 @@ export const normalizeQuickFixId = (value: unknown, kind: KamXAppAccountKind): s
   if (typeof value !== 'string') return null;
   const normalized = value.trim().toUpperCase();
   const prefixes = kind === 'CUSTOMER' ? ['KXC', 'QFC'] : ['KXP', 'QFP'];
-  return prefixes.some(prefix => new RegExp('^' + prefix + '-\\d{8}.test(normalized)) ? normalized : null;
+  return prefixes.some(prefix => new RegExp('^' + prefix + '-\\d{8}$').test(normalized)) ? normalized : null;
 };
 
 export const toKamXAppDisplayId = (value: unknown): string => {
