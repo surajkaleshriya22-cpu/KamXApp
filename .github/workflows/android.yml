@@ -188,9 +188,11 @@ jobs:
           if not value:
               raise SystemExit("Keystore secret is empty after safe formatting cleanup.")
           candidates = [value]
-          # A single stray leading/trailing Base64 character is a common copy error.
-          if len(value) % 4 == 1:
-              candidates.extend([value[1:], value[:-1]])
+          # Mobile clipboard edits can add a stray character even when the
+          # resulting length is not modulo 4 == 1. Try bounded edge trimming;
+          # keytool below remains the final password/alias integrity check.
+          for trim in (1, 2):
+              candidates.extend([value[trim:], value[:-trim]])
           payload = None
           for candidate in candidates:
               candidate = candidate.rstrip("=")
