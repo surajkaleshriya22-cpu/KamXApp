@@ -267,7 +267,7 @@ class AuthRepository(
             displayName = firebaseUser.displayName ?: tokenEmail.substringBefore("@"),
             email = tokenEmail,
             role = UserRole.ADMIN,
-            city = "Bengaluru"
+            city = ""
         )
     }
 
