@@ -588,12 +588,48 @@ class QuickFixViewModel : ViewModel() {
         _firestoreSyncStatus.value = "Commission settings not saved: trusted admin backend is not configured."
     }
 
-    fun approveTechnicianKyc(techUid: String) {
-        _firestoreSyncStatus.value = "KYC approval not applied: trusted admin backend is not configured."
-    }
-
-    fun rejectTechnicianKyc(techUid: String) {
-        _firestoreSyncStatus.value = "KYC decision not applied: trusted admin backend is not configured."
+    fun reviewPartnerTrade(partnerUid: String, decision: String, reviewNote: String) {
+        val user = auth.currentUser ?: run {
+            _firestoreSyncStatus.value = "Authorized Admin sign-in required."
+            return
+        }
+        if (partnerUid.isBlank() || decision !in listOf("approve", "reject") || reviewNote.trim().length < 10) {
+            _firestoreSyncStatus.value = "A valid partner, decision and review note are required."
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                val token = user.getIdToken(true).await().token ?: error("Secure Admin token unavailable.")
+                withContext(Dispatchers.IO) {
+                    val encodedPartnerUid = java.net.URLEncoder.encode(partnerUid, "UTF-8")
+                    val connection = java.net.URL("${ApiConfig.BASE_URL}/api/admin/partners/$encodedPartnerUid/trade-verification")
+                        .openConnection() as java.net.HttpURLConnection
+                    try {
+                        connection.requestMethod = "POST"
+                        connection.doOutput = true
+                        connection.setRequestProperty("Authorization", "Bearer $token")
+                        connection.setRequestProperty("Content-Type", "application/json")
+                        connection.connectTimeout = 15000
+                        connection.readTimeout = 20000
+                        val payload = org.json.JSONObject()
+                            .put("decision", decision)
+                            .put("reviewNote", reviewNote.trim())
+                        connection.outputStream.bufferedWriter().use { it.write(payload.toString()) }
+                        val status = connection.responseCode
+                        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        val result = org.json.JSONObject(body)
+                        if (status !in 200..299 || !result.optBoolean("success")) {
+                            error(result.optString("error").ifBlank { "Trade verification failed (HTTP $status)." })
+                        }
+                        result.optString("message").ifBlank { "Trade verification decision saved." }
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+            }.onSuccess { _firestoreSyncStatus.value = it }
+             .onFailure { _firestoreSyncStatus.value = it.localizedMessage ?: "Trade verification failed securely." }
+        }
     }
 
     fun reassignBooking(bookingId: String, partnerUid: String) {
