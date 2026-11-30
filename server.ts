@@ -2042,6 +2042,7 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
     const auditRef = db.collection('partner_trade_verification_audit_logs').doc();
     let partnerName = '';
     let partnerApprovalStatus = 'basic_profile_approved';
+    let partnerIsVerified = false;
     let partnerTrades: string[] = [];
 
     await db.runTransaction(async (transaction) => {
@@ -2067,6 +2068,7 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
 
       partnerName = String(partner.displayName || 'Channel Partner').slice(0, 100);
       partnerApprovalStatus = String(partner.approvalStatus || 'basic_profile_approved');
+      partnerIsVerified = partner.isVerified === true;
       const reviewedAt = FieldValue.serverTimestamp();
       if (decision === 'approve') {
         transaction.update(partnerRef, {
@@ -2108,7 +2110,7 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
       partnerUid,
       partnerName,
       decision,
-      isVerified: false,
+      isVerified: partnerIsVerified,
       approvalStatus: partnerApprovalStatus,
       tradeVerificationStatus: decision === 'approve' ? 'verified' : 'rejected',
       message: decision === 'approve'
