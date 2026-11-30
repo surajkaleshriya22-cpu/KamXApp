@@ -33,6 +33,10 @@ data class User(
     val approvalStatus: String = "pending_audit", // "approved", "pending_audit", "rejected"
     val rejectionReason: String? = null,
     val isVerified: Boolean = false,
+    val isOnline: Boolean = false,
+    val isSuspended: Boolean = false,
+    val serviceArea: Map<String, String> = emptyMap(),
+    val dispatchRadiusKm: Int = 5,
     val upiId: String = "",
     val createdAt: Long = System.currentTimeMillis()
 )
