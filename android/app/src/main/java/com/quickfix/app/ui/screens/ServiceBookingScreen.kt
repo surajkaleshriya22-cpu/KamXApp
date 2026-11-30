@@ -89,7 +89,7 @@ fun ServiceBookingScreen(
     var quoteLoading by remember { mutableStateOf(false) }
     var priceConsentAccepted by remember { mutableStateOf(false) }
     var quoteError by remember { mutableStateOf<String?>(null) }
-    var paymentMethod by remember { mutableStateOf("cash") }
+    var paymentMethod by remember { mutableStateOf("upi") }
     var pendingBookingId by remember { mutableStateOf<String?>(null) }
     var locationMessage by remember { mutableStateOf<String?>(null) }
     var customerLatitude by remember { mutableStateOf<Double?>(null) }
