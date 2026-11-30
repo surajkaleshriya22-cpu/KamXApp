@@ -5,6 +5,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
 
 const projectId = 'quickfix-india';
 const baseUrl = 'http://127.0.0.1:3439';
@@ -55,6 +56,18 @@ const createPhoneEmulatorUser = async (phoneNumber: string) => {
   assert.equal(signedIn.ok, true, signedInBody.error?.message || 'Auth emulator phone verification failed');
   assert.ok(signedInBody.idToken && signedInBody.localId);
   return { uid: signedInBody.localId, token: signedInBody.idToken };
+};
+
+const signInEmulatorUser = async (email: string) => {
+  const response = await fetch(`http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: 'QuickFix-test-123!', returnSecureToken: true })
+  });
+  const body = await response.json() as { idToken?: string; error?: { message?: string } };
+  assert.equal(response.ok, true, body.error?.message || 'Auth emulator sign-in failed');
+  assert.ok(body.idToken);
+  return body.idToken;
 };
 
 const request = async (path: string, token: string, method = 'GET', body?: unknown) => {
@@ -128,13 +141,44 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
   const otherCustomer = await createEmulatorUser('other-customer-otp@example.test');
   const partner = await createEmulatorUser('partner-otp@example.test');
   const otherPartner = await createEmulatorUser('other-partner-otp@example.test');
+  const admin = await createEmulatorUser('admin-assign@example.test');
+  await getAuth(adminApp!).setCustomUserClaims(admin.uid, { admin: true });
+  const adminToken = await signInEmulatorUser('admin-assign@example.test');
 
   await db.collection('users').doc(partner.uid).set({
     uid: partner.uid, role: 'CHANNEL_PARTNER', approvalStatus: 'approved', isVerified: true,
     isOnline: true, isSuspended: false, securityDepositPaid: true, walletBalance: 2000,
-    city: 'Indore', trades: ['electrician'], dispatchRadiusKm: 5,
+    city: 'Indore', serviceArea: { state: 'Madhya Pradesh', district: 'Indore', tehsil: 'Rau' },
+    trades: ['electrician'], dispatchRadiusKm: 5,
     dispatchLocation: { latitude: 22.7196, longitude: 75.8577 }
   });
+
+  await db.collection('bookings').doc('admin-assign-valid').set({
+    id: 'admin-assign-valid',
+    customerUid: customer.uid,
+    status: 'requested',
+    serviceTitle: 'Admin assignment integration test',
+    category: 'electrician',
+    city: 'Indore',
+    serviceArea: { state: 'Madhya Pradesh', district: 'Indore', tehsil: 'Rau' },
+    customerLocation: { latitude: 22.7196, longitude: 75.8577 },
+    createdAt: new Date().toISOString()
+  });
+  const partnerCannotAssign = await request('/api/admin/bookings/admin-assign-valid/assign', partner.token, 'POST', { partnerUid: partner.uid });
+  assert.equal(partnerCannotAssign.status, 403, 'Channel Partners cannot call the Admin assignment endpoint');
+  const adminAssignment = await request('/api/admin/bookings/admin-assign-valid/assign', adminToken, 'POST', { partnerUid: partner.uid });
+  assert.equal(adminAssignment.status, 200, 'Admin can assign a booking to an eligible online partner');
+  assert.equal(adminAssignment.body.partnerUid, partner.uid);
+  const assignedBooking = (await db.collection('bookings').doc('admin-assign-valid').get()).data();
+  assert.equal(assignedBooking?.status, 'assigned');
+  assert.equal(assignedBooking?.technicianUid, partner.uid);
+  assert.equal(assignedBooking?.assignmentMethod, 'admin_manual');
+  const assignedOtp = (await db.collection('booking_start_otps').doc('admin-assign-valid').get()).data();
+  assert.equal(assignedOtp?.partnerUid, partner.uid, 'Admin assignment creates the partner-bound start OTP');
+  const assignmentAudit = await db.collection('admin_booking_assignment_audit_logs')
+    .where('bookingId', '==', 'admin-assign-valid').get();
+  assert.equal(assignmentAudit.size, 1, 'Admin assignment is recorded in an immutable audit entry');
+
   const testFcmToken = 'quickfix-fcm-test-token-' + 'x'.repeat(120);
   const tokenRegistration = await request('/api/partners/notifications/token', partner.token, 'POST', { token: testFcmToken });
   assert.equal(tokenRegistration.status, 200, 'authenticated Channel Partner can register an Android notification token');
