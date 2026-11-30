@@ -22,7 +22,7 @@
     },
     "Technician": {
       "title": "Technician",
-      "description": "Technician profile with verification, trade qualification, and wallet balance; legacy reserve fields are deprecated",
+      "description": "Channel Partner profile with trade qualification and wallet balance; no security deposit or reserve payment is required",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -114,7 +114,7 @@
     },
     "WalletTransaction": {
       "title": "WalletTransaction",
-      "description": "Technician wallet transactions including 2000 INR security deposit, cash commission deductions, and payouts",
+      "description": "Legacy wallet transactions and payouts; security-deposit entries are deprecated and no new deposit is required or collected",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
