@@ -83,6 +83,9 @@ interface QuickFixContextType {
     city: string;
     address?: string;
     serviceArea?: { state: string; district: string; tehsil: string };
+    qualificationType?: 'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma' | 'Experience-based practical assessment';
+    qualificationRegNumber?: string;
+    qualificationInstitute?: string;
     rememberMe: boolean;
   }) => Promise<{ success: boolean; message?: string }>;
   logoutUser: () => Promise<void>;
@@ -135,7 +138,7 @@ interface QuickFixContextType {
     trades: ServiceCategoryType[];
     experienceYears: number;
     city: string;
-    qualificationType?: 'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma';
+    qualificationType?: 'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma' | 'Experience-based practical assessment';
     qualificationRegNumber?: string;
     qualificationInstitute?: string;
     kycDocType?: 'Aadhaar' | 'PAN' | 'Skill India Certificate';
@@ -637,7 +640,10 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           experienceYears: params.experienceYears,
           city: params.city,
           address: params.address || '',
-          ...(params.serviceArea ? { serviceArea: params.serviceArea } : {})
+          ...(params.serviceArea ? { serviceArea: params.serviceArea } : {}),
+          ...(params.qualificationType ? { qualificationType: params.qualificationType } : {}),
+          ...(params.qualificationRegNumber?.trim() ? { qualificationRegNumber: params.qualificationRegNumber.trim() } : {}),
+          ...(params.qualificationInstitute?.trim() ? { qualificationInstitute: params.qualificationInstitute.trim() } : {})
         })
       });
       const result = await response.json().catch(() => ({}));
@@ -659,7 +665,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
       setCurrentUser(partnerUser);
       setIsAuthenticated(true);
-      setCurrentTechnician(prev => ({ ...prev, id: firebaseUser.uid, name: partnerUser.displayName, phone: partnerUser.phoneNumber, email: partnerUser.email, trades: params.trades, experienceYears: params.experienceYears, city: params.city, isOnline: false, isVerified: false, approvalStatus: 'pending_audit', kycStatus: 'not_submitted', tradeVerificationStatus: 'pending', walletBalance: 0 }));
+      setCurrentTechnician(prev => ({ ...prev, id: firebaseUser.uid, name: partnerUser.displayName, phone: partnerUser.phoneNumber, email: partnerUser.email, trades: params.trades, experienceYears: params.experienceYears, city: params.city, qualificationType: params.qualificationType, qualificationRegNumber: params.qualificationRegNumber || '', qualificationInstitute: params.qualificationInstitute || '', isOnline: false, isVerified: false, approvalStatus: 'pending_audit', kycStatus: 'not_submitted', tradeVerificationStatus: 'pending', walletBalance: 0 }));
       setIsTechnicianLoggedIn(true);
       setActiveRole('technician');
       return { success: true, message: result.message || 'Basic partner profile created. KYC approval is pending.' };
@@ -814,7 +820,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     trades: ServiceCategoryType[];
     experienceYears: number;
     city: string;
-    qualificationType?: 'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma';
+    qualificationType?: 'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma' | 'Experience-based practical assessment';
     qualificationRegNumber?: string;
     qualificationInstitute?: string;
     kycDocType?: 'Aadhaar' | 'PAN' | 'Skill India Certificate';
@@ -822,7 +828,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     upiId?: string;
     initialDepositAmount?: number;
   }): Promise<{ success: boolean; message?: string }> => {
-    // Legacy adapter: KYC identifiers, certificate numbers, UPI and deposits are not sent.
+    // Only trade qualification details are sent for manual review. KYC identifiers, UPI and deposits are never sent.
     return registerNewPartner({
       displayName: data.name,
       phoneNumber: data.phone,
@@ -830,6 +836,9 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       trades: data.trades,
       experienceYears: data.experienceYears,
       city: data.city,
+      qualificationType: data.qualificationType,
+      qualificationRegNumber: data.qualificationRegNumber,
+      qualificationInstitute: data.qualificationInstitute,
       rememberMe: true
     });
   };
