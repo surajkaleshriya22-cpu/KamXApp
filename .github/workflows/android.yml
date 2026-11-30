@@ -179,36 +179,53 @@ jobs:
           # Decode the repository secret robustly. Mobile copy/paste can sometimes
           # leave whitespace or accidentally store a Base64-encoded Base64 file.
           python3 - <<'PY'
-          import base64, os, pathlib, re, sys
-          value = re.sub(r"\\s+", "", os.environ["ANDROID_KEYSTORE_BASE64"])
-          value = value.replace("-", "+").replace("_", "/")
-          value = value.rstrip("=")
+          import base64, hashlib, os, pathlib, re
+          raw = os.environ["ANDROID_KEYSTORE_BASE64"].strip()
+          # Handle common mobile clipboard wrappers without printing the secret.
+          raw = raw.replace("\\r", "").replace("\\n", "").strip().strip('"').strip("'").strip("`")
+          raw = re.sub(r"^data:[^,]*;base64,", "", raw, flags=re.I)
+          value = re.sub(r"[^A-Za-z0-9_+/-=]", "", raw).replace("-", "+").replace("_", "/").rstrip("=")
+          if not value:
+              raise SystemExit("Keystore secret is empty after safe formatting cleanup.")
+          candidates = [value]
+          # A single stray leading/trailing Base64 character is a common copy error.
           if len(value) % 4 == 1:
-              raise SystemExit("Keystore secret is malformed Base64 (invalid length).")
-          value += "=" * ((4 - len(value) % 4) % 4)
-          try:
-              payload = base64.b64decode(value, validate=True)
-          except Exception as exc:
-              raise SystemExit(f"Keystore secret is not valid Base64: {exc}")
-          if not payload.startswith(b"\\x30"):
-              # PKCS12 files begin with an ASN.1 SEQUENCE (0x30). If the first
-              # decode is still printable Base64, safely try one additional decode.
+              candidates.extend([value[1:], value[:-1]])
+          payload = None
+          for candidate in candidates:
+              candidate = candidate.rstrip("=")
+              if len(candidate) % 4 == 1:
+                  continue
+              candidate += "=" * ((4 - len(candidate) % 4) % 4)
               try:
-                  inner = payload.decode("ascii").strip()
+                  decoded = base64.b64decode(candidate, validate=True)
+              except Exception:
+                  continue
+              if decoded.startswith(b"\\x30"):
+                  payload = decoded
+                  break
+              # One extra Base64 encoding layer is accepted only if it yields PKCS12 DER.
+              try:
+                  inner = decoded.decode("ascii").strip()
                   inner = re.sub(r"\\s+", "", inner).rstrip("=")
                   inner += "=" * ((4 - len(inner) % 4) % 4)
-                  candidate = base64.b64decode(inner, validate=True)
+                  decoded_inner = base64.b64decode(inner, validate=True)
+                  if decoded_inner.startswith(b"\\x30"):
+                      payload = decoded_inner
+                      print("Detected and removed an extra Base64 encoding layer.")
+                      break
               except Exception:
-                  candidate = b""
-              if candidate.startswith(b"\\x30"):
-                  payload = candidate
-                  print("Detected an extra Base64 layer and decoded it safely.")
-          if not payload.startswith(b"\\x30"):
-              raise SystemExit("Decoded keystore is not a PKCS12 file; secret content is not the expected .jks/.p12 binary.")
+                  pass
+          if payload is None:
+              raise SystemExit(
+                  "Keystore secret could not be decoded as PKCS12. "
+                  f"Normalized Base64 length: {len(value)} characters; "
+                  f"length remainder: {len(value) % 4}. No secret content was printed."
+              )
           path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "kamxapp-signing" / "upload.jks"
           path.write_bytes(payload)
           path.chmod(0o600)
-          print("PKCS12 keystore payload decoded; SHA-256:", __import__("hashlib").sha256(payload).hexdigest())
+          print("PKCS12 keystore payload decoded; SHA-256:", hashlib.sha256(payload).hexdigest())
           PY
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/kamxapp-signing/upload.jks" >> "$GITHUB_ENV"
           echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
