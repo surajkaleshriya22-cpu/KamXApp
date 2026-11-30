@@ -226,7 +226,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     try { localStorage.setItem('kamxapp_app_language', language); } catch { /* private browsing may disable storage */ }
   }, [language]);
-  const [currentCity, setCurrentCity] = useState('Bengaluru');
+  const [currentCity, setCurrentCity] = useState('');
   const [services] = useState<ServiceItem[]>(INITIAL_SERVICES);
   const [selectedCategory, setSelectedCategory] = useState<'all' | ServiceCategoryType>('all');
 
@@ -457,6 +457,8 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Sync customer details when currentUser changes
   useEffect(() => {
     if (currentUser && currentUser.role === 'customer') {
+      // Never substitute a hard-coded Bengaluru location for a customer's real service area.
+      if (currentUser.city.trim()) setCurrentCity(currentUser.city.trim());
       setCustomer(prev => ({
         ...prev,
         name: currentUser.displayName,
@@ -469,7 +471,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 label: 'Home',
                 addressLine: currentUser.address,
                 city: currentUser.city,
-                pincode: currentUser.pincode || '560034'
+                pincode: currentUser.pincode || ''
               },
               ...prev.addresses.filter(a => a.label !== 'Home')
             ]
@@ -520,6 +522,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         createdAt: new Date().toISOString()
       };
       setCurrentUser(userObj);
+      if (city.trim()) setCurrentCity(city.trim());
       setIsAuthenticated(true);
       setIsCustomerLoggedIn(true);
       setCustomer(prev => ({
@@ -528,7 +531,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         name: userObj.displayName,
         phone: userObj.phoneNumber,
         email: userObj.email,
-        addresses: address?.trim() ? [{ id: 'addr-main', label: 'Home', addressLine: address.trim(), city, pincode: '560034' }, ...prev.addresses.filter(a => a.label !== 'Home')] : prev.addresses
+        addresses: address?.trim() ? [{ id: 'addr-main', label: 'Home', addressLine: address.trim(), city, pincode: '' }, ...prev.addresses.filter(a => a.label !== 'Home')] : prev.addresses
       }));
       if (rememberMe) localStorage.setItem(LOCAL_STORAGE_AUTH_KEY, JSON.stringify(userObj));
       else localStorage.removeItem(LOCAL_STORAGE_AUTH_KEY);
@@ -1019,7 +1022,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       customerPhone: customer.phone,
       customerAddress: address,
       city: currentCity,
-      pincode: cityPincodes[currentCity] || '452001',
+      pincode: cityPincodes[currentCity] || '',
       scheduledDate,
       scheduledTimeSlot,
       notes,
