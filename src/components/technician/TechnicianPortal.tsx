@@ -772,7 +772,7 @@ export const TechnicianPortal: React.FC = () => {
               <span>Qualification Audit Rejected</span>
             </div>
             <p className="text-xs">
-              Reason: {currentTechnician.rejectionReason || 'Trade certificate could not be validated.'} Please visit KamXApp HQ with original ITI / Skill India diploma for manual clearance.
+              Reason: {currentTechnician.rejectionReason || 'Trade qualification could not be validated.'} Please contact KamXApp Admin to arrange a manual review. Do not send sensitive identity documents through an unverified channel.
             </p>
           </div>
         ) : (
