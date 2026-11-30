@@ -30,8 +30,13 @@ data class User(
     val qualificationType: String = "ITI Trade Certificate", // "ITI Trade Certificate", "Skill India / NSDC Certified", "State Wireman/Plumber License", "Govt Polytechnic Diploma"
     val qualificationRegNumber: String = "",
     val qualificationInstitute: String = "",
-    val approvalStatus: String = "pending_audit", // "approved", "pending_audit", "rejected"
+    val approvalStatus: String = "pending_audit", // "basic_profile_approved", "approved", "pending_audit", "rejected"
     val rejectionReason: String? = null,
+    val kycStatus: String = "not_submitted",
+    val tradeVerificationStatus: String = "pending",
+    val tradeVerificationNote: String = "",
+    val tradeVerifiedAt: String = "",
+    val tradeVerifiedBy: String = "",
     val isVerified: Boolean = false,
     val isOnline: Boolean = false,
     val isSuspended: Boolean = false,
