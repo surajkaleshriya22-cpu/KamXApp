@@ -512,7 +512,7 @@ class QuickFixViewModel : ViewModel() {
         _firestoreSyncStatus.value = "Booking status not changed: trusted server workflow is not configured."
     }
 
-    private val _currentCity = MutableStateFlow("Indore")
+    private val _currentCity = MutableStateFlow("")
     val currentCity: StateFlow<String> = _currentCity.asStateFlow()
 
     fun setCity(city: String) {
