@@ -3426,7 +3426,7 @@ app.post('/api/admin/partners/:partnerUid/review', authenticateFirebaseUser, req
       approvalStatus: resultingStatus,
       isVerified: false,
       message: decision === 'approve_profile'
-        ? 'Basic profile approved for the next KYC stage. Partner is not verified and cannot accept jobs.'
+        ? 'Basic profile approved. Trade verification and KYC review are separate; the partner cannot accept jobs until both are approved.'
         : 'Partner profile rejected.'
     });
   } catch (error) {
