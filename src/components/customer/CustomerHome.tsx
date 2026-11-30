@@ -171,6 +171,7 @@ export const CustomerHome: React.FC = () => {
                 onChange={e => setCurrentCity(e.target.value)}
                 className="font-bold text-slate-900 bg-transparent cursor-pointer focus:outline-none"
               >
+                <option value="" disabled>{language === 'hi' ? 'शहर चुनें' : 'Select city'}</option>
                 {INDIAN_CITIES.map(c => (
                   <option key={c} value={c}>{c}</option>
                 ))}

@@ -626,6 +626,7 @@ class QuickFixViewModel : ViewModel() {
         serviceId: String,
         serviceTitle: String,
         category: String,
+        city: String,
         customerAddress: String,
         scheduledDate: String,
         scheduledTimeSlot: String,
@@ -677,6 +678,7 @@ class QuickFixViewModel : ViewModel() {
                     .put("scheduledDate", scheduledDate)
                     .put("scheduledTimeSlot", scheduledTimeSlot)
                     .put("paymentMethod", paymentMethod)
+                    .put("city", city.trim())
                     .put("address", customerAddress.trim())
                     .put("serviceArea", org.json.JSONObject()
                         .put("state", state.trim())
