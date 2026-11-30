@@ -119,7 +119,7 @@ interface QuickFixContextType {
     notes?: string;
     paymentMethod: PaymentMethod;
   }) => Booking;
-  submitCustomerBooking: (params: { serviceId: string; scheduledDate: string; scheduledTimeSlot: string; address: string; notes?: string; paymentMethod: PaymentMethod; serviceArea: { state: string; district: string; tehsil: string }; quantity: number; lineItems?: { serviceId: string; quantity: number }[]; customerLocation: { latitude: number; longitude: number } }) => Promise<{ success: boolean; bookingId?: string; message?: string }>;
+  submitCustomerBooking: (params: { serviceId: string; city: string; scheduledDate: string; scheduledTimeSlot: string; address: string; notes?: string; paymentMethod: PaymentMethod; serviceArea: { state: string; district: string; tehsil: string }; quantity: number; lineItems?: { serviceId: string; quantity: number }[]; customerLocation: { latitude: number; longitude: number } }) => Promise<{ success: boolean; bookingId?: string; message?: string }>;
   updateBookingStatus: (bookingId: string, status: BookingStatus, otpProvided?: string) => { success: boolean; message?: string };
   addReview: (bookingId: string, rating: number, comment: string, tags: string[]) => void;
 
@@ -1053,6 +1053,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // transitions remain server-owned; selecting UPI/cash never collects money.
   const submitCustomerBooking = async ({
     serviceId,
+    city,
     scheduledDate,
     scheduledTimeSlot,
     address,
@@ -1064,6 +1065,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     customerLocation
   }: {
     serviceId: string;
+    city: string;
     scheduledDate: string;
     scheduledTimeSlot: string;
     address: string;
@@ -1094,6 +1096,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         },
         body: JSON.stringify({
           serviceId,
+          city: city.trim(),
           scheduledDate,
           scheduledTimeSlot,
           address: address.trim(),
