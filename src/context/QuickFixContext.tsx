@@ -659,7 +659,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
       setCurrentUser(partnerUser);
       setIsAuthenticated(true);
-      setCurrentTechnician(prev => ({ ...prev, id: firebaseUser.uid, name: partnerUser.displayName, phone: partnerUser.phoneNumber, email: partnerUser.email, trades: params.trades, experienceYears: params.experienceYears, city: params.city, isOnline: false, isVerified: false, approvalStatus: 'pending_audit', walletBalance: 0 }));
+      setCurrentTechnician(prev => ({ ...prev, id: firebaseUser.uid, name: partnerUser.displayName, phone: partnerUser.phoneNumber, email: partnerUser.email, trades: params.trades, experienceYears: params.experienceYears, city: params.city, isOnline: false, isVerified: false, approvalStatus: 'pending_audit', kycStatus: 'not_submitted', tradeVerificationStatus: 'pending', walletBalance: 0 }));
       setIsTechnicianLoggedIn(true);
       setActiveRole('technician');
       return { success: true, message: result.message || 'Basic partner profile created. KYC approval is pending.' };
@@ -716,6 +716,13 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         isOnline: profile.isOnline,
         isVerified: profile.isVerified,
         approvalStatus: profile.approvalStatus,
+        kycStatus: profile.kycStatus || 'not_submitted',
+        tradeVerificationStatus: profile.tradeVerificationStatus || 'pending',
+        tradeVerificationNote: profile.tradeVerificationNote || '',
+        qualificationType: profile.qualificationType || '',
+        qualificationRegNumber: profile.qualificationRegNumber || '',
+        qualificationInstitute: profile.qualificationInstitute || '',
+        kycDocType: profile.kycDocType || 'PAN',
         walletBalance: profile.walletBalance,
         securityDepositPaid: profile.securityDepositPaid
       }));
@@ -723,8 +730,10 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return { success: true, message: profile.isSuspended
         ? 'Login successful. Your account is suspended; contact support before accepting jobs.'
         : profile.approvalStatus === 'approved'
-          ? 'Login successful.'
-          : 'Login successful. Your partner profile is awaiting approval.' };
+          ? 'Login successful. Your KYC and Admin approval are complete.'
+          : profile.approvalStatus === 'basic_profile_approved'
+            ? 'Login successful. Basic profile approved; trade and KYC review statuses are shown in your Partner Portal.'
+            : 'Login successful. Your partner profile is awaiting basic Admin review.' };
     } catch (error) {
       console.warn('Secure partner sign-in failed:', error);
       return { success: false, message: 'Network or server error. Please try partner login again.' };
