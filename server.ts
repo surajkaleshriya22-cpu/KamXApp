@@ -2034,7 +2034,10 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
         ? partner.trades.filter((trade: unknown): trade is string => typeof trade === 'string' && trade.trim().length > 0)
         : [];
       if (partnerTrades.length === 0) throw new Error('TRADE_PROFILE_MISSING_TRADES');
-      if (decision === 'approve' && partner.isVerified === true && partner.approvalStatus === 'approved') {
+      if (partner.approvalStatus !== 'basic_profile_approved') {
+        throw new Error('TRADE_PROFILE_NOT_BASIC_APPROVED');
+      }
+      if (decision === 'approve' && partner.tradeVerificationStatus === 'verified') {
         throw new Error('TRADE_ALREADY_VERIFIED');
       }
 
@@ -2042,8 +2045,6 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
       const reviewedAt = FieldValue.serverTimestamp();
       if (decision === 'approve') {
         transaction.update(partnerRef, {
-          isVerified: true,
-          approvalStatus: 'approved',
           tradeVerificationStatus: 'verified',
           tradeVerificationMethod: 'admin_manual',
           tradeVerificationNote: reviewNote,
@@ -2054,14 +2055,12 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
         });
       } else {
         transaction.update(partnerRef, {
-          isVerified: false,
-          approvalStatus: 'rejected',
           tradeVerificationStatus: 'rejected',
           tradeVerificationMethod: 'admin_manual',
           tradeVerificationNote: reviewNote,
           tradeVerifiedBy: identity.uid,
           tradeReviewedAt: reviewedAt,
-          rejectionReason: reviewNote,
+          tradeRejectionReason: reviewNote,
           updatedAt: reviewedAt
         });
       }
@@ -2084,11 +2083,11 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
       partnerUid,
       partnerName,
       decision,
-      isVerified: decision === 'approve',
-      approvalStatus: decision === 'approve' ? 'approved' : 'rejected',
+      isVerified: false,
+      approvalStatus: 'basic_profile_approved',
       tradeVerificationStatus: decision === 'approve' ? 'verified' : 'rejected',
       message: decision === 'approve'
-        ? 'Trade qualification manually verified by Admin. KYC document status is unchanged.'
+        ? 'Trade qualification manually verified by Admin. KYC review is still required before the partner can accept jobs.'
         : 'Trade verification rejected. KYC document status is unchanged.'
     });
   } catch (error) {
@@ -2096,6 +2095,7 @@ app.post('/api/admin/partners/:partnerUid/trade-verification', authenticateFireb
     if (code === 'TRADE_PARTNER_NOT_FOUND') return res.status(404).json({ success: false, error: 'Channel Partner profile was not found.' });
     if (code === 'TRADE_PROFILE_NOT_PARTNER') return res.status(400).json({ success: false, error: 'This account is not a Channel Partner.' });
     if (code === 'TRADE_PROFILE_MISSING_TRADES') return res.status(409).json({ success: false, error: 'Partner has not submitted any service trades to review.' });
+    if (code === 'TRADE_PROFILE_NOT_BASIC_APPROVED') return res.status(409).json({ success: false, error: 'Approve the basic partner profile before reviewing trade qualification.' });
     if (code === 'TRADE_ALREADY_VERIFIED') return res.status(409).json({ success: false, error: 'Partner trade verification is already approved.' });
     console.error('Admin manual trade verification failed:', error);
     return res.status(500).json({ success: false, error: 'Trade verification could not be saved securely.' });
