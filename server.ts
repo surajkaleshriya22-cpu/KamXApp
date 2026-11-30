@@ -995,7 +995,7 @@ app.get('/api/bookings/quote', authenticateFirebaseUser, async (req: Request, re
 app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Response) => {
   try {
     const identity = (req as AuthenticatedRequest).firebaseUser!;
-    const { serviceId, scheduledDate, scheduledTimeSlot, address, notes, paymentMethod, serviceArea, quantity, customerLocation } = req.body ?? {};
+    const { serviceId, scheduledDate, scheduledTimeSlot, address, notes, paymentMethod, serviceArea, quantity, customerLocation, city } = req.body ?? {};
     const requestedLines = Array.isArray(req.body?.lineItems) ? req.body.lineItems : [{ serviceId, quantity }];
     const validCustomerLocation = customerLocation !== null && typeof customerLocation === 'object' && !Array.isArray(customerLocation) &&
       typeof customerLocation.latitude === 'number' && Number.isFinite(customerLocation.latitude) &&
@@ -1012,6 +1012,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
         Number.isFinite(line.quantity) && line.quantity > 0 && line.quantity <= 100000);
     const invalidFields: string[] = [];
     if (!validCustomerLocation) invalidFields.push('customerLocation');
+    if (city !== undefined && (typeof city !== 'string' || city.trim().length > 100)) invalidFields.push('city');
     if (!validServiceArea) invalidFields.push('serviceArea (state, district, tehsil)');
     if (!validLines) invalidFields.push('lineItems (service and quantity)');
     if (typeof scheduledDate !== 'string' || !isValidBookingDate(scheduledDate)) invalidFields.push('scheduledDate');
@@ -1031,6 +1032,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     const db = getFirestore(firebaseAdminApp);
     const profileSnap = await db.collection('users').doc(identity.uid).get();
     const profile = profileSnap.exists ? profileSnap.data()! : undefined;
+    const bookingCity = (typeof city === 'string' && city.trim() ? city.trim() : String(profile.city || '')).slice(0, 100);
     const hasCustomerAccess = profile?.role === 'CUSTOMER' ||
       (Array.isArray(profile?.roles) && profile.roles.includes('CUSTOMER'));
     if (!profile || !hasCustomerAccess) {
@@ -1070,7 +1072,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
         card.serviceCategory === service.category && card.unit === billing.unit);
       const card = resolveLocationRateCard(
         matchingCards,
-        { state: serviceArea.state, district: serviceArea.district, city: String(profile.city || ''), tehsil: serviceArea.tehsil },
+        { state: serviceArea.state, district: serviceArea.district, city: bookingCity, tehsil: serviceArea.tehsil },
         service.category, service.id, billing.unit, scheduledDate
       );
       const quote = card ? calculateRateQuote(card, quantity) : null;
@@ -1130,7 +1132,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       notes: typeof notes === 'string' ? notes.trim().slice(0, 500) : '',
       scheduledDate,
       scheduledTimeSlot,
-      city: String(profile.city || '').slice(0, 100),
+      city: bookingCity,
       pincode: String(profile.pincode || '').slice(0, 12),
       serviceArea: { state: serviceArea.state.trim(), district: serviceArea.district.trim(), tehsil: serviceArea.tehsil.trim(), stateKey: serviceAreaKey(serviceArea.state), districtKey: serviceAreaKey(serviceArea.district) },
       ...(customerLocation ? { customerLocation: { latitude: customerLocation.latitude, longitude: customerLocation.longitude, capturedAt: FieldValue.serverTimestamp() } } : {}),
@@ -1165,7 +1167,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       id: bookingRef.id,
       serviceTitle: primary.service.title,
       category: primary.service.category,
-      city: String(profile.city || '').slice(0, 100),
+      city: bookingCity,
       serviceArea: { state: serviceArea.state.trim(), district: serviceArea.district.trim(), tehsil: serviceArea.tehsil.trim() },
       customerLocation
     });
