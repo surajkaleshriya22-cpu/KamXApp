@@ -144,6 +144,69 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
   const admin = await createEmulatorUser('admin-assign@example.test');
   await getAuth(adminApp!).setCustomUserClaims(admin.uid, { admin: true });
   const adminToken = await signInEmulatorUser('admin-assign@example.test');
+  const tradeReviewPartner = await createEmulatorUser('trade-review-partner@example.test');
+
+  await db.collection('users').doc(tradeReviewPartner.uid).set({
+    uid: tradeReviewPartner.uid,
+    displayName: 'Trade Review Partner',
+    role: 'CHANNEL_PARTNER',
+    trades: ['electrician'],
+    experienceYears: 3,
+    city: 'Indore',
+    serviceArea: { state: 'Madhya Pradesh', district: 'Indore', tehsil: 'Rau' },
+    isOnline: true,
+    isVerified: false,
+    approvalStatus: 'pending_audit',
+    isSuspended: false,
+    dispatchRadiusKm: 5,
+    dispatchLocation: { latitude: 22.7196, longitude: 75.8577 },
+    kycStatus: 'not_submitted',
+    kycDocNumber: ''
+  });
+  const nonAdminTradeReview = await request(
+    `/api/admin/partners/${tradeReviewPartner.uid}/trade-verification`,
+    tradeReviewPartner.token,
+    'POST',
+    { decision: 'approve', reviewNote: 'Manual skill review completed.' }
+  );
+  assert.equal(nonAdminTradeReview.status, 403, 'Channel Partners cannot approve their own trade verification');
+  const tradeReviewResponse = await request(
+    `/api/admin/partners/${tradeReviewPartner.uid}/trade-verification`,
+    adminToken,
+    'POST',
+    { decision: 'approve', reviewNote: 'Admin completed an offline electrician skill and reference check.' }
+  );
+  assert.equal(tradeReviewResponse.status, 200, 'Admin can record a manual trade verification attestation');
+  const tradeReviewedProfile = (await db.collection('users').doc(tradeReviewPartner.uid).get()).data();
+  assert.equal(tradeReviewedProfile?.isVerified, true);
+  assert.equal(tradeReviewedProfile?.approvalStatus, 'approved');
+  assert.equal(tradeReviewedProfile?.tradeVerificationStatus, 'verified');
+  assert.equal(tradeReviewedProfile?.kycStatus, 'not_submitted', 'Trade verification does not approve or change KYC status');
+  assert.equal(tradeReviewedProfile?.kycDocNumber, '', 'No KYC document number is collected by trade verification');
+  const tradeReviewAudit = await db.collection('partner_trade_verification_audit_logs')
+    .where('partnerUid', '==', tradeReviewPartner.uid).get();
+  assert.equal(tradeReviewAudit.size, 1, 'Manual trade review is audit logged');
+
+  await db.collection('bookings').doc('trade-review-booking').set({
+    id: 'trade-review-booking',
+    customerUid: customer.uid,
+    status: 'requested',
+    serviceTitle: 'Trade verification dispatch integration test',
+    category: 'electrician',
+    city: 'Indore',
+    serviceArea: { state: 'Madhya Pradesh', district: 'Indore', tehsil: 'Rau' },
+    customerLocation: { latitude: 22.7196, longitude: 75.8577 },
+    createdAt: new Date().toISOString()
+  });
+  const dispatchAfterTradeReview = await request(
+    '/api/admin/bookings/trade-review-booking/assign',
+    adminToken,
+    'POST',
+    { partnerUid: tradeReviewPartner.uid }
+  );
+  assert.equal(dispatchAfterTradeReview.status, 200, 'Manually trade-verified partner can be assigned without collecting KYC documents');
+  const tradeReviewAssignedBooking = (await db.collection('bookings').doc('trade-review-booking').get()).data();
+  assert.equal(tradeReviewAssignedBooking?.technicianUid, tradeReviewPartner.uid);
 
   await db.collection('users').doc(partner.uid).set({
     uid: partner.uid, displayName: 'Test Channel Partner', role: 'CHANNEL_PARTNER', approvalStatus: 'approved', isVerified: true,
