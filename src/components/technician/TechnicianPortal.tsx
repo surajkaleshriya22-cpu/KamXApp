@@ -165,7 +165,7 @@ export const TechnicianPortal: React.FC = () => {
   const [regEmail, setRegEmail] = useState('');
   const [regTrades, setRegTrades] = useState<ServiceCategoryType[]>(['electrician']);
   const [regExp, setRegExp] = useState(5);
-  const [regCity, setRegCity] = useState('Bengaluru');
+  const [regCity, setRegCity] = useState('');
   const [regError, setRegError] = useState('');
   const [qualificationAlertMsg, setQualificationAlertMsg] = useState('');
   const [showNearbyStores, setShowNearbyStores] = useState(false);
@@ -474,10 +474,12 @@ export const TechnicianPortal: React.FC = () => {
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Operating City / Service Area (शहर)</label>
                 <select
+                  required
                   value={regCity}
                   onChange={e => setRegCity(e.target.value)}
                   className="w-full p-2 rounded-lg border border-slate-300 bg-white"
                 >
+                  <option value="" disabled>Select city / शहर चुनें</option>
                   {INDIAN_CITIES.map(c => (
                     <option key={c} value={c}>{c}</option>
                   ))}
