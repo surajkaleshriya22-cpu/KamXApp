@@ -20,8 +20,8 @@ data class User(
     // Set only when the user explicitly selected Partner Registration before OTP.
     val isPartnerRegistration: Boolean = false,
     val address: String = "",
-    val city: String = "Bengaluru",
-    val pincode: String = "560034",
+    val city: String = "",
+    val pincode: String = "",
     // Partner specific
     val trades: List<String> = emptyList(), // "electrician", "plumber"
     val experienceYears: Int = 0,
