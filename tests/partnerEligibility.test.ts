@@ -6,6 +6,7 @@ const eligible = {
   role: 'CHANNEL_PARTNER',
   approvalStatus: 'approved',
   isVerified: true,
+  tradeVerificationStatus: 'verified',
   isOnline: true,
   isSuspended: false,
   securityDepositPaid: false,
@@ -16,6 +17,7 @@ const activationEligible = {
   role: 'CHANNEL_PARTNER',
   approvalStatus: 'approved',
   isVerified: true,
+  tradeVerificationStatus: 'verified',
   isSuspended: false,
   securityDepositPaid: false,
   walletBalance: 0,
@@ -46,6 +48,11 @@ test('allows online duty for approved and verified subscribed partners without a
 test('legacy wallet balance values do not affect online duty activation', () => {
   assert.equal(canActivatePartnerDuty({ ...activationEligible, walletBalance: 'invalid' }), true);
   assert.equal(canActivatePartnerDuty({ ...activationEligible, walletBalance: Number.NaN }), true);
+});
+
+test('requires manual trade verification even after KYC and basic profile approval', () => {
+  assert.equal(isPartnerEligibleForDispatch({ ...eligible, tradeVerificationStatus: 'pending' }), false);
+  assert.equal(canActivatePartnerDuty({ ...activationEligible, tradeVerificationStatus: 'pending' }), false);
 });
 
 test('allows a fully approved and funded active partner', () => {
