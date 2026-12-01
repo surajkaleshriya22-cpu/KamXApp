@@ -551,9 +551,11 @@ export const TechnicianPortal: React.FC = () => {
       {/* Top Bar with Online Switch & Profile */}
       <header className="sticky top-0 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between z-20 shadow-xs">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-blue-100 border border-blue-200 flex items-center justify-center font-bold text-blue-700 text-sm">
-            {currentTechnician.name.charAt(0)}
-          </div>
+          <img
+            src="/icons/icon-192.png"
+            alt="KamXApp"
+            className="w-10 h-10 rounded-xl border border-blue-100 bg-white object-contain shrink-0"
+          />
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-bold text-slate-900 text-xs">{currentTechnician.name}</span>
