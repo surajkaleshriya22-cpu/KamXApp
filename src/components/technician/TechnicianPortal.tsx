@@ -554,7 +554,7 @@ export const TechnicianPortal: React.FC = () => {
           <img
             src="/icons/icon-192.png"
             alt="KamXApp"
-            className="w-10 h-10 rounded-xl border border-blue-100 bg-white object-contain shrink-0"
+            className="w-9 h-9 rounded-xl border border-blue-100 bg-white object-contain shrink-0"
           />
           <div>
             <div className="flex items-center gap-1.5">
