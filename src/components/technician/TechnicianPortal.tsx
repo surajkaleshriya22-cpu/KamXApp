@@ -552,9 +552,9 @@ export const TechnicianPortal: React.FC = () => {
       <header className="sticky top-0 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between z-20 shadow-xs">
         <div className="flex items-center gap-2.5">
           <img
-            src="/icons/icon-192.png"
-            alt="KamXApp"
-            className="w-9 h-9 rounded-xl border border-blue-100 bg-white object-contain shrink-0"
+            src="/brand/kamxapp-logo.svg"
+            alt="KamXApp — हर काम का एक समाधान"
+            className="w-9 h-9 rounded-xl border border-blue-100 bg-white object-cover object-left shrink-0"
           />
           <div>
             <div className="flex items-center gap-1.5">
