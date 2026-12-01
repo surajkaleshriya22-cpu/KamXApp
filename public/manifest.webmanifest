@@ -15,9 +15,9 @@
   ],
   "icons": [
     {
-      "src": "/icons/kamxapp-mark-96.png",
-      "sizes": "96x96",
-      "type": "image/png",
+      "src": "/icons/kamxapp-app-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'kamxapp-pwa-v1';
-const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE_NAME = 'kamxapp-pwa-v2';
+const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/kamxapp-mark-96.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
