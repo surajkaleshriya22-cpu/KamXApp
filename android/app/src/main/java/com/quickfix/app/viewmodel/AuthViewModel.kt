@@ -128,9 +128,12 @@ class AuthViewModel(
                     if (profile != null) {
                         _authState.value = AuthState.Authenticated(profile)
                     } else {
+                        // A Firebase session without a verified application profile is not an authenticated app session.
+                        repository.signOut()
                         _authState.value = AuthState.Idle
                     }
                 } catch (e: Exception) {
+                    repository.signOut()
                     _authState.value = AuthState.Idle
                 }
             }
@@ -180,6 +183,8 @@ class AuthViewModel(
                         val verifiedUser = resolveVerifiedProfile(uid, pendingUser)
                         _authState.value = AuthState.Authenticated(verifiedUser)
                     } catch (e: Exception) {
+                        // OTP may have signed Firebase in before profile/role verification failed.
+                        repository.signOut()
                         _authState.value = AuthState.Error(e.localizedMessage ?: "Verification error")
                     }
                 }
@@ -214,6 +219,8 @@ class AuthViewModel(
                 _authState.value = AuthState.Authenticated(userToPersist)
                 onSuccess(userToPersist)
             } catch (e: Exception) {
+                // Never retain a Firebase identity when the requested Customer/Partner role was rejected.
+                repository.signOut()
                 _authState.value = AuthState.Error(e.localizedMessage ?: "Invalid OTP verification code")
             }
         }
@@ -259,6 +266,7 @@ class AuthViewModel(
                 _authState.value = AuthState.Authenticated(adminUser)
                 onSuccess(adminUser)
             } catch (e: Exception) {
+                repository.signOut()
                 val message = e.localizedMessage ?: "Firebase admin verification failed."
                 _authState.value = AuthState.Error(message)
                 onError(message)
