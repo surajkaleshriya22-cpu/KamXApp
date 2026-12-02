@@ -1102,7 +1102,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     if (!allLinesPriced) {
       return res.status(409).json({
         success: false,
-        error: 'A published QuickFix service rate is required before booking. No inspection quote or later price approval is available.'
+        error: 'A published KamXApp service rate is required before booking. No inspection quote or later price approval is available.'
       });
     }
     const totalMinimum = lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0);
