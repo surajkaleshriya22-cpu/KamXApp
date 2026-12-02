@@ -490,6 +490,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const hasCustomerAccess = data.role === 'CUSTOMER' ||
           (Array.isArray(data.roles) && data.roles.includes('CUSTOMER'));
         if (!hasCustomerAccess) {
+          await signOut(auth);
           return { success: false, message: 'This phone number is not registered for customer access. Please contact support.' };
         }
       }
@@ -507,6 +508,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       });
       const registrationResult = await registrationResponse.json().catch(() => ({}));
       if (!registrationResponse.ok || !registrationResult.success || typeof registrationResult.quickFixId !== 'string') {
+        await signOut(auth);
         return { success: false, message: registrationResult.error || 'KamXApp ID could not be issued. Please retry.' };
       }
 
@@ -538,6 +540,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setActiveRole('customer');
       return { success: true };
     } catch (error: any) {
+      await signOut(auth).catch(() => undefined);
       const code = typeof error?.code === 'string' ? error.code : 'unknown';
       // Log only the Firebase error code; never log phone numbers or profile data.
       console.warn('Firebase customer profile save failed:', code);
@@ -636,7 +639,10 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         })
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.success) return { success: false, message: result.error || 'Partner registration could not be completed.' };
+      if (!response.ok || !result.success) {
+        await signOut(auth);
+        return { success: false, message: result.error || 'Partner registration could not be completed.' };
+      }
       const partnerUser: AppUser = {
         uid: firebaseUser.uid,
         phoneNumber: firebaseUser.phoneNumber || params.phoneNumber,
@@ -659,6 +665,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setActiveRole('technician');
       return { success: true, message: result.message || 'Basic partner profile created. KYC approval is pending.' };
     } catch (error) {
+      await signOut(auth).catch(() => undefined);
       console.warn('Secure partner registration request failed:', error);
       return { success: false, message: 'Network or server error. Your partner profile was not confirmed; please try again.' };
     }
@@ -675,8 +682,8 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.success || !result.profile) {
-        // Do not leave a customer or unknown account signed in under the Partner tab.
-        if (response.status === 403 || response.status === 404) await signOut(auth);
+        // A failed server-side role check must never leave an unverified Firebase session active.
+        await signOut(auth);
         return { success: false, message: result.error || 'Registered Channel Partner account could not be verified.' };
       }
       const profile = result.profile;
@@ -721,6 +728,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ? 'Login successful.'
           : 'Login successful. Your partner profile is awaiting approval.' };
     } catch (error) {
+      await signOut(auth).catch(() => undefined);
       console.warn('Secure partner sign-in failed:', error);
       return { success: false, message: 'Network or server error. Please try partner login again.' };
     }
