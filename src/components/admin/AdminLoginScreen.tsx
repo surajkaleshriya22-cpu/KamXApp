@@ -18,7 +18,7 @@ import {
   Check
 } from 'lucide-react';
 import { useQuickFix } from '../../context/QuickFixContext';
-import { isAuthorizedAdminEmail, AUTHORIZED_ADMIN_EMAILS } from '../../types';
+import { isAuthorizedAdminEmail } from '../../types';
 
 interface AdminLoginScreenProps {
   onBackToApp?: () => void;
