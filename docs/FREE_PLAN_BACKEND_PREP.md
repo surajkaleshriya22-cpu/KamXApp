@@ -5,7 +5,7 @@ This document records work that can be completed without enabling Firebase billi
 ## Current verified boundary
 
 - Firebase project is on the Spark (no-cost) plan.
-- `firebase.json` currently deploys Firestore rules only; there is no Functions deployment configured.
+- `firebase.json` maps both Firestore rules (`firestore.rules`) and Storage rules (`storage.rules`); there is no Functions deployment configured. These rule files are source configuration only until explicitly deployed to Firebase.
 - The current Firestore rules intentionally keep booking assignment, OTP issuance/verification, wallet/ledger, payouts, refunds, and other sensitive writes server-owned.
 - The web OTP flow currently reports that secure Firebase phone verification is not connected; it must not pretend an SMS was sent.
 - The Android client contains Firebase Phone Auth integration, but real SMS delivery still requires physical-device testing.
