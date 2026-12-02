@@ -129,7 +129,7 @@ const authenticateFirebaseUser = async (req: Request, res: Response, next: NextF
 };
 
 const requireServerAdmin = (req: Request, res: Response, next: NextFunction) => {
-  if (!(req as AuthenticatedRequest).firebaseUser?.admin) {
+  if ((req as AuthenticatedRequest).firebaseUser?.admin !== true) {
     return res.status(403).json({ success: false, error: 'Server-side admin permission required.' });
   }
   return next();
