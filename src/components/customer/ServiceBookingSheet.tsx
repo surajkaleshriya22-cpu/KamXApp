@@ -212,7 +212,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
         return {
           serviceId: line.serviceId, title: line.service!.title, quantity: Number(line.quantity), unit: billing.unit,
           priced: true, minimum: data.quote.totalMinimum, maximum: data.quote.totalMaximum,
-          materialsIncluded: false, source: data.source?.name || 'Published QuickFix rate',
+          materialsIncluded: false, source: data.source?.name || 'Published service rate',
           unitRateMinimum: data.quote.rateMinimum, unitRateMaximum: data.quote.rateMaximum,
           baseFee: data.quote.baseFee, minimumCharge: data.quote.minimumCharge,
           appliedAdjustmentPercent: data.quote.appliedAdjustmentPercent
@@ -280,7 +280,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
         key: order.keyId,
         amount: order.amount,
         currency: 'INR',
-        name: 'QuickFix India',
+        name: 'KamXApp',
         description: `Service booking ${bookingId}`,
         order_id: order.orderId,
         method: { upi: selectedMethod === 'upi', card: selectedMethod === 'card', netbanking: selectedMethod === 'netbanking', wallet: false },
@@ -372,7 +372,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
           window.alert(`${payment.message} Booking ID: ${bookingId}`);
           return;
         }
-        window.alert(`Payment verified. QuickFix booking confirmed. Booking ID: ${bookingId}`);
+        window.alert(`Payment verified. KamXApp booking confirmed. Booking ID: ${bookingId}`);
       } else {
         window.alert(`Booking request successfully save ho gayi. Request ID: ${bookingId}. Payment service ke baad cash mein hogi.`);
       }
@@ -409,7 +409,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
           <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 flex items-start gap-2.5">
             <Shield className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
             <div className="text-xs text-slate-700">
-              <span className="font-semibold text-blue-900">QuickFix {service.warrantyDays}-Day Warranty:</span> Verified technicians equipped with professional tools. Any rework within warranty is 100% free.
+              <span className="font-semibold text-blue-900">KamXApp {service.warrantyDays}-Day Warranty:</span> Verified technicians equipped with professional tools. Any rework within warranty is 100% free.
             </div>
           </div>
 
@@ -629,7 +629,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
             <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-start gap-2.5">
               <Shield className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
               <p className="text-[10px] text-blue-900 leading-relaxed">
-                UPI payment opens through Razorpay Test Mode when the server is configured. QuickFix marks payment paid only after server-side signature and gateway verification. Gateway payment is not escrow or partner payout.
+                UPI payment opens through Razorpay Test Mode when the server is configured. KamXApp marks payment paid only after server-side signature and gateway verification. Gateway payment is not escrow or partner payout.
               </p>
             </div>
             {paymentMessage && <p className="text-xs text-slate-700" role="status">{paymentMessage}</p>}
@@ -637,10 +637,10 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
 
           {/* Server-approved local quote; no mock starting price is presented as payable. */}
           <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2">
-            <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">QuickFix Service Price</div>
+            <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">KamXApp Service Price</div>
             <div className="text-[11px] text-slate-600">Billing basis: {billingProfile.label} ({billingProfile.hindiLabel}) · {billingProfile.note}</div>
             <button type="button" onClick={fetchRateQuote} disabled={isLoadingQuote} className="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
-              {isLoadingQuote ? 'Loading QuickFix price…' : 'Show QuickFix service price'}
+              {isLoadingQuote ? 'Loading KamXApp price…' : 'Show KamXApp service price'}
             </button>
             {quoteMessage && <p className="text-[11px] text-slate-600" role="status">{quoteMessage}</p>}
             {rateQuote ? (
@@ -651,7 +651,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
                       {line.priced && <div className="text-[10px] text-slate-500">Rate ₹{line.unitRateMinimum}–₹{line.unitRateMaximum}/{line.unit}{line.baseFee > 0 ? ` · Base fee ₹${line.baseFee}` : ''}{line.minimumCharge > 0 ? ` · Minimum charge ₹${line.minimumCharge}` : ''}</div>}
                       {line.priced && line.appliedAdjustmentPercent < 0 && <div className="text-[10px] font-semibold text-emerald-700">Admin rate decrease: {Math.abs(line.appliedAdjustmentPercent)}%</div>}
                       {line.priced && <div className="text-[10px] font-semibold text-amber-800">Materials are not included. Customer must provide all required materials.</div>}
-                      {!line.priced && <div className="text-[10px] text-amber-700">QuickFix rate not published; booking unavailable</div>}
+                      {!line.priced && <div className="text-[10px] text-amber-700">KamXApp rate not published; booking unavailable</div>}
                     </div>
                     <strong className="shrink-0">{line.priced ? `₹${line.minimum} – ₹${line.maximum}` : 'Rate unavailable'}</strong>
                   </div>
@@ -660,12 +660,12 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
                   <span>{rateQuote.allPriced ? 'Service charge' : 'Priced items subtotal'}</span>
                   <strong>₹{rateQuote.totalMinimum} – ₹{rateQuote.totalMaximum}</strong>
                 </div>
-                <div className="text-[10px] text-slate-600">The displayed amount is the published QuickFix service charge. Materials are not included and must be supplied by the customer. Work outside the selected service scope needs a separately agreed price.</div>
-                {rateQuote.allPriced && <label className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-950"><input type="checkbox" checked={priceAccepted} onChange={e => setPriceAccepted(e.target.checked)} className="mt-0.5" /><span><strong>I accept the displayed QuickFix service charge.</strong> Materials are not included and will be supplied by me. No work outside this selected service may begin without my approval.</span></label>}
+                <div className="text-[10px] text-slate-600">The displayed amount is the published KamXApp service charge. Materials are not included and must be supplied by the customer. Work outside the selected service scope needs a separately agreed price.</div>
+                {rateQuote.allPriced && <label className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-950"><input type="checkbox" checked={priceAccepted} onChange={e => setPriceAccepted(e.target.checked)} className="mt-0.5" /><span><strong>I accept the displayed KamXApp service charge.</strong> Materials are not included and will be supplied by me. No work outside this selected service may begin without my approval.</span></label>}
               </>
             ) : (
               <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
-                QuickFix ne abhi har selected service ka published rate जारी नहीं किया है। Rate publish hone tak booking available nahi hogi.
+                KamXApp ne abhi har selected service ka published rate जारी नहीं किया है। Rate publish hone tak booking available nahi hogi.
               </div>
             )}
           </div>
