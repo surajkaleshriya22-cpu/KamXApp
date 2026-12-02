@@ -599,6 +599,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         verifiedEmail.trim().toLowerCase() !== email.trim().toLowerCase() ||
         !isAuthorizedAdminEmail(verifiedEmail)
       ) {
+        await signOut(auth);
         return { success: false, message: 'Admin access denied: a server-issued admin claim and authorized email are required.' };
       }
 
@@ -618,6 +619,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // Firebase Authentication persistence is authoritative; never restore an admin role from localStorage.
       return { success: true };
     } catch (error) {
+      await signOut(auth).catch(() => undefined);
       console.warn('Firebase admin claim verification failed:', error);
       return { success: false, message: 'Unable to verify the Firebase administrator session.' };
     }
