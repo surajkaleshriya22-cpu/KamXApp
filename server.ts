@@ -3656,11 +3656,12 @@ app.post('/api/me/emergency-contacts/send-otp', authenticateFirebaseUser, async 
         !['Family', 'Friend', 'Other'].includes(relationship) || req.body?.consent !== true) {
       return res.status(400).json({ success: false, error: 'Enter a valid different mobile number, relationship, and confirm consent.' });
     }
-    const accountSid = process.env.TWILIO_ACCOUNT_SID?.trim() || '';
-    const authToken = process.env.TWILIO_AUTH_TOKEN?.trim() || '';
-    const fromNumber = process.env.TWILIO_FROM_NUMBER?.trim() || '';
-    if (!/^AC[0-9a-fA-F]{32}$/.test(accountSid) || !authToken || !isValidEmergencyPhone(fromNumber)) {
-      return res.status(503).json({ success: false, error: 'SMS verification is not configured yet. Contact KamXApp support.' });
+    // 2Factor credentials and the OTP hashing pepper are server-only Render secrets.
+    const twoFactorApiKey = process.env.TWOFACTOR_API_KEY?.trim() || '';
+    const twoFactorTemplate = process.env.TWOFACTOR_EMERGENCY_CONTACT_TEMPLATE?.trim() || '';
+    const otpPepper = process.env.EMERGENCY_CONTACT_OTP_PEPPER?.trim() || '';
+    if (!twoFactorApiKey || !twoFactorTemplate || otpPepper.length < 32) {
+      return res.status(503).json({ success: false, error: 'Emergency-contact SMS verification is not configured yet. Contact KamXApp support.' });
     }
     const db = getFirestore(firebaseAdminApp);
     const userRef = db.collection('users').doc(identity.uid);
@@ -3672,7 +3673,7 @@ app.post('/api/me/emergency-contacts/send-otp', authenticateFirebaseUser, async 
     const now = Date.now();
     const otp = String(randomInt(0, 1000000)).padStart(6, '0');
     const salt = String(randomInt(100000000, 999999999));
-    const otpHash = hashEmergencyContactOtp(authToken, identity.uid, phone, salt, otp);
+    const otpHash = hashEmergencyContactOtp(otpPepper, identity.uid, phone, salt, otp);
     const sendAllowed = await db.runTransaction(async transaction => {
       const [contactSnap, contactsSnap, phoneLimitSnap, accountLimitSnap] = await Promise.all([
         transaction.get(contactRef), transaction.get(userRef.collection('emergency_contacts')),
@@ -3719,19 +3720,23 @@ app.post('/api/me/emergency-contacts/send-otp', authenticateFirebaseUser, async 
     if (sendAllowed === 'account_limit') return res.status(429).json({ success: false, error: 'Maximum 5 emergency-contact OTP messages per account per hour reached.' });
     if (sendAllowed === 'max_contacts') return res.status(409).json({ success: false, error: 'You can save up to 3 emergency contacts.' });
     try {
-      const form = new URLSearchParams({ To: phone, From: fromNumber,
-        Body: 'KamXApp: Someone wants to add this number as an emergency contact. If you agree, share this one-time code only with that person: ' + otp + '. Valid for 5 minutes. If you do not agree, ignore this message.' });
-      const providerResponse = await fetch('https://api.twilio.com/2010-04-01/Accounts/' + encodeURIComponent(accountSid) + '/Messages.json', {
-        method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(accountSid + ':' + authToken).toString('base64'),
-          'Content-Type': 'application/x-www-form-urlencoded' }, body: form, signal: AbortSignal.timeout(8000)
+      const providerResponse = await fetch('https://2factor.in/API/V1/OTP/SEND', {
+        method: 'POST',
+        headers: { 'X-API-Key': twoFactorApiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: phone, template_name: twoFactorTemplate, var1: otp }),
+        signal: AbortSignal.timeout(8000)
       });
-      if (!providerResponse.ok) {
-        const providerError = await providerResponse.json().catch(() => ({})) as { code?: number };
-        console.error('Emergency contact OTP SMS rejected:', providerError.code ?? providerResponse.status);
+      const providerResult = await providerResponse.json().catch(() => ({})) as { status?: string; session_id?: string };
+      if (!providerResponse.ok || String(providerResult.status || '').toLowerCase() !== 'sent') {
+        console.error('2Factor emergency-contact OTP rejected:', providerResponse.status);
         await challengeRef.set({ sendStatus: 'failed' }, { merge: true });
-        return res.status(502).json({ success: false, error: 'OTP SMS could not be sent. Check SMS provider configuration.' });
+        return res.status(502).json({ success: false, error: 'OTP SMS could not be sent. Check 2Factor template and account configuration.' });
       }
-      await challengeRef.set({ sendStatus: 'sent' }, { merge: true });
+      await challengeRef.set({
+        sendStatus: 'sent',
+        provider: '2factor',
+        providerSessionId: typeof providerResult.session_id === 'string' ? providerResult.session_id : null
+      }, { merge: true });
       return res.status(202).json({ success: true, message: 'OTP sent. It expires in 5 minutes.' });
     } catch (error) {
       console.error('Emergency contact OTP send failed:', error instanceof Error ? error.name : 'unknown error');
@@ -3749,8 +3754,8 @@ app.post('/api/me/emergency-contacts/verify', authenticateFirebaseUser, async (r
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure account service is unavailable.' });
     const identity = (req as AuthenticatedRequest).firebaseUser!;
     if (!identity.phone_number) return res.status(403).json({ success: false, error: 'Verify your own mobile number before verifying an emergency contact.' });
-    const otpPepper = process.env.TWILIO_AUTH_TOKEN?.trim() || '';
-    if (!otpPepper) return res.status(503).json({ success: false, error: 'OTP verification is temporarily unavailable.' });
+    const otpPepper = process.env.EMERGENCY_CONTACT_OTP_PEPPER?.trim() || '';
+    if (otpPepper.length < 32) return res.status(503).json({ success: false, error: 'OTP verification is temporarily unavailable.' });
     const phone = normalizeEmergencyPhone(req.body?.phoneNumber);
     const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
     if (!isValidEmergencyPhone(phone) || !/^\d{6}$/.test(code)) return res.status(400).json({ success: false, error: 'Enter the same mobile number and 6-digit OTP.' });
