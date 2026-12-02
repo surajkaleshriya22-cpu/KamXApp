@@ -176,7 +176,9 @@ fun ServiceBookingScreen(
                 quoteError = error.localizedMessage ?: if (isEnglish) "Local price could not be loaded." else "स्थानीय रेट नहीं मिल सका।"
             } finally {
                 quoteLoading = false
-            }        }    }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -223,6 +225,20 @@ fun ServiceBookingScreen(
                             color = BrandBlue
                         )
                     }
+                    if (customerQuote?.quoteAvailable == true) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = priceConsentAccepted,
+                                onCheckedChange = { priceConsentAccepted = it }
+                            )
+                            Text(
+                                if (isEnglish) "I accept the displayed service price. Materials will be supplied by me."
+                                else "मैं दिखाए गए सेवा शुल्क को स्वीकार करता/करती हूँ। सामग्री मेरी जिम्मेदारी होगी।",
+                                fontSize = 11.sp,
+                                color = TextPrimary
+                            )
+                        }
+                    }
                     Button(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
@@ -231,9 +247,11 @@ fun ServiceBookingScreen(
                             } else if (!isValidQuantity) {
                                 bookingError = if (isEnglish) "Please enter a quantity greater than 0." else "कृपया मात्रा 0 से अधिक लिखें।"
                             } else if (customerQuote?.quoteAvailable != true) {
-                                bookingError = if (isEnglish) "This service cannot be booked until QuickFix publishes its fixed rate for your area." else "इस क्षेत्र में QuickFix का तय रेट प्रकाशित होने तक यह सेवा बुक नहीं हो सकती।"
+                                bookingError = if (isEnglish) "This service cannot be booked until KamXApp publishes its fixed rate for your area." else "इस क्षेत्र में KamXApp का तय रेट प्रकाशित होने तक यह सेवा बुक नहीं हो सकती।"
+                            } else if (!priceConsentAccepted) {
+                                bookingError = if (isEnglish) "Please review and accept the displayed service price before booking." else "बुकिंग से पहले दिखाया गया सेवा शुल्क देखकर मंजूरी दें।"
                             } else if (customerLatitude == null || customerLongitude == null) {
-                                bookingError = if (isEnglish) "Please share your current GPS location so QuickFix can find an eligible nearby Channel Partner." else "नज़दीकी सही Channel Partner खोजने के लिए कृपया अपनी वर्तमान GPS लोकेशन साझा करें।"
+                                bookingError = if (isEnglish) "Please share your current GPS location so KamXApp can find an eligible nearby Channel Partner." else "नज़दीकी सही Channel Partner खोजने के लिए कृपया अपनी वर्तमान GPS लोकेशन साझा करें।"
                             } else if (address.isBlank()) {
                                 bookingError = if (isEnglish) "Please enter the complete address." else "कृपया पूरा पता लिखें।"
                             } else if (state.isBlank() || district.isBlank() || tehsil.isBlank()) {
@@ -259,7 +277,7 @@ fun ServiceBookingScreen(
                                             customerLatitude = customerLatitude,
                                             customerLongitude = customerLongitude,
                                             paymentMethod = paymentMethod,
-                                            priceConsentAccepted = true,
+                                            priceConsentAccepted = priceConsentAccepted,
                                             acceptedQuoteMinimum = customerQuote?.minimum ?: 0.0,
                                             acceptedQuoteMaximum = customerQuote?.maximum ?: 0.0
                                         ).id.also { pendingBookingId = it }
@@ -270,9 +288,9 @@ fun ServiceBookingScreen(
                                         } else {
                                             val order = createCustomerBookingPaymentOrder(bookingId)
                                             val activity = context.findActivity()
-                                                ?: throw IllegalStateException("Payment screen could not be opened. Please reopen QuickFix.")
+                                                ?: throw IllegalStateException("Payment screen could not be opened. Please reopen KamXApp.")
                                             val options = JSONObject().apply {
-                                                put("name", "QuickFix India")
+                                                put("name", "KamXApp")
                                                 put("description", "Service booking payment")
                                                 put("order_id", order.orderId)
                                                 put("currency", order.currency)
@@ -365,7 +383,7 @@ fun ServiceBookingScreen(
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        "आपकी बुकिंग स्वीकार होने पर सत्यापित पार्टनर मिलेगा। ${service.warrantyDays} दिन की QuickFix गारंटी",
+                        "आपकी बुकिंग स्वीकार होने पर सत्यापित पार्टनर मिलेगा। ${service.warrantyDays} दिन की KamXApp गारंटी",
                         fontSize = 12.sp,
                         color = BrandBlue,
                         fontWeight = FontWeight.Medium
@@ -589,7 +607,7 @@ fun ServiceBookingScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (isEnglish) "3. QuickFix service price" else "3. QuickFix सेवा शुल्क", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
+                    Text(if (isEnglish) "3. KamXApp service price" else "3. KamXApp सेवा शुल्क", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
                     when {
                         quoteLoading -> Text(if (isEnglish) "Checking the approved rate for your area…" else "आपके क्षेत्र का मंजूर रेट जाँचा जा रहा है…", color = TextSecondary, fontSize = 12.sp)
                         quoteError != null -> Text(quoteError!!, color = Color(0xFFB45309), fontSize = 12.sp)
@@ -604,8 +622,8 @@ fun ServiceBookingScreen(
                             Text(if (isEnglish) "Materials are not included. The customer must provide all required materials." else "सेवा शुल्क में सामग्री शामिल नहीं है। सभी आवश्यक सामग्री ग्राहक को स्वयं उपलब्ध करानी होगी।", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                             if (q.rateSourceName.isNotBlank()) Text("${if (isEnglish) "Rate source" else "रेट स्रोत"}: ${q.rateSourceName}", color = TextSecondary, fontSize = 10.sp)
                         }
-                        customerQuote != null -> Text(if (isEnglish) "QuickFix has not published a fixed price for this service and area yet. Booking will open once the rate is published." else "इस सेवा और क्षेत्र के लिए QuickFix का तय रेट अभी प्रकाशित नहीं है। रेट प्रकाशित होने पर बुकिंग उपलब्ध होगी।", color = Color(0xFFB45309), fontSize = 12.sp)
-                        else -> Text(if (isEnglish) "QuickFix has not published a fixed price for this service and area yet. Booking will open once the rate is published." else "इस सेवा और क्षेत्र के लिए QuickFix का तय रेट अभी प्रकाशित नहीं है। रेट प्रकाशित होने पर बुकिंग उपलब्ध होगी।", color = Color(0xFFB45309), fontSize = 12.sp)
+                        customerQuote != null -> Text(if (isEnglish) "KamXApp has not published a fixed price for this service and area yet. Booking will open once the rate is published." else "इस सेवा और क्षेत्र के लिए KamXApp का तय रेट अभी प्रकाशित नहीं है। रेट प्रकाशित होने पर बुकिंग उपलब्ध होगी।", color = Color(0xFFB45309), fontSize = 12.sp)
+                        else -> Text(if (isEnglish) "KamXApp has not published a fixed price for this service and area yet. Booking will open once the rate is published." else "इस सेवा और क्षेत्र के लिए KamXApp का तय रेट अभी प्रकाशित नहीं है। रेट प्रकाशित होने पर बुकिंग उपलब्ध होगी।", color = Color(0xFFB45309), fontSize = 12.sp)
                     }
                     Text(if (isEnglish) "Materials are not included. The customer must provide all required materials." else "सेवा शुल्क में सामग्री शामिल नहीं है। सभी आवश्यक सामग्री ग्राहक को स्वयं उपलब्ध करानी होगी।", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                 }
@@ -673,7 +691,7 @@ fun ServiceBookingScreen(
                 }
             }
 
-            // QuickFix Admin Escrow Buyer Protection Badge
+            // KamXApp Admin Escrow Buyer Protection Badge
             Surface(
                 color = Color(0xFFEFF6FF),
                 shape = RoundedCornerShape(12.dp),
@@ -711,7 +729,7 @@ fun ServiceBookingScreen(
                             }
                         }
                         Text(
-                            if (isEnglish) "Cash is paid after service completion. If you choose UPI, card or Net Banking, QuickFix creates a server-side Razorpay order and marks the booking paid only after server verification." else "Cash चुनने पर सेवा पूरी होने के बाद भुगतान करें। UPI, कार्ड या नेट बैंकिंग चुनने पर QuickFix सर्वर Razorpay ऑर्डर बनाता है और सर्वर से पुष्टि होने के बाद ही बुकिंग को Paid करता है।",
+                            if (isEnglish) "Cash is paid after service completion. If you choose UPI, card or Net Banking, KamXApp creates a server-side Razorpay order and marks the booking paid only after server verification." else "Cash चुनने पर सेवा पूरी होने के बाद भुगतान करें। UPI, कार्ड या नेट बैंकिंग चुनने पर KamXApp सर्वर Razorpay ऑर्डर बनाता है और सर्वर से पुष्टि होने के बाद ही बुकिंग को Paid करता है।",
                             fontSize = 11.sp,
                             color = Color(0xFF1E40AF),
                             lineHeight = 15.sp
