@@ -487,8 +487,11 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const existing = await getDoc(profileRef);
       if (existing.exists()) {
         const data = existing.data();
-        const hasCustomerAccess = data.role === 'CUSTOMER' ||
-          (Array.isArray(data.roles) && data.roles.includes('CUSTOMER'));
+        const primaryRole = typeof data.role === 'string' ? data.role.trim().toUpperCase() : '';
+        const profileRoles = Array.isArray(data.roles)
+          ? data.roles.filter((role): role is string => typeof role === 'string').map(role => role.trim().toUpperCase())
+          : [];
+        const hasCustomerAccess = primaryRole === 'CUSTOMER' || profileRoles.includes('CUSTOMER');
         if (!hasCustomerAccess) {
           await signOut(auth);
           return { success: false, message: 'This phone number is not registered for customer access. Please contact support.' };
