@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getIdTokenResult } from 'firebase/auth';
+import { getIdTokenResult, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import {
   Shield,
@@ -28,9 +28,8 @@ interface AdminLoginScreenProps {
 export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp }) => {
   const { authenticateVerifiedAdmin, setActiveRole } = useQuickFix();
 
-  const [adminEmail, setAdminEmail] = useState('surajkaleshriya22@gmail.com');
-  const [adminPhone, setAdminPhone] = useState('+91 98000 12345');
-  const [rememberMe, setRememberMe] = useState(true);
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -59,14 +58,15 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp 
       return;
     }
 
-    const firebaseUser = auth.currentUser;
-    if (!firebaseUser) {
-      setErrorMessage('Admin sign-in required: first sign in through Firebase Authentication.');
+    if (!adminEmail.trim() || !adminPassword) {
+      setErrorMessage('Enter your authorized Firebase admin email and password.');
       return;
     }
 
     setIsLoading(true);
     try {
+      const credential = await signInWithEmailAndPassword(auth, adminEmail.trim().toLowerCase(), adminPassword);
+      const firebaseUser = credential.user;
       const tokenResult = await getIdTokenResult(firebaseUser, true);
       const tokenEmail = (tokenResult.claims.email as string | undefined) || firebaseUser.email || '';
       const emailMatches = tokenEmail.trim().toLowerCase() === adminEmail.trim().toLowerCase();
@@ -74,13 +74,15 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp 
         const nextFail = failedAttempts + 1;
         setFailedAttempts(nextFail);
         if (nextFail >= 3) setLockoutTimer(60);
-        setErrorMessage('Access denied. This signed-in Firebase account does not have the required administrator custom claim.');
+        await signOut(auth);
+        setAdminPassword('');
+        setErrorMessage('Access denied. This Firebase account does not have the required administrator custom claim.');
         return;
       }
 
       const result = await authenticateVerifiedAdmin({
         displayName: firebaseUser.displayName || tokenEmail,
-        phoneNumber: firebaseUser.phoneNumber || adminPhone,
+        phoneNumber: firebaseUser.phoneNumber || '',
         email: tokenEmail,
         city: ''
       });
@@ -89,10 +91,19 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp 
         setErrorMessage(result.message || 'Admin authentication was rejected.');
         return;
       }
+      setAdminPassword('');
       setActiveRole('admin');
       setSuccessMessage('Firebase administrator identity verified.');
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Firebase admin verification failed.');
+      await signOut(auth).catch(() => undefined);
+      setAdminPassword('');
+      const code = typeof error === 'object' && error !== null && 'code' in error ? String((error as {code: unknown}).code) : '';
+      const message = code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found'
+        ? 'Email or password is incorrect.'
+        : code === 'auth/too-many-requests'
+          ? 'Firebase temporarily blocked sign-in attempts. Wait and try again later.'
+          : 'Firebase admin sign-in could not be completed. Check the credentials and Firebase configuration.';
+      setErrorMessage(message);
     } finally {
       setIsLoading(false);
     }
@@ -173,19 +184,20 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp 
             </div>
           </div>
 
-          {/* Admin Phone */}
+          {/* Firebase password */}
           <div>
             <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-              Registered Mobile Number
+              Firebase Admin Password
             </label>
             <div className="relative">
-              <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
               <input
-                type="text"
+                type="password"
                 required
-                value={adminPhone}
-                onChange={e => setAdminPhone(e.target.value)}
-                placeholder="+91 98000 12345"
+                autoComplete="current-password"
+                value={adminPassword}
+                onChange={e => setAdminPassword(e.target.value)}
+                placeholder="Enter your Firebase password"
                 className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
               />
             </div>
@@ -193,19 +205,6 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp 
 
           <div className="rounded-xl border border-blue-900 bg-blue-950/40 p-3 text-[11px] text-blue-200">
             Admin access is verified by Firebase Authentication and a server-issued admin custom claim. Client-side passcodes and static PINs are not accepted.
-          </div>
-
-          {/* Remember Me */}
-          <div className="flex items-center justify-between text-xs pt-1">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={e => setRememberMe(e.target.checked)}
-                className="rounded border-slate-700 bg-slate-900 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5"
-              />
-              <span className="text-slate-300 text-[11px]">Remember Encrypted Admin Session</span>
-            </label>
           </div>
 
           {/* Error Message */}
