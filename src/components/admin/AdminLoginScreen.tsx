@@ -6,7 +6,6 @@ import {
   Lock,
   KeyRound,
   Mail,
-  Phone,
   Eye,
   EyeOff,
   CheckCircle2,
