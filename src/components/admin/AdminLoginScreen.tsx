@@ -87,6 +87,7 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp 
       });
 
       if (!result.success) {
+        await signOut(auth).catch(() => undefined);
         setErrorMessage(result.message || 'Admin authentication was rejected.');
         return;
       }
