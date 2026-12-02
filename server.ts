@@ -3759,7 +3759,7 @@ app.post('/api/bookings/:bookingId/sos', authenticateFirebaseUser, async (req: R
       emergencyContactSmsStatus, emergencyContactSmsSent, emergencyContactSmsFailed,
       message: emergencyContactSmsSent > 0
         ? 'आपकी सुरक्षा रिपोर्ट दर्ज हुई है। Admin और verified emergency contacts को SMS provider ने request स्वीकार की है; handset delivery की guarantee नहीं है। यह police/ambulance dispatch नहीं है। तत्काल खतरे में 112 पर सीधे कॉल करें।'
-        : 'आपकी सुरक्षा रिपोर्ट QuickFix में दर्ज हुई है। Admin SMS: ' + adminSmsStatus +
+        : 'आपकी सुरक्षा रिपोर्ट KamXApp में दर्ज हुई है। Admin SMS: ' + adminSmsStatus +
           '; emergency contact SMS: ' + emergencyContactSmsStatus +
           '. Emergency services को सूचना नहीं भेजी गई है। तत्काल खतरे में 112 पर सीधे कॉल करें।'
     });
@@ -3840,7 +3840,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`QuickFix Server active at http://0.0.0.0:${PORT}`);
+    console.log(`KamXApp Server active at http://0.0.0.0:${PORT}`);
     void runFirestoreStartupProbe();
   });
 }
