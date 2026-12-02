@@ -213,12 +213,17 @@ class AuthRepository(
         if (!snapshot.exists()) return null
         val data = snapshot.data ?: return null
 
-        val roleStr = data["role"] as? String ?: "CUSTOMER"
+        // Never infer Customer access from a missing or unknown role field.
+        // The Firestore profile must explicitly declare one of the supported roles.
+        val roleStr = (data["role"] as? String)?.trim()?.uppercase()
+            ?.takeIf { it in setOf("CUSTOMER", "CHANNEL_PARTNER", "TECHNICIAN", "ADMIN") }
+            ?: throw SecurityException("Account role is missing or invalid. Please contact support.")
         val roles = (data["roles"] as? List<*>)?.filterIsInstance<String>() ?: listOf(roleStr)
-        val role = when (roleStr.uppercase()) {
+        val role = when (roleStr) {
             "CHANNEL_PARTNER", "TECHNICIAN" -> UserRole.TECHNICIAN
             "ADMIN" -> UserRole.ADMIN
-            else -> UserRole.CUSTOMER
+            "CUSTOMER" -> UserRole.CUSTOMER
+            else -> throw SecurityException("Account role is invalid. Please contact support.")
         }
 
         @Suppress("UNCHECKED_CAST")
