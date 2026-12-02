@@ -112,6 +112,13 @@ class AuthViewModel(
                     _authState.value = AuthState.Loading
                     val adminProfile = repository.getAdminUser(repository.currentUserEmail.orEmpty())
                     val storedProfile = if (adminProfile != null) adminProfile else repository.getUserProfile(uid)
+                    // A Firestore document's "ADMIN" role is never sufficient on its own.
+                    // Admin access must be backed by the server-issued Firebase custom claim.
+                    if (adminProfile == null && storedProfile?.role == UserRole.ADMIN) {
+                        repository.signOut()
+                        _authState.value = AuthState.Idle
+                        return@launch
+                    }
                     // Older Customer accounts can already have a valid Firebase session
                     // while their server-issued KamXApp account ID is missing. Repair that
                     // profile through the authenticated registration API before showing it.
