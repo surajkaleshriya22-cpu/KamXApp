@@ -2591,7 +2591,7 @@ app.post('/api/audio/transcribe', authenticateFirebaseUser, async (req: Request,
 });
 
 // 3. Service Jingle / Audio Generation with lyria-3-clip-preview
-app.post('/api/music/generate', async (req: Request, res: Response) => {
+app.post('/api/music/generate', authenticateFirebaseUser, async (req: Request, res: Response) => {
   try {
     const { prompt } = req.body;
     const musicPrompt = prompt || 'Create a cheerful 15-second upbeat brand jingle for KamXApp home services with acoustic guitar and pleasant chimes.';
@@ -3312,7 +3312,7 @@ app.post('/api/admin/partners/:partnerUid/review', authenticateFirebaseUser, req
 // partner/customer profiles, verification decisions, bookings and audit history remain.
 app.post('/api/internal/kyc-document-expiry', async (req: Request, res: Response) => {
   const configuredToken = process.env.KYC_EXPIRY_JOB_TOKEN || '';
-  const suppliedToken = req.header('authorization')?.replace(/^Bearer\\s+/i, '') || '';
+  const suppliedToken = extractBearerToken(req.headers.authorization) || '';
   const expected = Buffer.from(configuredToken);
   const supplied = Buffer.from(suppliedToken);
   if (!configuredToken || expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
