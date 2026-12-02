@@ -489,7 +489,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const data = existing.data();
         const hasCustomerAccess = data.role === 'CUSTOMER' ||
           (Array.isArray(data.roles) && data.roles.includes('CUSTOMER'));
-        if (!hasCustomerAccess || data.isVerified !== false) {
+        if (!hasCustomerAccess) {
           return { success: false, message: 'This phone number is not registered for customer access. Please contact support.' };
         }
       }
