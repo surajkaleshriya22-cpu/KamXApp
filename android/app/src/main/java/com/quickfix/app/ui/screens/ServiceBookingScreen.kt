@@ -67,6 +67,19 @@ fun ServiceBookingScreen(
     val isEnglish = LocalQuickFixLanguage.current.value == "en"
 
     val service = services.find { it.id == serviceId } ?: services.first()
+    val quantityLabel = when (service.id) {
+        "elec-switch", "elec-light-install" -> if (isEnglish) "Quantity (points / fittings)" else "मात्रा (पॉइंट / फिटिंग)"
+        "elec-fan", "elec-fan-install", "elec-mcb-install" -> if (isEnglish) "Quantity (fans / units)" else "मात्रा (पंखे / यूनिट)"
+        "driver" -> if (isEnglish) "Quantity (hours)" else "मात्रा (घंटे)"
+        "laundry" -> if (isEnglish) "Quantity (kg / pieces)" else "मात्रा (किलो / कपड़े)"
+        "bike-taxi" -> if (isEnglish) "Quantity (kilometres)" else "मात्रा (किलोमीटर)"
+        else -> if (isEnglish) "Quantity (visits / jobs)" else "मात्रा (विजिट / काम)"
+    }
+    val quantityHelp = when (service.id) {
+        "elec-switch", "elec-light-install" -> if (isEnglish) "Enter the number of points or fittings. Materials are separate." else "पॉइंट या फिटिंग की संख्या भरें। सामग्री अलग रहेगी।"
+        "elec-fan", "elec-fan-install", "elec-mcb-install" -> if (isEnglish) "Enter the number of units to install or repair." else "लगाने या मरम्मत की यूनिट की संख्या भरें।"
+        else -> if (isEnglish) "Enter 1 for a single visit or job." else "एक विजिट या काम के लिए 1 लिखें।"
+    }
 
     val defaultAddress = ""
 
@@ -576,8 +589,8 @@ fun ServiceBookingScreen(
                         value = quantity,
                         onValueChange = { quantity = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(if (isEnglish) "Quantity (hours / kg / km etc.)" else "मात्रा (घंटे / किलो / किलोमीटर आदि)") },
-                        supportingText = { Text(if (isEnglish) "Enter 1 for a visit or inspection only" else "सिर्फ विजिट या जाँच के लिए 1 लिखें") },
+                        label = { Text(quantityLabel) },
+                        supportingText = { Text(quantityHelp) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         isError = quantity.isNotBlank() && !isValidQuantity
