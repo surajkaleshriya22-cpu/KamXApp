@@ -568,11 +568,21 @@ fun BookingsTab(
         }
         items(bookings) { booking ->
             val customerProfile = customers.firstOrNull { it.uid == booking.customerUid }
-            val displayCustomerName = booking.customerName.ifBlank { customerProfile?.displayName.orEmpty() }
+            val savedBookingName = booking.customerName.trim()
+            val displayCustomerName = if (savedBookingName.isBlank() || savedBookingName.equals("QuickFix Customer", ignoreCase = true) || savedBookingName.equals("KamXApp Customer", ignoreCase = true)) {
+                customerProfile?.displayName?.takeIf { it.isNotBlank() } ?: "Name not available"
+            } else savedBookingName
             val displayCustomerPhone = booking.customerPhone.ifBlank { customerProfile?.phoneNumber.orEmpty() }
             val displayAddress = booking.customerAddress.trim()
-            val displayServiceArea = listOf(booking.city, booking.tehsil, booking.district, booking.state, booking.pincode)
-                .filter { it.isNotBlank() }.distinct().joinToString(", ")
+            val addressLower = displayAddress.lowercase()
+            val cityLower = booking.city.trim().lowercase()
+            val hasConflictingCity = cityLower.isNotBlank() && addressLower.isNotBlank() &&
+                !addressLower.contains(cityLower) &&
+                listOf("indore", "bhopal", "bengaluru", "bangalore", "delhi", "mumbai", "pune", "jaipur")
+                    .any { addressLower.contains(it) && it != cityLower }
+            val displayServiceArea = if (hasConflictingCity) "" else
+                listOf(booking.city, booking.tehsil, booking.district, booking.state, booking.pincode)
+                    .filter { it.isNotBlank() }.distinct().joinToString(", ")
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardBg),
                 shape = RoundedCornerShape(10.dp),
@@ -581,7 +591,7 @@ fun BookingsTab(
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(booking.id, fontWeight = FontWeight.Bold, color = BrandBlue, fontSize = 13.sp)
+                        Text("BK-${booking.id.filter { it.isLetterOrDigit() }.takeLast(6).uppercase()}", fontWeight = FontWeight.Bold, color = BrandBlue, fontSize = 13.sp)
                         Surface(
                             color = when (booking.status) {
                                 "completed" -> Color(0xFFDCFCE7)
