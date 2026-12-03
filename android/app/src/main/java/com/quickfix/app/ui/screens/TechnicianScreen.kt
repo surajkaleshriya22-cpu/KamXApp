@@ -195,19 +195,45 @@ fun TechnicianScreen(
 
     LaunchedEffect(Unit) {
         viewModel.loadPartnerDispatchSettings()
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
-        if (uid == null) {
+        val user = FirebaseAuth.getInstance().currentUser
+        if (user == null) {
             tradesLoadMessage = "Partner खाते में लॉगिन करें।"
         } else {
-            FirebaseFirestore.getInstance().collection("users").document(uid).get()
-                .addOnSuccessListener { profile ->
-                    registeredTrades = (profile.get("trades") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                    partnerQuickFixId = profile.getString("partnerQuickFixId")
-                        ?.takeIf { it.isNotBlank() }
-                        ?: profile.getString("quickFixId").orEmpty()
-                    tradesLoadMessage = if (registeredTrades.isEmpty()) "आपकी सेवाएँ अभी प्रोफ़ाइल में दर्ज नहीं हैं।" else ""
+            try {
+                // Use the trusted profile API; it repairs or allocates a missing permanent Partner ID.
+                val token = user.getIdToken(true).await().token
+                    ?: error("Secure sign-in token unavailable.")
+                val result = withContext(Dispatchers.IO) {
+                    val connection = java.net.URL("${ApiConfig.BASE_URL}/api/partners/profile")
+                        .openConnection() as java.net.HttpURLConnection
+                    try {
+                        connection.requestMethod = "GET"
+                        connection.setRequestProperty("Authorization", "Bearer $token")
+                        connection.connectTimeout = 15000
+                        connection.readTimeout = 20000
+                        val status = connection.responseCode
+                        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        val json = org.json.JSONObject(body)
+                        if (status !in 200..299 || !json.optBoolean("success")) {
+                            error(json.optString("error").ifBlank { "Partner profile could not be loaded (HTTP $status)." })
+                        }
+                        json.optJSONObject("profile") ?: error("Partner profile response is incomplete.")
+                    } finally {
+                        connection.disconnect()
+                    }
                 }
-                .addOnFailureListener { tradesLoadMessage = "सेवाएँ लोड नहीं हो सकीं। इंटरनेट जाँचें।" }
+                registeredTrades = buildList {
+                    val trades = result.optJSONArray("trades")
+                    if (trades != null) for (index in 0 until trades.length()) {
+                        trades.optString(index).takeIf { it.isNotBlank() }?.let(::add)
+                    }
+                }
+                partnerQuickFixId = result.optString("quickFixId").replace(Regex("^QFP-"), "KXP-")
+                tradesLoadMessage = if (registeredTrades.isEmpty()) "आपकी सेवाएँ अभी प्रोफ़ाइल में दर्ज नहीं हैं।" else ""
+            } catch (error: Exception) {
+                tradesLoadMessage = error.message ?: "Partner ID और सेवाएँ लोड नहीं हो सकीं।"
+            }
         }
     }
 
