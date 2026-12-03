@@ -627,13 +627,16 @@ fun BookingsTab(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(booking.serviceTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = TextPrimary)
                     Text("Customer: ${displayCustomerName.ifBlank { "Name not available" }}", fontSize = 12.sp, color = TextSecondary)
+                    customerProfile?.quickFixId?.takeIf { it.isNotBlank() }?.let {
+                        Text("Customer ID: $it", fontSize = 11.sp, color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                    }
                     Text("Assigned: ${booking.technicianName?.takeIf { it.isNotBlank() } ?: "Pending Allocation"}", fontSize = 12.sp, color = TextSecondary)
                     Text(
                         when {
                             booking.totalAmount > 0 -> "Booking total: ₹${booking.totalAmount}"
                             booking.quoteMinimum > 0.0 && booking.quoteMaximum > booking.quoteMinimum -> "Approved rate estimate: ₹${booking.quoteMinimum.toInt()}–₹${booking.quoteMaximum.toInt()}"
                             booking.quoteMinimum > 0.0 -> "Approved rate estimate: ₹${booking.quoteMinimum.toInt()}"
-                            else -> "Booking total: Not recorded"
+                            else -> "Legacy booking: no saved approved price snapshot"
                         },
                         fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DeepBlue
                     )
