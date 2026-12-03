@@ -346,7 +346,7 @@ app.get('/api/rates/quote', authenticateFirebaseUser, async (req: Request, res: 
     const cards = snapshot.docs
       .map(item => ({ id: item.id, ...item.data() } as LocationRateCard))
       .filter(card => card.state.trim().toLocaleLowerCase('en-IN') === state.toLocaleLowerCase('en-IN')
-        && card.district.trim().toLocaleLowerCase('en-IN') === district.toLocaleLowerCase('en-IN')
+        && card.district.trim().toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') === district.toLocaleLowerCase('en-IN').replace(/\s+division$/i, '')
         && card.serviceCategory === serviceCategory
         && card.unit === unit);
     const card = resolveLocationRateCard(cards, { state, district, city, tehsil }, serviceCategory, serviceId, unit, date);
@@ -973,7 +973,7 @@ app.get('/api/bookings/quote', authenticateFirebaseUser, async (req: Request, re
     const snapshot = await db.collection('rate_cards').where('approvalStatus', '==', 'approved').limit(500).get();
     const cards = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as LocationRateCard))
       .filter(card => card.state.trim().toLocaleLowerCase('en-IN') === state.toLocaleLowerCase('en-IN') &&
-        card.district.trim().toLocaleLowerCase('en-IN') === district.toLocaleLowerCase('en-IN') &&
+        card.district.trim().toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') === district.toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') &&
         card.serviceCategory === service.category && card.unit === billing.unit);
     const card = resolveLocationRateCard(cards, { state, district, city, tehsil }, service.category, service.id, billing.unit, date);
     if (!card) return res.json({ success: true, quoteAvailable: false, pricingStatus: 'inspection_quote_required',
@@ -1077,7 +1077,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     }> = resolvedLines.map(({ service, quantity, billing }) => {
       const matchingCards = approvedCards.filter(card =>
         card.state.trim().toLocaleLowerCase('en-IN') === serviceArea.state.trim().toLocaleLowerCase('en-IN') &&
-        card.district.trim().toLocaleLowerCase('en-IN') === serviceArea.district.trim().toLocaleLowerCase('en-IN') &&
+        card.district.trim().toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') === serviceArea.district.trim().toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') &&
         card.serviceCategory === service.category && card.unit === billing.unit);
       const card = resolveLocationRateCard(
         matchingCards,
