@@ -570,16 +570,26 @@ fun BookingsTab(
             val customerProfile = customers.firstOrNull { it.uid == booking.customerUid }
             val savedBookingName = booking.customerName.trim()
             val displayCustomerName = if (savedBookingName.isBlank() || savedBookingName.equals("QuickFix Customer", ignoreCase = true) || savedBookingName.equals("KamXApp Customer", ignoreCase = true)) {
-                customerProfile?.displayName?.takeIf { it.isNotBlank() } ?: "Name not available"
+                customerProfile?.displayName?.takeIf { it.isNotBlank() }
+                    ?: customerProfile?.phoneNumber?.takeIf { it.isNotBlank() }?.let { "Customer • ${it.takeLast(4)}" }
+                    ?: booking.customerPhone.takeIf { it.isNotBlank() }?.let { "Customer • ${it.takeLast(4)}" }
+                    ?: "Customer name unavailable"
             } else savedBookingName
             val displayCustomerPhone = booking.customerPhone.ifBlank { customerProfile?.phoneNumber.orEmpty() }
             val displayAddress = booking.customerAddress.trim()
             val addressLower = displayAddress.lowercase()
             val cityLower = booking.city.trim().lowercase()
-            val hasConflictingCity = cityLower.isNotBlank() && addressLower.isNotBlank() &&
+            val districtLower = booking.district.trim().lowercase()
+            val canonicalDistrictCity = districtLower.removeSuffix(" division").trim()
+            val districtConflict = districtLower.isNotBlank() && cityLower.isNotBlank() &&
+                canonicalDistrictCity.isNotBlank() &&
+                (districtLower.contains("indore") || districtLower.contains("bhopal")) &&
+                cityLower != canonicalDistrictCity && !districtLower.startsWith("$cityLower ")
+            val addressConflict = cityLower.isNotBlank() && addressLower.isNotBlank() &&
                 !addressLower.contains(cityLower) &&
                 listOf("indore", "bhopal", "bengaluru", "bangalore", "delhi", "mumbai", "pune", "jaipur")
                     .any { addressLower.contains(it) && it != cityLower }
+            val hasConflictingCity = districtConflict || addressConflict
             val displayServiceArea = if (hasConflictingCity) "" else
                 listOf(booking.city, booking.tehsil, booking.district, booking.state, booking.pincode)
                     .filter { it.isNotBlank() }.distinct().joinToString(", ")
