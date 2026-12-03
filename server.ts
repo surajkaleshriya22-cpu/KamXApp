@@ -1041,8 +1041,8 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     // Do not persist a stale account/UI city when the booking's selected service
     // area clearly belongs to another district (e.g. Bengaluru + Indore Division).
     const areaDistrict = String(serviceArea.district || '').trim();
-    const districtCity = areaDistrict.replace(/\\s+division$/i, '').trim();
-    const normalizeArea = (value: string) => value.toLocaleLowerCase('en-IN').replace(/\\s+/g, ' ').trim();
+    const districtCity = areaDistrict.replace(/\s+division$/i, '').trim();
+    const normalizeArea = (value: string) => value.toLocaleLowerCase('en-IN').replace(/\s+/g, ' ').trim();
     const cityMatchesDistrict = normalizeArea(requestedCity) === normalizeArea(areaDistrict) ||
       normalizeArea(requestedCity) === normalizeArea(districtCity) ||
       normalizeArea(areaDistrict).startsWith(normalizeArea(requestedCity) + ' ');
