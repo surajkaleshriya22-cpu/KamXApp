@@ -1037,7 +1037,16 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     if (!profile || !hasCustomerAccess) {
       return res.status(403).json({ success: false, error: 'A registered customer profile is required to book a service.' });
     }
-    const bookingCity = (typeof city === 'string' && city.trim() ? city.trim() : String(profile.city || '')).slice(0, 100);
+    const requestedCity = (typeof city === 'string' && city.trim() ? city.trim() : String(profile.city || '')).slice(0, 100);
+    // Do not persist a stale account/UI city when the booking's selected service
+    // area clearly belongs to another district (e.g. Bengaluru + Indore Division).
+    const areaDistrict = String(serviceArea.district || '').trim();
+    const districtCity = areaDistrict.replace(/\\s+division$/i, '').trim();
+    const normalizeArea = (value: string) => value.toLocaleLowerCase('en-IN').replace(/\\s+/g, ' ').trim();
+    const cityMatchesDistrict = normalizeArea(requestedCity) === normalizeArea(areaDistrict) ||
+      normalizeArea(requestedCity) === normalizeArea(districtCity) ||
+      normalizeArea(areaDistrict).startsWith(normalizeArea(requestedCity) + ' ');
+    const bookingCity = (requestedCity && cityMatchesDistrict ? requestedCity : (districtCity || requestedCity)).slice(0, 100);
     const resolvedLines: Array<{ service: (typeof INITIAL_SERVICES)[number]; quantity: number; billing: ReturnType<typeof getBillingProfile> }> = requestedLines.map((line: any) => {
       const service = INITIAL_SERVICES.find((item) => item.id === line.serviceId);
       if (!service) throw new Error('INVALID_BOOKING_SERVICE');
@@ -1122,7 +1131,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     await bookingRef.create({
       id: bookingRef.id,
       customerUid: identity.uid,
-      customerName: String(profile.displayName || '').slice(0, 100),
+      customerName: String(profile.displayName || profile.fullName || profile.name || [profile.firstName, profile.lastName].filter((part) => typeof part === 'string' && part.trim()).join(' ') || '').trim().slice(0, 100),
       customerPhone: identity.phone_number || String(profile.phoneNumber || '').slice(0, 30),
       customerAddress: address.trim(),
       serviceId: primary.service.id,
