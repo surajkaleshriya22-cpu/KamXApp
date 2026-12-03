@@ -395,6 +395,12 @@ fun CustomersTab(customers: List<User>, isEnglish: Boolean) {
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        if (customer.quickFixId.isNotBlank()) "Customer ID: ${customer.quickFixId}" else "Customer ID: Not assigned",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrandBlue
+                    )
                     Text(customer.phoneNumber, fontSize = 13.sp, color = TextSecondary)
                     Text(customer.email, fontSize = 12.sp, color = Color(0xFF64748B))
                     Spacer(modifier = Modifier.height(6.dp))
@@ -455,6 +461,12 @@ fun TechniciansTab(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
                                 Text(tech.displayName, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
+                                Text(
+                                    if (tech.quickFixId.isNotBlank()) "Partner ID: ${tech.quickFixId}" else "Partner ID: Not assigned",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = BrandBlue
+                                )
                                 Text("Trade: ${tech.trades.joinToString(", ")} • ${tech.experienceYears}y exp", fontSize = 12.sp, color = TextSecondary)
                             }
                             Surface(
