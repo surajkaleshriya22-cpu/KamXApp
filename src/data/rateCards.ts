@@ -64,11 +64,15 @@ export function resolveLocationRateCard(
   unit: BillingUnit,
   onDate: string
 ): LocationRateCard | null {
-  const norm = (value?: string) => (value || '').trim().toLocaleLowerCase('en-IN');
+  const norm = (value?: string) => (value || '').trim().toLocaleLowerCase('en-IN').replace(/\\s+/g, ' ');
+  // Some MP location pickers return "Indore Division" while rate cards use
+  // the district label "Indore". Normalize the administrative suffix only;
+  // do not broaden matching across different districts.
+  const normDistrict = (value?: string) => norm(value).replace(/\\s+division$/, '').trim();
   const candidates = cards.filter(card =>
     card.approvalStatus === 'approved' &&
     norm(card.state) === norm(location.state) &&
-    norm(card.district) === norm(location.district) &&
+    normDistrict(card.district) === normDistrict(location.district) &&
     (!card.city || norm(card.city) === norm(location.city)) &&
     (!card.tehsil || norm(card.tehsil) === norm(location.tehsil)) &&
     card.serviceCategory === serviceCategory &&
