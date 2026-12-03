@@ -31,6 +31,15 @@ test('rate lookup selects the most specific approved locality card', () => {
   assert.equal(result?.id, 'rau-specific');
 });
 
+test('rate lookup treats an MP division suffix as the same district label', () => {
+  const result = resolveLocationRateCard(
+    [baseCard],
+    { state: 'Madhya Pradesh', district: 'Indore Division', city: 'Indore' },
+    'electrician', 'elec-fan', 'per_hour', '2026-11-18'
+  );
+  assert.equal(result?.id, baseCard.id);
+});
+
 test('rate lookup never uses draft, expired or wrong location cards', () => {
   const result = resolveLocationRateCard(
     [{ ...baseCard, approvalStatus: 'draft' }, { ...baseCard, id: 'expired', effectiveTo: '2026-10-31' }],
