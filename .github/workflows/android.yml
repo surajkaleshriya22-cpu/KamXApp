@@ -1,4 +1,4 @@
-name: QuickFix India Android APK
+name: KamXApp Android APK
 # Manual dispatch is available; pushes to main also build the current debug APK.
 
 on:
@@ -104,7 +104,7 @@ jobs:
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: ~/.android/debug.keystore
-          key: quickfix-android-debug-keystore-v1
+          key: kamxapp-android-debug-keystore-v1
 
       - name: Create debug signing key when cache is empty
         shell: bash
