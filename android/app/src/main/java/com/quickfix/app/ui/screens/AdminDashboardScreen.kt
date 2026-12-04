@@ -568,6 +568,7 @@ fun BookingsTab(
         }
         items(bookings) { booking ->
             val customerProfile = customers.firstOrNull { it.uid == booking.customerUid }
+            val assignedPartnerProfile = technicians.firstOrNull { it.uid == booking.technicianUid }
             val savedBookingName = booking.customerName.trim()
             val displayCustomerName = if (savedBookingName.isBlank() || savedBookingName.equals("QuickFix Customer", ignoreCase = true) || savedBookingName.equals("KamXApp Customer", ignoreCase = true)) {
                 customerProfile?.displayName?.takeIf { it.isNotBlank() }
@@ -628,7 +629,10 @@ fun BookingsTab(
                     Text(booking.serviceTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = TextPrimary)
                     Text("Customer: ${displayCustomerName.ifBlank { "Name not available" }}", fontSize = 12.sp, color = TextSecondary)
                     customerProfile?.quickFixId?.takeIf { it.isNotBlank() }?.let {
-                        Text("Customer ID: $it", fontSize = 11.sp, color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                        Text("Customer ID: ${it.replace(Regex("^QFC-"), "KXC-")}", fontSize = 11.sp, color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                    }
+                    assignedPartnerProfile?.quickFixId?.takeIf { it.isNotBlank() }?.let {
+                        Text("Partner ID: ${it.replace(Regex("^QFP-"), "KXP-")}", fontSize = 11.sp, color = BrandBlue, fontWeight = FontWeight.SemiBold)
                     }
                     Text("Assigned: ${booking.technicianName?.takeIf { it.isNotBlank() } ?: "Pending Allocation"}", fontSize = 12.sp, color = TextSecondary)
                     Text(
@@ -640,7 +644,16 @@ fun BookingsTab(
                         },
                         fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DeepBlue
                     )
-                    if (displayAddress.isNotBlank()) Text("Address: $displayAddress", fontSize = 11.sp, color = TextSecondary)
+                    if (displayAddress.isNotBlank() && !hasConflictingCity) {
+                        Text("Address: $displayAddress", fontSize = 11.sp, color = TextSecondary)
+                    } else if (hasConflictingCity) {
+                        Text(
+                            if (isEnglish) "Address and selected service city do not match. Verify the customer address before dispatch." else "पते और चुने गए सेवा-शहर में मेल नहीं है। पार्टनर भेजने से पहले ग्राहक का पता सत्यापित करें।",
+                            fontSize = 11.sp,
+                            color = Color(0xFFB45309),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                     if (displayServiceArea.isNotBlank()) Text("Service area: $displayServiceArea", fontSize = 11.sp, color = TextSecondary)
                     if (booking.scheduledDate.isNotBlank() || booking.scheduledTimeSlot.isNotBlank()) Text("Schedule: ${booking.scheduledDate} ${booking.scheduledTimeSlot}", fontSize = 11.sp, color = TextSecondary)
                     if (displayCustomerPhone.isNotBlank()) Text("Customer phone: $displayCustomerPhone", fontSize = 11.sp, color = TextSecondary)
