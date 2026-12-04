@@ -568,6 +568,7 @@ fun BookingsTab(
         }
         items(bookings) { booking ->
             val customerProfile = customers.firstOrNull { it.uid == booking.customerUid }
+            val assignedPartnerProfile = technicians.firstOrNull { it.uid == booking.technicianUid }
             val savedBookingName = booking.customerName.trim()
             val displayCustomerName = if (savedBookingName.isBlank() || savedBookingName.equals("QuickFix Customer", ignoreCase = true) || savedBookingName.equals("KamXApp Customer", ignoreCase = true)) {
                 customerProfile?.displayName?.takeIf { it.isNotBlank() }
@@ -628,7 +629,10 @@ fun BookingsTab(
                     Text(booking.serviceTitle, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = TextPrimary)
                     Text("Customer: ${displayCustomerName.ifBlank { "Name not available" }}", fontSize = 12.sp, color = TextSecondary)
                     customerProfile?.quickFixId?.takeIf { it.isNotBlank() }?.let {
-                        Text("Customer ID: $it", fontSize = 11.sp, color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                        Text("Customer ID: ${it.replace(Regex("^QFC-"), "KXC-")}", fontSize = 11.sp, color = BrandBlue, fontWeight = FontWeight.SemiBold)
+                    }
+                    assignedPartnerProfile?.quickFixId?.takeIf { it.isNotBlank() }?.let {
+                        Text("Partner ID: ${it.replace(Regex("^QFP-"), "KXP-")}", fontSize = 11.sp, color = BrandBlue, fontWeight = FontWeight.SemiBold)
                     }
                     Text("Assigned: ${booking.technicianName?.takeIf { it.isNotBlank() } ?: "Pending Allocation"}", fontSize = 12.sp, color = TextSecondary)
                     Text(
