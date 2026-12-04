@@ -640,7 +640,16 @@ fun BookingsTab(
                         },
                         fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DeepBlue
                     )
-                    if (displayAddress.isNotBlank()) Text("Address: $displayAddress", fontSize = 11.sp, color = TextSecondary)
+                    if (displayAddress.isNotBlank() && !hasConflictingCity) {
+                        Text("Address: $displayAddress", fontSize = 11.sp, color = TextSecondary)
+                    } else if (hasConflictingCity) {
+                        Text(
+                            if (isEnglish) "Address and selected service city do not match. Verify the customer address before dispatch." else "पते और चुने गए सेवा-शहर में मेल नहीं है। पार्टनर भेजने से पहले ग्राहक का पता सत्यापित करें।",
+                            fontSize = 11.sp,
+                            color = Color(0xFFB45309),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                     if (displayServiceArea.isNotBlank()) Text("Service area: $displayServiceArea", fontSize = 11.sp, color = TextSecondary)
                     if (booking.scheduledDate.isNotBlank() || booking.scheduledTimeSlot.isNotBlank()) Text("Schedule: ${booking.scheduledDate} ${booking.scheduledTimeSlot}", fontSize = 11.sp, color = TextSecondary)
                     if (displayCustomerPhone.isNotBlank()) Text("Customer phone: $displayCustomerPhone", fontSize = 11.sp, color = TextSecondary)
