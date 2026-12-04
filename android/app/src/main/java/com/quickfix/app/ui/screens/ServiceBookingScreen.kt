@@ -1,6 +1,7 @@
 package com.kamxapp.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -660,7 +661,12 @@ fun ServiceBookingScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (isEnglish) "5. Payment method" else "5. भुगतान का तरीका", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = pendingBookingId == null) { paymentMethod = "cash" },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         RadioButton(
                             selected = paymentMethod == "cash",
                             onClick = { if (pendingBookingId == null) paymentMethod = "cash" },
@@ -674,7 +680,12 @@ fun ServiceBookingScreen(
                     listOf(
                         "upi" to "UPI (GPay, PhonePe, Paytm, BHIM)"
                     ).forEach { (method, title) ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = pendingBookingId == null) { paymentMethod = method },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             RadioButton(
                                 selected = paymentMethod == method,
                                 onClick = { if (pendingBookingId == null) paymentMethod = method },
