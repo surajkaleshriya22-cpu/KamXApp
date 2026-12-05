@@ -77,6 +77,9 @@ export function resolveLocationRateCard(
     (!card.tehsil || norm(card.tehsil) === norm(location.tehsil)) &&
     card.serviceCategory === serviceCategory &&
     (!card.serviceId || card.serviceId === serviceId) &&
+    // A published customer rate must never produce a ₹0 service quote.
+    Number.isFinite(card.minimumRate) && card.minimumRate > 0 &&
+    Number.isFinite(card.maximumRate) && card.maximumRate > 0 &&
     card.unit === unit &&
     card.effectiveFrom <= onDate &&
     (!card.effectiveTo || card.effectiveTo >= onDate)
