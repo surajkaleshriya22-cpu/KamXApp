@@ -167,6 +167,46 @@ export const AdminRateCardsSection: React.FC = () => {
     }
   };
 
+  const startEditing = (card: LocationRateCard) => {
+    setEditingCardId(card.id);
+    setForm({
+      state: card.state || '',
+      district: card.district || '',
+      city: card.city || '',
+      tehsil: card.tehsil || '',
+      serviceCategory: card.serviceCategory,
+      serviceId: card.serviceId || '',
+      unit: card.unit,
+      minimumRate: String(card.minimumRate),
+      maximumRate: String(card.maximumRate),
+      minimumCharge: String(card.minimumCharge),
+      baseFee: String(card.baseFee || 0),
+      materialsIncluded: false,
+      effectiveFrom: card.effectiveFrom,
+      effectiveTo: card.effectiveTo || '',
+      sourceName: card.sourceName || '',
+      sourceUrl: card.sourceUrl || '',
+      notes: card.notes || ''
+    });
+    setMessage('Editing selected rate card. Saving changes will publish the approved numeric rate for future bookings.');
+    setError('');
+  };
+
+  const applyPercentageAdjustment = async (card: LocationRateCard) => {
+    setMessage(''); setError('');
+    try {
+      const user = auth.currentUser;
+      if (!user) throw new Error('Please sign in again.');
+      const token = await user.getIdTokenResult(true);
+      if (token.claims.admin !== true) throw new Error('Admin custom claim is missing.');
+      const percent = Number(adjustmentInputs[card.id] ?? String(card.percentageAdjustment ?? 0));
+      if (!Number.isFinite(percent) || percent < -100 || percent > 0) throw new Error('Rate decrease must be between 0% and 100%.');
+      await updateDoc(doc(db, 'rate_cards', card.id), { percentageAdjustment: percent, adjustmentUpdatedBy: user.uid, adjustmentUpdatedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      setMessage(Math.abs(percent) + '% rate decrease saved. New customer quotes and partner job rates use the reduced rate; existing booking price snapshots stay unchanged.');
+      await loadCards();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Percentage adjustment could not be saved.'); }
+  };
+
   const changeStatus = async (card: LocationRateCard, status: RateApprovalStatus) => {
     setMessage('');
     setError('');
