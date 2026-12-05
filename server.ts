@@ -3155,7 +3155,12 @@ app.get('/api/admin/users', authenticateFirebaseUser, requireServerAdmin, async 
         isSuspended: data.isSuspended === true,
         isActive: data.isActive !== false
       };
-      if (role === 'CHANNEL_PARTNER' || role === 'TECHNICIAN' || roles.includes('CHANNEL_PARTNER') || roles.includes('TECHNICIAN')) {
+      const isPartnerAccount = role === 'CHANNEL_PARTNER' || role === 'TECHNICIAN' ||
+        roles.includes('CHANNEL_PARTNER') || roles.includes('TECHNICIAN');
+      const isCustomerAccount = role === 'CUSTOMER' || roles.includes('CUSTOMER');
+      // A user can hold both roles (customer + channel partner). Keep the same
+      // account visible in both Admin directories instead of hiding it as a partner.
+      if (isPartnerAccount) {
         partners.push({
           ...base,
           role: role || 'CHANNEL_PARTNER',
@@ -3169,9 +3174,8 @@ app.get('/api/admin/users', authenticateFirebaseUser, requireServerAdmin, async 
           totalJobsCompleted: Number.isFinite(data.totalJobsCompleted) ? Number(data.totalJobsCompleted) : 0,
           walletBalance: typeof data.walletBalance === 'number' && Number.isFinite(data.walletBalance) ? data.walletBalance : 0
         });
-      } else if (role === 'CUSTOMER' || roles.includes('CUSTOMER')) {
-        customers.push(base);
       }
+      if (isCustomerAccount) customers.push(base);
     });
     return res.json({ success: true, customers, partners, truncated: snapshot.size === 500, limit: 500 });
   } catch (error) {
@@ -3184,11 +3188,11 @@ app.get('/api/admin/users', authenticateFirebaseUser, requireServerAdmin, async 
 app.get('/api/admin/partners', authenticateFirebaseUser, requireServerAdmin, async (_req: Request, res: Response) => {
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure admin service is unavailable.' });
-    const snapshot = await getFirestore(firebaseAdminApp).collection('users')
-      .where('role', 'in', ['CHANNEL_PARTNER', 'TECHNICIAN'])
-      .limit(200)
-      .get();
-    const partners = snapshot.docs.map((doc) => {
+    // Read the bounded user directory and normalize both legacy role fields and
+    // multi-role accounts. A role query alone misses users whose partner role is
+    // stored only in the roles array.
+    const snapshot = await getFirestore(firebaseAdminApp).collection('users').limit(500).get();
+    const partners = snapshot.docs.filter((doc) => hasChannelPartnerRole(doc.data())).map((doc) => {
       const data = doc.data();
       const dispatchEligible = isPartnerEligibleForDispatch(data);
       const dispatchLocation = data.dispatchLocation;
@@ -3223,7 +3227,7 @@ app.get('/api/admin/partners', authenticateFirebaseUser, requireServerAdmin, asy
         createdAt: data.createdAt?.toDate?.()?.toISOString?.() || null
       };
     }).sort((left, right) => (right.createdAt || '').localeCompare(left.createdAt || ''));
-    return res.json({ success: true, partners, limit: 200 });
+    return res.json({ success: true, partners, truncated: snapshot.size === 500, limit: 500 });
   } catch (error) {
     console.error('Admin Channel Partner directory lookup failed:', error);
     return res.status(500).json({ success: false, error: 'Channel Partner directory could not be loaded.' });
@@ -3235,12 +3239,11 @@ app.get('/api/admin/partners', authenticateFirebaseUser, requireServerAdmin, asy
 app.get('/api/admin/partners/pending', authenticateFirebaseUser, requireServerAdmin, async (_req: Request, res: Response) => {
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure admin service is unavailable.' });
-    const snapshot = await getFirestore(firebaseAdminApp).collection('users')
-      .where('role', '==', 'CHANNEL_PARTNER')
-      .where('approvalStatus', '==', 'pending_audit')
-      .limit(100)
-      .get();
-    const partners = snapshot.docs.map((doc) => {
+    const snapshot = await getFirestore(firebaseAdminApp).collection('users').limit(500).get();
+    const partners = snapshot.docs.filter((doc) => {
+      const data = doc.data();
+      return hasChannelPartnerRole(data) && data.approvalStatus === 'pending_audit';
+    }).slice(0, 100).map((doc) => {
       const data = doc.data();
       return {
         uid: doc.id,
