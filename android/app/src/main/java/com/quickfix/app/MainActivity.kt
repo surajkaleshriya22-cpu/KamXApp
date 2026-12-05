@@ -175,7 +175,13 @@ fun QuickFixNavHost(
 
     NavHost(navController = navController, startDestination = startDest) {
         composable("customer_home") {
-            CustomerHomeScreen(navController = navController, viewModel = quickFixViewModel)
+            CustomerHomeScreen(
+                navController = navController,
+                viewModel = quickFixViewModel,
+                customerId = (authState as? AuthState.Authenticated)?.user
+                    ?.takeIf { it.role == com.kamxapp.app.data.model.UserRole.CUSTOMER }
+                    ?.quickFixId.orEmpty()
+            )
         }
         composable("auth_screen") {
             AuthScreen(navController = navController, authViewModel = authViewModel)
@@ -212,6 +218,7 @@ fun QuickFixNavHost(
             TechnicianScreen(
                 navController = navController,
                 viewModel = quickFixViewModel,
+                authViewModel = authViewModel,
                 initialBookingId = entry.arguments?.getString("bookingId")
             )
         }

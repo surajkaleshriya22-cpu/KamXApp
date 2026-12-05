@@ -44,7 +44,8 @@ private val TextSecondary = Color(0xFF64748B)
 @Composable
 fun CustomerHomeScreen(
     navController: NavController,
-    viewModel: QuickFixViewModel
+    viewModel: QuickFixViewModel,
+    customerId: String = ""
 ) {
     val context = LocalContext.current
     var sosStatus by remember { mutableStateOf("") }
@@ -197,6 +198,20 @@ fun CustomerHomeScreen(
                                 languagePrefs.edit().putString("app_language", "en").apply()
                                 showLanguageMenu = false
                             })
+                        }
+                    }
+                    if (customerId.isNotBlank()) {
+                        Surface(
+                            color = Color(0xFF1E40AF),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = "ID: ${customerId.replace(Regex("^QFC-"), "KXC-")}",
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                            )
                         }
                     }
                     IconButton(onClick = { navController.navigate("profile_screen") }) {

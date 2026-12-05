@@ -74,11 +74,12 @@ class AuthViewModel(
             if (pendingUser.role == UserRole.CUSTOMER &&
                 existing.role == UserRole.CUSTOMER &&
                 existing.quickFixId.isBlank()) {
-                repository.saveUserProfile(
+                val issuedCustomerId = repository.saveUserProfile(
                     existing.copy(uid = uid, phoneNumber = verifiedPhone)
                 )
-                return repository.getUserProfile(uid)
+                val refreshedProfile = repository.getUserProfile(uid)
                     ?: throw IllegalStateException("Customer ID registration completed, but the profile could not be reloaded. Please sign in again.")
+                return refreshedProfile.copy(quickFixId = issuedCustomerId)
             }
             return requireMatchingLoginRole(existing, pendingUser.role)
         }
@@ -93,8 +94,8 @@ class AuthViewModel(
             }
             UserRole.CUSTOMER -> {
                 val newProfile = pendingUser.copy(uid = uid, phoneNumber = verifiedPhone, roles = listOf("CUSTOMER"))
-                repository.saveUserProfile(newProfile)
-                repository.getUserProfile(uid) ?: newProfile
+                val issuedCustomerId = repository.saveUserProfile(newProfile)
+                (repository.getUserProfile(uid) ?: newProfile).copy(quickFixId = issuedCustomerId)
             }
             else -> throw SecurityException("This account type cannot be registered from this screen.")
         }

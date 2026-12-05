@@ -114,7 +114,7 @@ class AuthRepository(
         return result.user?.uid ?: throw IllegalStateException("Firebase UID is null")
     }
 
-    suspend fun saveUserProfile(user: User) {
+    suspend fun saveUserProfile(user: User): String {
         val firebaseUser = auth.currentUser
             ?: throw SecurityException("Please verify your mobile number again.")
         val idToken = firebaseUser.getIdToken(true).await().token
@@ -125,7 +125,7 @@ class AuthRepository(
             put("address", user.address.trim())
             put("city", user.city.trim())
         }
-        withContext(Dispatchers.IO) {
+        return withContext(Dispatchers.IO) {
             val connection = (URL("${ApiConfig.BASE_URL}/api/customers/register")
                 .openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -144,6 +144,11 @@ class AuthRepository(
                 val body = if (response.isNotBlank()) JSONObject(response) else JSONObject()
                 if (status !in 200..299 || !body.optBoolean("success", false)) {
                     throw IllegalStateException(body.optString("error").ifBlank { "Secure Customer registration failed (HTTP $status)." })
+                }
+                body.optString("quickFixId").trim().also { issuedId ->
+                    if (!issuedId.matches(Regex("^(KXC|QFC)-\\d{8}$"))) {
+                        throw IllegalStateException("Customer ID was not returned by the secure registration service.")
+                    }
                 }
             } finally {
                 connection.disconnect()

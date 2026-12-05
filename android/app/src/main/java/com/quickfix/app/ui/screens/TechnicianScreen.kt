@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.kamxapp.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.viewmodel.AuthViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -86,6 +87,7 @@ private val TextSecondary = Color(0xFF64748B)
 fun TechnicianScreen(
     navController: NavController,
     viewModel: QuickFixViewModel,
+    authViewModel: AuthViewModel,
     initialBookingId: String? = null
 ) {
     val bookings by viewModel.bookings.collectAsState()
@@ -113,6 +115,7 @@ fun TechnicianScreen(
                 .onFailure { error -> android.util.Log.w("QuickFixFCM", "Could not retrieve Android notification token", error) }
         }
     }
+    var showPartnerMenu by remember { mutableStateOf(false) }
     var sosStatus by remember { mutableStateOf("") }
     val isEnglish = LocalQuickFixLanguage.current.value == "en"
     var registeredTrades by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -348,7 +351,33 @@ fun TechnicianScreen(
                         Icon(Icons.Default.ArrowBack, contentDescription = if (isEnglish) "Back" else "वापस जाएँ", tint = Color.White)
                     }
                 },
-                actions = { QuickFixLanguageSelector() },
+                actions = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        QuickFixLanguageSelector()
+                        Box {
+                            IconButton(onClick = { showPartnerMenu = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = if (isEnglish) "Partner menu" else "पार्टनर मेन्यू", tint = Color.White)
+                            }
+                            DropdownMenu(
+                                expanded = showPartnerMenu,
+                                onDismissRequest = { showPartnerMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(if (isEnglish) "Log out" else "लॉगआउट") },
+                                    leadingIcon = { Icon(Icons.Default.ExitToApp, contentDescription = null) },
+                                    onClick = {
+                                        showPartnerMenu = false
+                                        authViewModel.logout()
+                                        navController.navigate("auth_screen") {
+                                            popUpTo(navController.graph.startDestinationId) { inclusive = true }
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = DeepNavy)
             )
         }
