@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { addDoc, collection, getDocs, query, serverTimestamp, updateDoc, doc } from 'firebase/firestore';
-import { auth, db, isFirebaseConfigured } from '../../lib/firebase';
+import { auth, isFirebaseConfigured } from '../../lib/firebase';
 import type { BillingUnit } from '../../data/pricing';
 import { getBillingProfile } from '../../data/pricing';
 import { INITIAL_SERVICES } from '../../data/mockData';
@@ -30,18 +29,29 @@ export const AdminRateCardsSection: React.FC = () => {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
+  const adminRequest = async (path: string, method = 'GET', body?: Record<string, unknown>) => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Admin Firebase session missing. Please sign in again.');
+    const token = await user.getIdToken(true);
+    const response = await fetch(path, {
+      method,
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Accept: 'application/json' },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) throw new Error(result.error || 'Secure Admin request failed.');
+    return result;
+  };
+
   const loadCards = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const user = auth.currentUser;
-      if (!user) throw new Error('Admin Firebase session missing. Please sign in again.');
-      const token = await user.getIdTokenResult(true);
-      if (token.claims.admin !== true) throw new Error('Server-verified admin custom claim is required.');
+      const result = await adminRequest('/api/admin/rate-cards');
       setAuthorized(true);
-      const snapshot = await getDocs(query(collection(db, 'rate_cards')));
-      setCards(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as LocationRateCard))
-        .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom)));
+      setCards((Array.isArray(result.cards) ? result.cards : [])
+        .map((item: LocationRateCard) => item)
+        .sort((a: LocationRateCard, b: LocationRateCard) => b.effectiveFrom.localeCompare(a.effectiveFrom)));
     } catch (e) {
       setAuthorized(false);
       setError(e instanceof Error ? e.message : 'Rate cards could not be loaded.');
@@ -60,57 +70,8 @@ export const AdminRateCardsSection: React.FC = () => {
     setMessage('');
     setError('');
     try {
-      const user = auth.currentUser;
-      if (!user) throw new Error('Please sign in again.');
-      const token = await user.getIdTokenResult(true);
-      if (token.claims.admin !== true) throw new Error('Admin custom claim is required.');
-      const categoryBase: Record<string, number> = {
-        electrician: 299, plumber: 299, ac_repair: 499, fridge_repair: 399,
-        appliance_repair: 299, technician: 299, welder: 500, mechanic: 299,
-        driver: 180, tourist_guide: 500, contractor: 1000, bike_taxi: 7,
-        kaamkaaj_partner: 199, house_cleaning: 499, cook: 249, laundry: 40,
-        maid: 199, carpenter: 299, painter: 8, gardener: 199,
-        pest_control: 899, house_shifting: 3200, car_wash: 149, transport: 250
-      };
-      const sourceCheckedAt = new Date().toISOString();
-      const effectiveFrom = new Date().toISOString().slice(0, 10);
-      const snapshot = await getDocs(query(collection(db, 'rate_cards')));
-      const existing = new Map<string, { id: string; status: unknown }>(snapshot.docs.map(d => {
-        const x = d.data();
-        return [[x.state, x.district, x.serviceCategory, x.serviceId || ''].join('|').toLowerCase(), { id: d.id, status: x.approvalStatus }] as const;
-      }));
-      let created = 0;
-      let updated = 0;
-      for (const service of INITIAL_SERVICES) {
-        const profile = getBillingProfile(service);
-        const unit: BillingUnit = profile.unit === 'quote' ? 'per_job' : profile.unit;
-        const raw = Number(service.startingPrice);
-        const minimumRate = Number.isFinite(raw) && raw > 0 ? raw : (categoryBase[service.category] || 299);
-        const maximumRate = Math.max(minimumRate, Math.round(minimumRate * 1.2));
-        const key = ['Madhya Pradesh', 'Indore', service.category, service.id].join('|').toLowerCase();
-        const prior = existing.get(key);
-        if (prior?.status === 'retired') continue;
-        const payload = {
-          state: 'Madhya Pradesh', district: 'Indore', city: 'Indore', tehsil: null,
-          serviceCategory: service.category, serviceId: service.id, unit, currency: 'INR',
-          minimumRate, maximumRate, minimumCharge: minimumRate, baseFee: 0,
-          materialsIncluded: false, approvalStatus: 'approved' as RateApprovalStatus,
-          effectiveFrom, effectiveTo: null,
-          sourceName: 'KamXApp initial editable service catalogue',
-          sourceUrl: null, sourceCheckedAt,
-          notes: 'Initial numeric catalogue rate for app-wide item-wise billing. Based on the existing service starting price where present; category baseline used where the legacy item had no price. Admin can edit rates at any time. Materials/parts are customer-supplied or separately itemised. This is an initial operational rate, not a claim of independently verified market tariff.',
-          approvedBy: user.uid, approvedAt: serverTimestamp(),
-          updatedBy: user.uid, updatedAt: serverTimestamp()
-        };
-        if (prior) {
-          await updateDoc(doc(db, 'rate_cards', prior.id), payload);
-          updated++;
-        } else {
-          await addDoc(collection(db, 'rate_cards'), { ...payload, createdBy: user.uid, createdAt: serverTimestamp() });
-          created++;
-        }
-      }
-      setMessage('Complete numeric Indore catalogue saved: ' + created + ' new service rates and ' + updated + ' updated rates. Every active service item now has its own editable numeric rate; retired cards were left untouched.');
+      const result = await adminRequest('/api/admin/rate-cards', 'POST', { action: 'seed_indore' });
+      setMessage('Complete numeric Indore catalogue saved: ' + result.created + ' new rates, ' + result.updated + ' updated, ' + result.retired + ' retired rates left unchanged.');
       await loadCards();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Complete numeric catalogue could not be saved.');
@@ -122,48 +83,30 @@ export const AdminRateCardsSection: React.FC = () => {
     setMessage('');
     setError('');
     try {
-      const user = auth.currentUser;
-      if (!user) throw new Error('Please sign in again.');
-      const token = await user.getIdTokenResult(true);
-      if (token.claims.admin !== true) throw new Error('Admin custom claim is missing.');
-      const min = Number(form.minimumRate);
-      const max = Number(form.maximumRate);
-      const charge = Number(form.minimumCharge);
-      const base = Number(form.baseFee || 0);
+      const min = Number(form.minimumRate), max = Number(form.maximumRate);
+      const charge = Number(form.minimumCharge), base = Number(form.baseFee || 0);
       if (!form.state.trim() || !form.district.trim() || !form.serviceCategory || !form.sourceName.trim()) throw new Error('State, district, category and source are required.');
       if (![min, max, charge, base].every(n => Number.isFinite(n) && n >= 0) || max < min) throw new Error('Enter valid rates. Maximum must be at least the minimum.');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(form.effectiveFrom) || (form.effectiveTo && form.effectiveTo < form.effectiveFrom)) throw new Error('Check the effective dates.');
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(form.effectiveFrom) || (form.effectiveTo && form.effectiveTo < form.effectiveFrom)) throw new Error('Check the effective dates.');
       const payload = {
-        state: form.state.trim(), district: form.district.trim(), city: form.city.trim() || null,
-        tehsil: form.tehsil.trim() || null, serviceCategory: form.serviceCategory,
-        serviceId: form.serviceId.trim() || null, unit: form.unit, currency: 'INR',
-        minimumRate: min, maximumRate: max, minimumCharge: charge, baseFee: base,
-        materialsIncluded: false, approvalStatus: 'approved' as RateApprovalStatus,
-        effectiveFrom: form.effectiveFrom, effectiveTo: form.effectiveTo || null,
-        sourceName: form.sourceName.trim(), sourceUrl: form.sourceUrl.trim() || null,
-        sourceCheckedAt: new Date().toISOString(), notes: form.notes.trim(),
-        approvedBy: user.uid, approvedAt: serverTimestamp(),
-        createdBy: user.uid, createdAt: serverTimestamp()
+        state: form.state.trim(), district: form.district.trim(), city: form.city.trim(),
+        tehsil: form.tehsil.trim(), serviceCategory: form.serviceCategory, serviceId: form.serviceId,
+        unit: form.unit, minimumRate: min, maximumRate: max, minimumCharge: charge, baseFee: base,
+        effectiveFrom: form.effectiveFrom, effectiveTo: form.effectiveTo,
+        sourceName: form.sourceName.trim(), sourceUrl: form.sourceUrl.trim(), notes: form.notes.trim()
       };
       if (editingCardId) {
-        await updateDoc(doc(db, 'rate_cards', editingCardId), {
-          ...payload,
-          approvalStatus: 'approved',
-          updatedBy: user.uid,
-          updatedAt: serverTimestamp(),
-          approvedBy: user.uid,
-          approvedAt: serverTimestamp()
-        });
-        setMessage('Rate card updated and approved. The new rate applies to future bookings; existing booking price snapshots remain unchanged.');
+        await adminRequest('/api/admin/rate-cards/' + encodeURIComponent(editingCardId), 'PATCH', { action: 'edit', ...payload });
+        setMessage('Rate card updated and approved. New rates apply to future bookings; existing booking snapshots remain unchanged.');
         setEditingCardId(null);
       } else {
-        await addDoc(collection(db, 'rate_cards'), payload);
-        setMessage('Numeric rate saved and approved. It is now available for matching new bookings.');
+        await adminRequest('/api/admin/rate-cards', 'POST', payload);
+        setMessage('Numeric rate saved and approved for matching new bookings.');
       }
       setForm(blank);
       await loadCards();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Draft could not be saved.');
+      setError(e instanceof Error ? e.message : 'Rate could not be saved.');
     }
   };
 
@@ -195,38 +138,22 @@ export const AdminRateCardsSection: React.FC = () => {
   const applyPercentageAdjustment = async (card: LocationRateCard) => {
     setMessage(''); setError('');
     try {
-      const user = auth.currentUser;
-      if (!user) throw new Error('Please sign in again.');
-      const token = await user.getIdTokenResult(true);
-      if (token.claims.admin !== true) throw new Error('Admin custom claim is missing.');
       const percent = Number(adjustmentInputs[card.id] ?? String(card.percentageAdjustment ?? 0));
       if (!Number.isFinite(percent) || percent < -100 || percent > 0) throw new Error('Rate decrease must be between 0% and 100%.');
-      await updateDoc(doc(db, 'rate_cards', card.id), { percentageAdjustment: percent, adjustmentUpdatedBy: user.uid, adjustmentUpdatedAt: serverTimestamp(), updatedAt: serverTimestamp() });
-      setMessage(Math.abs(percent) + '% rate decrease saved. New customer quotes and partner job rates use the reduced rate; existing booking price snapshots stay unchanged.');
+      await adminRequest('/api/admin/rate-cards/' + encodeURIComponent(card.id), 'PATCH', { action: 'adjustment', percentageAdjustment: percent });
+      setMessage(Math.abs(percent) + '% rate decrease saved for future customer quotes and partner job rates.');
       await loadCards();
     } catch (e) { setError(e instanceof Error ? e.message : 'Percentage adjustment could not be saved.'); }
   };
 
   const changeStatus = async (card: LocationRateCard, status: RateApprovalStatus) => {
-    setMessage('');
-    setError('');
+    setMessage(''); setError('');
     try {
-      const user = auth.currentUser;
-      if (!user) throw new Error('Please sign in again.');
-      const token = await user.getIdTokenResult(true);
-      if (token.claims.admin !== true) throw new Error('Admin custom claim is missing.');
-      const extra = status === 'approved'
-        ? { approvedBy: user.uid, approvedAt: new Date().toISOString() }
-        : { retiredAt: new Date().toISOString() };
-      await updateDoc(doc(db, 'rate_cards', card.id), {
-        approvalStatus: status, ...extra, updatedAt: serverTimestamp()
-      });
-      setMessage(status === 'approved'
-        ? 'Rate card approved in Firestore. Rate is now active for customer quotes and can be edited by Admin.'
-        : 'Rate card moved to ' + status + '.');
+      await adminRequest('/api/admin/rate-cards/' + encodeURIComponent(card.id), 'PATCH', { action: 'status', status });
+      setMessage(status === 'approved' ? 'Rate card approved for future customer quotes.' : 'Rate card retired.');
       await loadCards();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Rate card status could not be changed.');
+      setError(e instanceof Error ? e.message : 'Rate-card status could not be changed.');
     }
   };
 
