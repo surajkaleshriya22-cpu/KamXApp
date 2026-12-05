@@ -169,7 +169,7 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
   const partnerCannotAssign = await request('/api/admin/bookings/admin-assign-valid/assign', partner.token, 'POST', { partnerUid: partner.uid });
   assert.equal(partnerCannotAssign.status, 403, 'Channel Partners cannot call the Admin assignment endpoint');
   const adminAssignment = await request('/api/admin/bookings/admin-assign-valid/assign', adminToken, 'POST', { partnerUid: partner.uid });
-  assert.equal(adminAssignment.status, 200, 'Admin can assign a booking to an eligible online partner');
+  assert.equal(adminAssignment.status, 200, `Admin can assign a booking to an eligible online partner; received ${adminAssignment.status}: ${JSON.stringify(adminAssignment.body)}`);
   assert.equal(adminAssignment.body.partnerUid, partner.uid);
   const adminAssignedBooking = (await db.collection('bookings').doc('admin-assign-valid').get()).data();
   assert.equal(adminAssignedBooking?.status, 'assigned');
