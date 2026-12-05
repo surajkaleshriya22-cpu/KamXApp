@@ -765,7 +765,9 @@ fun CommissionsTab(
     var statusFilter by remember { mutableStateOf("all") } // "all", "paid", "pending", "failed"
     var reportMode by remember { mutableStateOf("daily") } // "daily", "monthly"
 
-    LaunchedEffect(Unit) { onLoadAdminBank() }
+    LaunchedEffect(activeSubTab) {
+        if (activeSubTab == "master_account") onLoadAdminBank()
+    }
 
     // Rehydrate editable bank metadata whenever the server-backed account is loaded.
     // The full account number is intentionally never fetched back to the client.
