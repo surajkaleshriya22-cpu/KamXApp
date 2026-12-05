@@ -577,6 +577,10 @@ fun BookingsTab(
                     ?: "Customer name unavailable"
             } else savedBookingName
             val displayCustomerPhone = booking.customerPhone.ifBlank { customerProfile?.phoneNumber.orEmpty() }
+            val hasValidPriceSnapshot = booking.totalAmount > 0 &&
+                (booking.lineItems.isEmpty() || booking.lineItems.all {
+                    it.lineTotalMinimum > 0.0 && it.lineTotalMaximum >= it.lineTotalMinimum
+                })
             val displayAddress = booking.customerAddress.trim()
             val addressLower = displayAddress.lowercase()
             val cityLower = booking.city.trim().lowercase()
@@ -640,7 +644,7 @@ fun BookingsTab(
                             booking.totalAmount > 0 -> "Booking total: ₹${booking.totalAmount}"
                             booking.quoteMinimum > 0.0 && booking.quoteMaximum > booking.quoteMinimum -> "Approved rate estimate: ₹${booking.quoteMinimum.toInt()}–₹${booking.quoteMaximum.toInt()}"
                             booking.quoteMinimum > 0.0 -> "Approved rate estimate: ₹${booking.quoteMinimum.toInt()}"
-                            else -> "Legacy booking: no saved approved price snapshot"
+                            else -> if (isEnglish) "Unpriced booking: no valid approved price snapshot — do not dispatch" else "बिना स्वीकृत कीमत वाली बुकिंग — पार्टनर न भेजें"
                         },
                         fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DeepBlue
                     )
@@ -662,7 +666,7 @@ fun BookingsTab(
                     Text("Payment: ${booking.paymentMethod.ifBlank { "unknown" }} · ${booking.paymentStatus}", fontSize = 11.sp, color = TextSecondary)
                     if (booking.acceptedAt.isNotBlank()) Text("Accepted: ${booking.acceptedAt}", fontSize = 10.sp, color = TextSecondary)
                     if (booking.serviceDeadline.isNotBlank()) Text("Service deadline: ${booking.serviceDeadline}", fontSize = 10.sp, color = TextSecondary)
-                    if (booking.lineItems.isNotEmpty()) {
+                    if (booking.lineItems.isNotEmpty() && hasValidPriceSnapshot) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                             Text("Item-wise approved rates / अलग-अलग काम का रेट", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
                             booking.lineItems.forEach { line ->
@@ -673,12 +677,22 @@ fun BookingsTab(
                             }
                             Text("कुल item-wise अनुमान: ₹${booking.lineItems.sumOf { it.lineTotalMinimum }.toInt()} – ₹${booking.lineItems.sumOf { it.lineTotalMaximum }.toInt()}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DeepBlue)
                         }
+                    } else if (!hasValidPriceSnapshot) {
+                        Text(
+                            if (isEnglish) "No valid positive approved rate snapshot. Approve the local rate and ask the customer to create a new booking before dispatch." else "सकारात्मक स्वीकृत रेट उपलब्ध नहीं है। रेट मंजूर होने के बाद ग्राहक से नई बुकिंग करवाएँ; अभी पार्टनर न भेजें।",
+                            fontSize = 10.sp, color = Color(0xFFB45309), fontWeight = FontWeight.SemiBold
+                        )
                     } else {
                         Text("इस booking में item-wise rate snapshot उपलब्ध नहीं है।", fontSize = 10.sp, color = Color(0xFFB45309))
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
-                    if (booking.technicianUid.isBlank() || booking.status == "assigned") {
+                    if (!hasValidPriceSnapshot) {
+                        Text(
+                            if (isEnglish) "Partner dispatch is locked until a positive approved price is saved." else "सकारात्मक स्वीकृत कीमत सेव होने तक पार्टनर आवंटन बंद है।",
+                            fontSize = 10.sp, color = Color(0xFFB45309), fontWeight = FontWeight.Bold
+                        )
+                    } else if (booking.technicianUid.isBlank() || booking.status == "assigned") {
                         val eligiblePartners = technicians.filter {
                             it.isOnline && it.isVerified && it.approvalStatus == "approved" && !it.isSuspended
                         }
