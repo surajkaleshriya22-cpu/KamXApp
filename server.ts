@@ -3491,6 +3491,139 @@ app.put('/api/admin/payment-bank', authenticateFirebaseUser, requireServerAdmin,
   }
 });
 
+// Admin rate-card management uses Firebase Admin SDK so browser Firestore rules
+// remain closed to clients while authorized Admins can manage published rates.
+app.get('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, async (_req: Request, res: Response) => {
+  try {
+    if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure admin service is unavailable.' });
+    const snapshot = await getFirestore(firebaseAdminApp).collection('rate_cards').limit(2000).get();
+    const cards = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+    return res.json({ success: true, cards, truncated: snapshot.size === 2000, limit: 2000 });
+  } catch (error) {
+    console.error('Admin rate-card list failed:', error);
+    return res.status(500).json({ success: false, error: 'Rate cards could not be loaded securely.' });
+  }
+});
+
+app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, async (req: Request, res: Response) => {
+  try {
+    if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure admin service is unavailable.' });
+    const identity = (req as AuthenticatedRequest).firebaseUser!;
+    const db = getFirestore(firebaseAdminApp);
+    const body = req.body ?? {};
+    if (body.action === 'seed_indore') {
+      const snapshot = await db.collection('rate_cards').limit(2000).get();
+      const existing = new Map<string, QueryDocumentSnapshot>();
+      snapshot.docs.forEach((item) => {
+        const x = item.data();
+        existing.set([x.state, x.district, x.serviceCategory, x.serviceId || ''].join('|').toLowerCase(), item);
+      });
+      const categoryBase: Record<string, number> = {
+        electrician: 299, plumber: 299, ac_repair: 499, fridge_repair: 399,
+        appliance_repair: 299, technician: 299, welder: 500, mechanic: 299,
+        driver: 180, tourist_guide: 500, contractor: 1000, bike_taxi: 7,
+        kaamkaaj_partner: 199, house_cleaning: 499, cook: 249, laundry: 40,
+        maid: 199, carpenter: 299, painter: 8, gardener: 199,
+        pest_control: 899, house_shifting: 3200, car_wash: 149, transport: 250
+      };
+      const effectiveFrom = new Date().toISOString().slice(0, 10);
+      let created = 0, updated = 0, retired = 0;
+      for (const service of INITIAL_SERVICES) {
+        const profile = getBillingProfile(service);
+        const unit = profile.unit === 'quote' ? 'per_job' : profile.unit;
+        const raw = Number(service.startingPrice);
+        const minimumRate = Number.isFinite(raw) && raw > 0 ? raw : (categoryBase[service.category] || 299);
+        const key = ['Madhya Pradesh', 'Indore', service.category, service.id].join('|').toLowerCase();
+        const prior = existing.get(key);
+        if (prior?.data().approvalStatus === 'retired') { retired++; continue; }
+        const payload = {
+          state: 'Madhya Pradesh', district: 'Indore', city: 'Indore', tehsil: null,
+          serviceCategory: service.category, serviceId: service.id, unit, currency: 'INR',
+          minimumRate, maximumRate: Math.max(minimumRate, Math.round(minimumRate * 1.2)),
+          minimumCharge: minimumRate, baseFee: 0, materialsIncluded: false,
+          approvalStatus: 'approved', effectiveFrom, effectiveTo: null,
+          sourceName: 'KamXApp initial editable service catalogue', sourceUrl: null,
+          sourceCheckedAt: new Date().toISOString(),
+          notes: 'Initial numeric operational rate based on existing service price or category baseline. Admin can edit. Materials are customer-supplied or separately itemised; this is not a claim of independently verified market tariff.',
+          approvedBy: identity.uid, approvedAt: FieldValue.serverTimestamp(),
+          updatedBy: identity.uid, updatedAt: FieldValue.serverTimestamp()
+        };
+        if (prior) { await prior.ref.update(payload); updated++; }
+        else { await db.collection('rate_cards').add({ ...payload, createdBy: identity.uid, createdAt: FieldValue.serverTimestamp() }); created++; }
+      }
+      return res.json({ success: true, created, updated, retired, message: 'Numeric Indore service catalogue saved.' });
+    }
+    const { state, district, city, tehsil, serviceCategory, serviceId, unit, minimumRate, maximumRate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
+    const min = Number(minimumRate), max = Number(maximumRate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
+    const validUnits = ['per_visit','per_point','per_piece','per_hour','per_day','per_sqft','per_kg','per_km','per_trip','per_job','quote'];
+    if (typeof state !== 'string' || !state.trim() || typeof district !== 'string' || !district.trim() ||
+        typeof serviceCategory !== 'string' || !serviceCategory.trim() || !validUnits.includes(unit) ||
+        ![min,max,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || max < min ||
+        typeof effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) ||
+        (effectiveTo && (typeof effectiveTo !== 'string' || effectiveTo < effectiveFrom)) ||
+        typeof sourceName !== 'string' || !sourceName.trim()) {
+      return res.status(400).json({ success: false, error: 'Rate card details are invalid.' });
+    }
+    const payload = {
+      state: state.trim(), district: district.trim(), city: typeof city === 'string' && city.trim() ? city.trim() : null,
+      tehsil: typeof tehsil === 'string' && tehsil.trim() ? tehsil.trim() : null,
+      serviceCategory: serviceCategory.trim(), serviceId: typeof serviceId === 'string' && serviceId.trim() ? serviceId.trim() : null,
+      unit, currency: 'INR', minimumRate: min, maximumRate: max, minimumCharge: charge, baseFee: fee,
+      materialsIncluded: false, approvalStatus: 'approved', effectiveFrom, effectiveTo: effectiveTo || null,
+      sourceName: sourceName.trim(), sourceUrl: typeof sourceUrl === 'string' && sourceUrl.trim() ? sourceUrl.trim() : null,
+      sourceCheckedAt: new Date().toISOString(), notes: typeof notes === 'string' ? notes.trim().slice(0, 2000) : '',
+      approvedBy: identity.uid, approvedAt: FieldValue.serverTimestamp(),
+      createdBy: identity.uid, createdAt: FieldValue.serverTimestamp()
+    };
+    const ref = await db.collection('rate_cards').add(payload);
+    return res.status(201).json({ success: true, id: ref.id });
+  } catch (error) {
+    console.error('Admin rate-card save failed:', error);
+    return res.status(500).json({ success: false, error: 'Rate card could not be saved securely.' });
+  }
+});
+
+app.patch('/api/admin/rate-cards/:rateCardId', authenticateFirebaseUser, requireServerAdmin, async (req: Request, res: Response) => {
+  try {
+    if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure admin service is unavailable.' });
+    const identity = (req as AuthenticatedRequest).firebaseUser!;
+    const id = String(req.params.rateCardId || '');
+    if (!/^[A-Za-z0-9_-]{1,150}$/.test(id)) return res.status(400).json({ success: false, error: 'Rate card ID is invalid.' });
+    const body = req.body ?? {};
+    const ref = getFirestore(firebaseAdminApp).collection('rate_cards').doc(id);
+    const snapshot = await ref.get();
+    if (!snapshot.exists) return res.status(404).json({ success: false, error: 'Rate card was not found.' });
+    if (body.action === 'adjustment') {
+      const percent = Number(body.percentageAdjustment);
+      if (!Number.isFinite(percent) || percent < -100 || percent > 0) return res.status(400).json({ success: false, error: 'Rate decrease must be between 0% and 100%.' });
+      await ref.update({ percentageAdjustment: percent, adjustmentUpdatedBy: identity.uid, adjustmentUpdatedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    } else if (body.action === 'status') {
+      if (!['approved', 'retired'].includes(body.status)) return res.status(400).json({ success: false, error: 'Rate status is invalid.' });
+      await ref.update({ approvalStatus: body.status, ...(body.status === 'approved' ? { approvedBy: identity.uid, approvedAt: FieldValue.serverTimestamp() } : { retiredAt: FieldValue.serverTimestamp() }), updatedBy: identity.uid, updatedAt: FieldValue.serverTimestamp() });
+    } else if (body.action === 'edit') {
+      const min = Number(body.minimumRate), max = Number(body.maximumRate), charge = Number(body.minimumCharge), fee = Number(body.baseFee || 0);
+      if (![min,max,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || max < min ||
+          typeof body.effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.effectiveFrom) ||
+          typeof body.state !== 'string' || !body.state.trim() || typeof body.district !== 'string' || !body.district.trim() ||
+          typeof body.sourceName !== 'string' || !body.sourceName.trim()) return res.status(400).json({ success: false, error: 'Updated rate details are invalid.' });
+      await ref.update({
+        state: body.state.trim(), district: body.district.trim(), city: body.city || null, tehsil: body.tehsil || null,
+        serviceCategory: body.serviceCategory, serviceId: body.serviceId || null, unit: body.unit,
+        minimumRate: min, maximumRate: max, minimumCharge: charge, baseFee: fee, materialsIncluded: false,
+        effectiveFrom: body.effectiveFrom, effectiveTo: body.effectiveTo || null,
+        sourceName: body.sourceName.trim(), sourceUrl: body.sourceUrl || null,
+        notes: typeof body.notes === 'string' ? body.notes.trim().slice(0, 2000) : '',
+        approvalStatus: 'approved', approvedBy: identity.uid, approvedAt: FieldValue.serverTimestamp(),
+        updatedBy: identity.uid, updatedAt: FieldValue.serverTimestamp()
+      });
+    } else return res.status(400).json({ success: false, error: 'Rate-card action is invalid.' });
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('Admin rate-card update failed:', error);
+    return res.status(500).json({ success: false, error: 'Rate card could not be updated securely.' });
+  }
+});
+
 // Server-side admin gate. No client-supplied role or email is trusted.
 app.get('/api/admin/health', authenticateFirebaseUser, requireServerAdmin, (_req: Request, res: Response) => {
   res.json({ success: true, authenticated: true, authorization: 'server_verified_admin_claim' });
