@@ -41,6 +41,7 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           QUICKFIX_ADMIN_UID: DXUshx5V2agHnQgK41bxByo3ZiC2
+          QUICKFIX_ADMIN_ALLOWED_EMAILS: surajkaleshriya22@gmail.com
         run: |
           if [ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
             bun run set-admin-claim
