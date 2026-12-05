@@ -4,7 +4,8 @@ import { getBillingProfile } from '../src/data/pricing';
 
 const service = (id: string, title: string) => ({ id, title, category: 'electrician' as const });
 
-test('fan and MCB installation are priced per installed unit', () => {
+test('fan repair, fan installation and MCB installation are priced per unit', () => {
+  assert.equal(getBillingProfile(service('elec-fan', 'Ceiling Fan Repair & Installation')).unit, 'per_piece');
   assert.equal(getBillingProfile(service('elec-fan-install', 'Ceiling Fan Installation')).unit, 'per_piece');
   assert.equal(getBillingProfile(service('elec-mcb-install', 'MCB Installation')).unit, 'per_piece');
 });
