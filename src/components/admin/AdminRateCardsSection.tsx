@@ -150,6 +150,25 @@ export const AdminRateCardsSection: React.FC = () => {
         { serviceCategory: 'transport', serviceId: 'transport-tempo', unit: 'quote' as BillingUnit, minimumRate: 0, maximumRate: 0, minimumCharge: 0, requiresAdminQuote: true, sourceName: 'India vehicle-wise local transport pricing guide', sourceUrl: 'https://www.shiftingapp.in/packers-and-movers-charges', note: 'Quote by vehicle size and load. Published reference lists Tata Ace local trips ₹1,500–₹2,500 and 14-ft truck ₹2,500–₹4,500; labour, tolls, packing and GST may be extra.' },
         { serviceCategory: 'contractor', serviceId: '', unit: 'quote' as BillingUnit, minimumRate: 0, maximumRate: 0, minimumCharge: 0, requiresAdminQuote: true, sourceName: 'Indore measured BOQ quotation required', sourceUrl: 'https://genuinerate.com/rates/indore', note: 'Draft only: civil, renovation and installation work requires site measurement and itemised BOQ. Material grade, labour, transport and taxes must be specified before admin approval.' },
       ];
+      // Ensure every active catalog service gets its own Indore review row.
+      // If a service-specific verified benchmark is unavailable, keep it quote-only
+      // rather than copying an unrelated category price or inventing a tariff.
+      const explicitlyCoveredServiceIds = new Set(rows.map(row => row.serviceId).filter(Boolean));
+      const catalogReviewRows = INITIAL_SERVICES
+        .filter(service => !explicitlyCoveredServiceIds.has(service.id))
+        .map(service => ({
+          serviceCategory: service.category,
+          serviceId: service.id,
+          unit: 'quote' as BillingUnit,
+          minimumRate: 0,
+          maximumRate: 0,
+          minimumCharge: 0,
+          sourceName: 'KamXApp Indore service-wise admin quotation review',
+          sourceUrl: '',
+          note: `Service-specific Indore price not yet verified for "${service.title}". Admin must obtain local provider quotations and define the exact unit, labour scope, minimum charge, materials/parts and partner payout before publishing a fixed rate.`,
+          requiresAdminQuote: true
+        }));
+      const allDraftRows = [...rows, ...catalogReviewRows];
       const snapshot = await getDocs(query(collection(db, 'rate_cards')));
       const existing = new Map<string, { id: string; approvalStatus?: string }>(snapshot.docs.map(d => {
         const x = d.data();
@@ -158,7 +177,7 @@ export const AdminRateCardsSection: React.FC = () => {
       }));
       let drafted = 0;
       let unchanged = 0;
-      for (const row of rows) {
+      for (const row of allDraftRows) {
         const key = ['Madhya Pradesh','Indore',row.serviceCategory,row.serviceId||'',row.unit,row.sourceName].join('|').toLowerCase();
         const prior = existing.get(key);
         if (prior?.approvalStatus === 'approved' || prior?.approvalStatus === 'retired') { unchanged++; continue; }
