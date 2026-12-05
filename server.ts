@@ -2037,6 +2037,12 @@ app.post('/api/admin/bookings/:bookingId/assign', authenticateFirebaseUser, requ
 
       const partner = partnerSnap.data()!;
       const booking = bookingSnap.data()!;
+      const savedLines = Array.isArray(booking.lineItems) ? booking.lineItems : [];
+      const hasValidPriceSnapshot = Number(booking.totalAmount) > 0 &&
+        (savedLines.length === 0 || savedLines.every((line: any) =>
+          Number.isFinite(Number(line?.lineTotalMinimum)) && Number(line.lineTotalMinimum) > 0 &&
+          Number.isFinite(Number(line?.lineTotalMaximum)) && Number(line.lineTotalMaximum) >= Number(line.lineTotalMinimum)));
+      if (!hasValidPriceSnapshot) throw new Error('BOOKING_PRICE_SNAPSHOT_REQUIRED');
       if (!isPartnerEligibleForDispatch(partner)) throw new Error('PARTNER_NOT_ELIGIBLE');
 
       const partnerCity = typeof partner.city === 'string' ? partner.city.trim() : '';
@@ -2113,6 +2119,7 @@ app.post('/api/admin/bookings/:bookingId/assign', authenticateFirebaseUser, requ
     const code = error instanceof Error ? error.message : '';
     if (code === 'PARTNER_PROFILE_NOT_FOUND') return res.status(404).json({ success: false, error: 'Channel Partner profile was not found.' });
     if (code === 'BOOKING_NOT_FOUND') return res.status(404).json({ success: false, error: 'Booking was not found.' });
+    if (code === 'BOOKING_PRICE_SNAPSHOT_REQUIRED') return res.status(409).json({ success: false, error: 'This booking has no valid positive approved price snapshot. Approve a positive local rate and ask the customer to create a new booking before dispatch.' });
     if (code === 'PARTNER_NOT_ELIGIBLE') return res.status(403).json({ success: false, error: 'Assignment requires an approved, verified, online Channel Partner.' });
     if (code === 'BOOKING_OUTSIDE_PARTNER_SCOPE') return res.status(403).json({ success: false, error: 'Selected partner is outside the booking city, trade or dispatch radius.' });
     if (code === 'BOOKING_NOT_ASSIGNABLE') return res.status(409).json({ success: false, error: 'Only requested or assigned bookings can be reassigned. Work already in progress cannot be moved.' });
