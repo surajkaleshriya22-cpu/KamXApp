@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { auth, isFirebaseConfigured } from '../../lib/firebase';
+import { getBillingProfile } from '../../data/pricing';
+import { INITIAL_SERVICES } from '../../data/mockData';
 import type { BillingUnit } from '../../data/pricing';
 import type { LocationRateCard, RateApprovalStatus } from '../../data/rateCards';
 
