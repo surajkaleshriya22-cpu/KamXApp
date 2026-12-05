@@ -75,9 +75,9 @@ export const AdminRateCardsSection: React.FC = () => {
       const sourceCheckedAt = new Date().toISOString();
       const effectiveFrom = new Date().toISOString().slice(0, 10);
       const snapshot = await getDocs(query(collection(db, 'rate_cards')));
-      const existing = new Map(snapshot.docs.map(d => {
+      const existing = new Map<string, { id: string; status: unknown }>(snapshot.docs.map(d => {
         const x = d.data();
-        return [[x.state, x.district, x.serviceCategory, x.serviceId || '', x.unit].join('|').toLowerCase(), { id: d.id, status: x.approvalStatus }];
+        return [[x.state, x.district, x.serviceCategory, x.serviceId || '', x.unit].join('|').toLowerCase(), { id: d.id, status: x.approvalStatus }] as const;
       }));
       let created = 0;
       let updated = 0;
