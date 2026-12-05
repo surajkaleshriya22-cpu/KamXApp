@@ -52,6 +52,71 @@ export const AdminRateCardsSection: React.FC = () => {
 
   useEffect(() => { if (isFirebaseConfigured) void loadCards(); }, [loadCards]);
 
+
+  // Seed one numeric, editable rate card for every active service item.
+  // The initial catalogue uses the existing service startingPrice where available;
+  // zero/quote-only legacy entries receive a category baseline so no active item is left unpriced.
+  const seedCompleteNumericCatalogue = async () => {
+    setMessage('');
+    setError('');
+    try {
+      const user = auth.currentUser;
+      if (!user) throw new Error('Please sign in again.');
+      const token = await user.getIdTokenResult(true);
+      if (token.claims.admin !== true) throw new Error('Admin custom claim is required.');
+      const categoryBase: Record<string, number> = {
+        electrician: 299, plumber: 299, ac_repair: 499, fridge_repair: 399,
+        appliance_repair: 299, technician: 299, welder: 500, mechanic: 299,
+        driver: 180, tourist_guide: 500, contractor: 1000, bike_taxi: 7,
+        kaamkaaj_partner: 199, house_cleaning: 499, cook: 249, laundry: 40,
+        maid: 199, carpenter: 299, painter: 8, gardener: 199,
+        pest_control: 899, house_shifting: 3200, car_wash: 149, transport: 250
+      };
+      const sourceCheckedAt = new Date().toISOString();
+      const effectiveFrom = new Date().toISOString().slice(0, 10);
+      const snapshot = await getDocs(query(collection(db, 'rate_cards')));
+      const existing = new Map(snapshot.docs.map(d => {
+        const x = d.data();
+        return [[x.state, x.district, x.serviceCategory, x.serviceId || '', x.unit].join('|').toLowerCase(), { id: d.id, status: x.approvalStatus }];
+      }));
+      let created = 0;
+      let updated = 0;
+      for (const service of INITIAL_SERVICES) {
+        const profile = getBillingProfile(service);
+        const unit: BillingUnit = profile.unit === 'quote' ? 'per_job' : profile.unit;
+        const raw = Number(service.startingPrice);
+        const minimumRate = Number.isFinite(raw) && raw > 0 ? raw : (categoryBase[service.category] || 299);
+        const maximumRate = Math.max(minimumRate, Math.round(minimumRate * 1.2));
+        const key = ['Madhya Pradesh', 'Indore', service.category, service.id, unit].join('|').toLowerCase();
+        const prior = existing.get(key);
+        if (prior?.status === 'retired') continue;
+        const payload = {
+          state: 'Madhya Pradesh', district: 'Indore', city: 'Indore', tehsil: null,
+          serviceCategory: service.category, serviceId: service.id, unit, currency: 'INR',
+          minimumRate, maximumRate, minimumCharge: minimumRate, baseFee: 0,
+          materialsIncluded: false, approvalStatus: 'approved' as RateApprovalStatus,
+          effectiveFrom, effectiveTo: null,
+          sourceName: 'KamXApp initial editable service catalogue',
+          sourceUrl: null, sourceCheckedAt,
+          notes: 'Initial numeric catalogue rate for app-wide item-wise billing. Based on the existing service starting price where present; category baseline used where the legacy item had no price. Admin can edit rates at any time. Materials/parts are customer-supplied or separately itemised. This is an initial operational rate, not a claim of independently verified market tariff.',
+          approvedBy: user.uid, approvedAt: serverTimestamp(),
+          updatedBy: user.uid, updatedAt: serverTimestamp()
+        };
+        if (prior) {
+          await updateDoc(doc(db, 'rate_cards', prior.id), payload);
+          updated++;
+        } else {
+          await addDoc(collection(db, 'rate_cards'), { ...payload, createdBy: user.uid, createdAt: serverTimestamp() });
+          created++;
+        }
+      }
+      setMessage('Complete numeric Indore catalogue saved: ' + created + ' new service rates and ' + updated + ' updated rates. Every active service item now has its own editable numeric rate; retired cards were left untouched.');
+      await loadCards();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Complete numeric catalogue could not be saved.');
+    }
+  };
+
   const saveDraft = async (event: React.FormEvent) => {
     event.preventDefault();
     setMessage('');
@@ -293,6 +358,7 @@ export const AdminRateCardsSection: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-800 bg-amber-950/20 p-4">
         <div><h4 className="text-sm font-bold">Indore market rates (review drafts)</h4><p className="mt-1 text-xs text-slate-400">Research-based proposed ranges for electrician, plumber, technician, AC, fridge, carpenter, painter, driver, bike taxi, laundry, pest control, deep cleaning, gardening, shifting, welding and other services. These are drafts only—not verified tariffs. Review local quotations, service scope, billing unit and partner economics before approving each rate card.</p></div>
         <button type="button" disabled={loading || !authorized} onClick={() => void addIndoreBenchmarkDrafts()} className="rounded-lg border border-amber-600 px-3 py-2 text-xs font-bold text-amber-200 disabled:opacity-50">Save Indore rate drafts</button>
+        <button type="button" disabled={loading || !authorized} onClick={() => void seedCompleteNumericCatalogue()} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Create complete numeric service rates</button>
       </div>
 
       <form onSubmit={saveDraft} className="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-950 p-4 md:grid-cols-2">
