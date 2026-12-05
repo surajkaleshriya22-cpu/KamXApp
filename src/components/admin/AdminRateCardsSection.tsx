@@ -77,7 +77,7 @@ export const AdminRateCardsSection: React.FC = () => {
       const snapshot = await getDocs(query(collection(db, 'rate_cards')));
       const existing = new Map<string, { id: string; status: unknown }>(snapshot.docs.map(d => {
         const x = d.data();
-        return [[x.state, x.district, x.serviceCategory, x.serviceId || '', x.unit].join('|').toLowerCase(), { id: d.id, status: x.approvalStatus }] as const;
+        return [[x.state, x.district, x.serviceCategory, x.serviceId || ''].join('|').toLowerCase(), { id: d.id, status: x.approvalStatus }] as const;
       }));
       let created = 0;
       let updated = 0;
@@ -87,7 +87,7 @@ export const AdminRateCardsSection: React.FC = () => {
         const raw = Number(service.startingPrice);
         const minimumRate = Number.isFinite(raw) && raw > 0 ? raw : (categoryBase[service.category] || 299);
         const maximumRate = Math.max(minimumRate, Math.round(minimumRate * 1.2));
-        const key = ['Madhya Pradesh', 'Indore', service.category, service.id, unit].join('|').toLowerCase();
+        const key = ['Madhya Pradesh', 'Indore', service.category, service.id].join('|').toLowerCase();
         const prior = existing.get(key);
         if (prior?.status === 'retired') continue;
         const payload = {
