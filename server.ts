@@ -1778,12 +1778,6 @@ app.post('/api/partners/bookings/:bookingId/accept', authenticateFirebaseUser, a
 
       const partner = partnerSnap.data()!;
       const booking = bookingSnap.data()!;
-      const savedLines = Array.isArray(booking.lineItems) ? booking.lineItems : [];
-      const hasValidPriceSnapshot = Number(booking.totalAmount) > 0 &&
-        (savedLines.length === 0 || savedLines.every((line: any) =>
-          Number.isFinite(Number(line?.lineTotalMinimum)) && Number(line.lineTotalMinimum) > 0 &&
-          Number.isFinite(Number(line?.lineTotalMaximum)) && Number(line.lineTotalMaximum) >= Number(line.lineTotalMinimum)));
-      if (!hasValidPriceSnapshot) throw new Error('BOOKING_PRICE_SNAPSHOT_REQUIRED');
       if (!isPartnerEligibleForDispatch(partner)) throw new Error('PARTNER_NOT_ELIGIBLE');
 
       const city = typeof partner.city === 'string' ? partner.city.trim() : '';
@@ -2043,6 +2037,12 @@ app.post('/api/admin/bookings/:bookingId/assign', authenticateFirebaseUser, requ
 
       const partner = partnerSnap.data()!;
       const booking = bookingSnap.data()!;
+      const savedLines = Array.isArray(booking.lineItems) ? booking.lineItems : [];
+      const hasValidPriceSnapshot = Number(booking.totalAmount) > 0 &&
+        (savedLines.length === 0 || savedLines.every((line: any) =>
+          Number.isFinite(Number(line?.lineTotalMinimum)) && Number(line.lineTotalMinimum) > 0 &&
+          Number.isFinite(Number(line?.lineTotalMaximum)) && Number(line.lineTotalMaximum) >= Number(line.lineTotalMinimum)));
+      if (!hasValidPriceSnapshot) throw new Error('BOOKING_PRICE_SNAPSHOT_REQUIRED');
       if (!isPartnerEligibleForDispatch(partner)) throw new Error('PARTNER_NOT_ELIGIBLE');
 
       const partnerCity = typeof partner.city === 'string' ? partner.city.trim() : '';
