@@ -160,6 +160,8 @@ test('Firebase Emulator verifies customer OTP ownership and atomic partner start
     serviceTitle: 'Admin assignment integration test',
     category: 'electrician',
     city: 'Indore',
+    totalAmount: 1500,
+    lineItems: [{ serviceId: 'svc-electrician', lineTotalMinimum: 1500, lineTotalMaximum: 1500 }],
     serviceArea: { state: 'Madhya Pradesh', district: 'Indore', tehsil: 'Rau' },
     customerLocation: { latitude: 22.7196, longitude: 75.8577 },
     createdAt: new Date().toISOString()
