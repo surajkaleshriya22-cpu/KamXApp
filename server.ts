@@ -3129,10 +3129,29 @@ app.get('/api/admin/customer-care/:quickFixId', authenticateFirebaseUser, requir
 
 // Admin-only account directory for Customer and Channel Partner dashboards.
 // Return minimal profile fields only; never expose KYC document numbers or bank credentials.
+// Read the complete Admin user directory in bounded pages. A single .limit(500)
+// silently hid every customer/partner after the first 500 documents.
+const loadAdminUserProfiles = async (db: Firestore) => {
+  const docs: QueryDocumentSnapshot[] = [];
+  const pageSize = 500;
+  const maximumProfiles = 10000;
+  let lastDocument: QueryDocumentSnapshot | undefined;
+  while (docs.length < maximumProfiles) {
+    let query = db.collection('users').orderBy(FieldPath.documentId()).limit(pageSize);
+    if (lastDocument) query = query.startAfter(lastDocument);
+    const page = await query.get();
+    if (page.empty) break;
+    docs.push(...page.docs);
+    lastDocument = page.docs[page.docs.length - 1];
+    if (page.size < pageSize) break;
+  }
+  return { docs, size: docs.length, truncated: docs.length >= maximumProfiles };
+};
+
 app.get('/api/admin/users', authenticateFirebaseUser, requireServerAdmin, async (_req: Request, res: Response) => {
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure admin service is unavailable.' });
-    const snapshot = await getFirestore(firebaseAdminApp).collection('users').limit(500).get();
+    const snapshot = await loadAdminUserProfiles(getFirestore(firebaseAdminApp));
     const customers: Record<string, any>[] = [];
     const partners: Record<string, any>[] = [];
     const iso = (value: any) => value && typeof value.toDate === 'function'
@@ -3177,7 +3196,7 @@ app.get('/api/admin/users', authenticateFirebaseUser, requireServerAdmin, async 
       }
       if (isCustomerAccount) customers.push(base);
     });
-    return res.json({ success: true, customers, partners, truncated: snapshot.size === 500, limit: 500 });
+    return res.json({ success: true, customers, partners, truncated: snapshot.truncated, limit: 10000 });
   } catch (error) {
     console.error('Admin user directory lookup failed:', error);
     return res.status(500).json({ success: false, error: 'Customer and partner directory could not be loaded securely.' });
@@ -3191,7 +3210,7 @@ app.get('/api/admin/partners', authenticateFirebaseUser, requireServerAdmin, asy
     // Read the bounded user directory and normalize both legacy role fields and
     // multi-role accounts. A role query alone misses users whose partner role is
     // stored only in the roles array.
-    const snapshot = await getFirestore(firebaseAdminApp).collection('users').limit(500).get();
+    const snapshot = await loadAdminUserProfiles(getFirestore(firebaseAdminApp));
     const partners = snapshot.docs.filter((doc) => hasChannelPartnerRole(doc.data())).map((doc) => {
       const data = doc.data();
       const dispatchEligible = isPartnerEligibleForDispatch(data);
@@ -3227,7 +3246,7 @@ app.get('/api/admin/partners', authenticateFirebaseUser, requireServerAdmin, asy
         createdAt: data.createdAt?.toDate?.()?.toISOString?.() || null
       };
     }).sort((left, right) => (right.createdAt || '').localeCompare(left.createdAt || ''));
-    return res.json({ success: true, partners, truncated: snapshot.size === 500, limit: 500 });
+    return res.json({ success: true, partners, truncated: snapshot.truncated, limit: 10000 });
   } catch (error) {
     console.error('Admin Channel Partner directory lookup failed:', error);
     return res.status(500).json({ success: false, error: 'Channel Partner directory could not be loaded.' });
@@ -3239,7 +3258,7 @@ app.get('/api/admin/partners', authenticateFirebaseUser, requireServerAdmin, asy
 app.get('/api/admin/partners/pending', authenticateFirebaseUser, requireServerAdmin, async (_req: Request, res: Response) => {
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure admin service is unavailable.' });
-    const snapshot = await getFirestore(firebaseAdminApp).collection('users').limit(500).get();
+    const snapshot = await loadAdminUserProfiles(getFirestore(firebaseAdminApp));
     const partners = snapshot.docs.filter((doc) => {
       const data = doc.data();
       return hasChannelPartnerRole(data) && data.approvalStatus === 'pending_audit';
