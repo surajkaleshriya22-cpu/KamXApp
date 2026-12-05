@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { auth, isFirebaseConfigured } from '../../lib/firebase';
 import type { BillingUnit } from '../../data/pricing';
-import { getBillingProfile } from '../../data/pricing';
-import { INITIAL_SERVICES } from '../../data/mockData';
 import type { LocationRateCard, RateApprovalStatus } from '../../data/rateCards';
 
 const units: BillingUnit[] = ['per_visit', 'per_point', 'per_piece', 'per_hour', 'per_day', 'per_sqft', 'per_kg', 'per_km', 'per_trip', 'per_job', 'quote'];
