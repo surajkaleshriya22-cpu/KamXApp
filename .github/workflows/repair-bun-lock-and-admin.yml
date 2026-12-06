@@ -45,10 +45,9 @@ jobs:
             echo "bun.lock already matches package.json"
           fi
 
-      - name: Set Firebase admin custom claim when credential is available
+      - name: Set Firebase admin custom claim for the verified authorized email
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-          QUICKFIX_ADMIN_UID: DXUshx5V2agHnQgK41bxByo3ZiC2
           QUICKFIX_ADMIN_ALLOWED_EMAILS: surajkaleshriya22@gmail.com
         run: |
           if [ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
