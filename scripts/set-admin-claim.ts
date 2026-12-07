@@ -1,4 +1,4 @@
-import { cert, deleteApp, getApps, initializeApp } from 'firebase-admin/app';
+// Keep this provisioning script independently runnable and auditable; the workflow re-runs it only for the exact verified admin email.\nimport { cert, deleteApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 
 const expectedProjectId = 'quickfix-india';
