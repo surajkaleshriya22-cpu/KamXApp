@@ -1230,10 +1230,24 @@ export const AdminDashboard: React.FC = () => {
                     <span className="truncate">{cust.addresses[0]?.addressLine || 'Address not provided'}</span>
                   </div>
 
-                  {/* Customer status/archive actions remain unavailable until secure audited endpoints exist. */}
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-800 text-[10px] text-slate-500">
-                    <span>{cust.status === 'suspended' ? 'Account suspended' : 'Account active'}</span>
-                    <span>Account actions unavailable</span>
+                  {/* Reversible status changes are processed by the audited server endpoint. */}
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                    <span className="text-[10px] text-slate-500">{cust.status === 'suspended' ? 'Account suspended' : 'Account active'}</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const result = await toggleCustomerStatus(cust.id);
+                        setStatusUpdateNoticeMsg(result.message || (result.success ? 'Customer status updated.' : 'Customer status was not changed.'));
+                        setTimeout(() => setStatusUpdateNoticeMsg(''), 3500);
+                      }}
+                      className={`px-3 py-1 rounded-lg text-[10px] font-semibold border ${
+                        cust.status === 'suspended'
+                          ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+                          : 'bg-slate-900 text-amber-300 border-slate-700'
+                      }`}
+                    >
+                      {cust.status === 'suspended' ? 'Reactivate account' : 'Suspend customer'}
+                    </button>
                   </div>
                 </div>
               ))}
