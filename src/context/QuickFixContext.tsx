@@ -185,7 +185,7 @@ interface QuickFixContextType {
   // Admin Extended Management
   customers: CustomerUser[];
   deleteCustomer: (customerId: string) => void;
-  toggleCustomerStatus: (customerId: string) => void;
+  toggleCustomerStatus: (customerId: string) => Promise<{ success: boolean; message?: string }>;
   reassignBookingTechnician: (bookingId: string, technicianId: string) => Promise<{ success: boolean; message?: string }>;
   deleteBooking: (bookingId: string) => void;
   toggleTechnicianSuspension: (techId: string) => void;
@@ -1170,8 +1170,29 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     console.warn('Customer deletion requires trusted server-side admin authorization and an audit trail. No customer record was changed.');
   };
 
-  const toggleCustomerStatus = (_customerId: string) => {
-    console.warn('Customer suspension changes require trusted server-side admin authorization. No customer status changed.');
+  const toggleCustomerStatus = async (customerId: string): Promise<{ success: boolean; message?: string }> => {
+    const firebaseUser = auth.currentUser;
+    if (!firebaseUser || currentUser?.role !== 'admin' || firebaseUser.uid !== currentUser.uid) {
+      return { success: false, message: 'Admin Firebase sign-in is required.' };
+    }
+    const customer = customers.find(item => item.id === customerId);
+    if (!customer) return { success: false, message: 'Customer record was not found in the current directory.' };
+    try {
+      const token = await firebaseUser.getIdToken(true);
+      const response = await fetch(`/api/admin/customers/${encodeURIComponent(customerId)}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ suspended: customer.status !== 'suspended' })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) return { success: false, message: result.error || 'Customer status could not be updated.' };
+      setCustomers(previous => previous.map(item => item.id === customerId
+        ? { ...item, status: result.isSuspended ? 'suspended' : 'active' }
+        : item));
+      return { success: true, message: result.message || 'Customer status updated.' };
+    } catch (error) {
+      return { success: false, message: error instanceof Error ? error.message : 'Customer status could not be updated.' };
+    }
   };
 
   const reassignBookingTechnician = async (bookingId: string, technicianId: string): Promise<{ success: boolean; message?: string }> => {
