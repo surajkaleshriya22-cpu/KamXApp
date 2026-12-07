@@ -1,4 +1,5 @@
-// Keep this provisioning script independently runnable and auditable; the workflow re-runs it only for the exact verified admin email.\nimport * as firebaseAdminApp from 'firebase-admin/app';
+// Keep this provisioning script independently runnable and auditable; the workflow re-runs it only for the exact verified admin email.
+import * as firebaseAdminApp from 'firebase-admin/app';
 import * as firebaseAdminAuth from 'firebase-admin/auth';
 
 const expectedProjectId = 'quickfix-india';
