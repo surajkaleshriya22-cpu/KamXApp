@@ -149,13 +149,11 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
     setBasketLines(current => [...current, { serviceId: additionalServiceId, quantity: '1' }]);
     setAdditionalServiceId('');
     setRateQuote(null);
-    setPriceAccepted(false);
     setQuoteMessage('');
   };
   const updateBasketQuantity = (index: number, value: string) => {
     setBasketLines(current => current.map((line, i) => i === index ? { ...line, quantity: value } : line));
     setRateQuote(null);
-    setPriceAccepted(false);
   };
   const removeBasketLine = (index: number) => {
     setBasketLines(current => current.filter((_, i) => i !== index));
@@ -221,7 +219,6 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
       const totalMinimum = results.reduce((sum, line) => sum + (line.priced ? line.minimum : 0), 0);
       const totalMaximum = results.reduce((sum, line) => sum + (line.priced ? line.maximum : 0), 0);
       setRateQuote({ lines: results, allPriced, totalMinimum, totalMaximum });
-      setPriceAccepted(false);
       setQuoteMessage(allPriced
         ? 'Har item ka rate published local rate card se calculate hua hai.'
         : 'Kuch services ka approved fixed rate abhi publish nahi hua hai. Rate publish hone tak booking available nahi hai.');
@@ -419,7 +416,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
                 <button
                   key={day.label}
                   type="button"
-                  onClick={() => { setSelectedDate(day.value); setRateQuote(null); setPriceAccepted(false); }}
+                  onClick={() => { setSelectedDate(day.value); setRateQuote(null); }}
                   className={`py-2 px-3 text-xs font-semibold rounded-xl border text-center transition-all ${
                     selectedDate === day.value
                       ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
