@@ -705,6 +705,7 @@ export const AdminDashboard: React.FC = () => {
       c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.phone.includes(searchQuery) ||
       c.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (c.quickFixId || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       matchesAddress
     );
   });
@@ -1194,6 +1195,7 @@ export const AdminDashboard: React.FC = () => {
                         {cust.name.charAt(0)}
                       </div>
                       <div>
+                        <div className="text-[9px] font-mono text-blue-300 mb-0.5">KamXApp ID: {cust.quickFixId || 'Not assigned'}</div>
                         <div className="flex items-center gap-2">
                           <h4 className="text-xs font-bold text-white">{cust.name}</h4>
                           <span className={`text-[9px] font-bold uppercase px-1.5 py-0.2 rounded ${
@@ -1215,7 +1217,9 @@ export const AdminDashboard: React.FC = () => {
                     <div className="text-right">
                       <span className="text-[10px] text-slate-400 uppercase block">Lifetime Value</span>
                       <span className="font-mono font-bold text-emerald-400 text-xs">
-                        ₹{cust.totalSpent || 1240} ({cust.totalBookings || 3} orders)
+                        {cust.totalSpent !== undefined || cust.totalBookings !== undefined
+                          ? `₹${cust.totalSpent ?? 0} (${cust.totalBookings ?? 0} orders)`
+                          : 'No booking totals available'}
                       </span>
                     </div>
                   </div>
@@ -1223,7 +1227,7 @@ export const AdminDashboard: React.FC = () => {
                   {/* Primary address */}
                   <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800/80 text-[11px] text-slate-300 flex items-start gap-2">
                     <MapPin className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
-                    <span className="truncate">{cust.addresses[0]?.addressLine || 'Bangalore primary residence'}</span>
+                    <span className="truncate">{cust.addresses[0]?.addressLine || 'Address not provided'}</span>
                   </div>
 
                   {/* Customer Controls */}
@@ -1250,6 +1254,13 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
               ))}
+              {filteredCustomers.length === 0 && (
+                <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-950 p-6 text-center text-xs text-slate-400">
+                  {customers.length === 0
+                    ? 'No customer records were returned by the secure account directory.'
+                    : 'No customers match this search.'}
+                </div>
+              )}
             </div>
           </div>
         )}
