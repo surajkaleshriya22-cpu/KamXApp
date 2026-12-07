@@ -184,6 +184,7 @@ interface QuickFixContextType {
 
   // Admin Extended Management
   customers: CustomerUser[];
+  adminDirectoryTruncated: boolean;
   deleteCustomer: (customerId: string) => void;
   toggleCustomerStatus: (customerId: string) => Promise<{ success: boolean; message?: string }>;
   reassignBookingTechnician: (bookingId: string, technicianId: string) => Promise<{ success: boolean; message?: string }>;
@@ -306,15 +307,31 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (!firebaseUser || firebaseUser.uid !== currentUser.uid) return;
       try {
         const token = await firebaseUser.getIdToken(true);
-        const response = await fetch('/api/admin/bookings', {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || !result.success || !Array.isArray(result.bookings)) {
-          throw new Error(result.error || 'Admin booking feed could not be loaded.');
+        const allBookingRows: any[] = [];
+        let cursor = '';
+        let pageCount = 0;
+        let hasMore = true;
+        while (hasMore && pageCount < 50) {
+          const endpoint = cursor
+            ? `/api/admin/bookings?cursor=${encodeURIComponent(cursor)}`
+            : '/api/admin/bookings';
+          const response = await fetch(endpoint, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || !result.success || !Array.isArray(result.bookings)) {
+            throw new Error(result.error || 'Admin booking feed could not be loaded.');
+          }
+          allBookingRows.push(...result.bookings);
+          cursor = typeof result.nextCursor === 'string' ? result.nextCursor : '';
+          hasMore = Boolean(cursor);
+          pageCount += 1;
         }
         if (cancelled) return;
-        const mapped = result.bookings.map((item: any) => ({
+        if (hasMore) {
+          console.warn('KamXApp Admin booking feed reached the 5,000-record safety cap; older bookings need another paged load.');
+        }
+        const mapped = allBookingRows.map((item: any) => ({
           id: String(item.id || ''),
           serviceId: String(item.serviceId || ''),
           serviceTitle: String(item.serviceTitle || 'KamXApp Service'),
@@ -385,6 +402,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (currentUser?.role !== 'admin') {
       setCustomers([]);
       setTechnicians([]);
+      setAdminDirectoryTruncated(false);
       return;
     }
     let cancelled = false;
@@ -401,6 +419,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (cancelled) return;
         const customerRows = Array.isArray(result.customers) ? result.customers : [];
         const partnerRows = Array.isArray(result.partners) ? result.partners : [];
+        setAdminDirectoryTruncated(result.truncated === true);
         setCustomers(customerRows.map((item: any) => ({
           id: String(item.uid || ''),
           quickFixId: String(item.quickFixId || ''),
@@ -1169,6 +1188,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Customer Management
   // Customer management must be populated from verified Firestore records, not demo profiles.
   const [customers, setCustomers] = useState<CustomerUser[]>([]);
+  const [adminDirectoryTruncated, setAdminDirectoryTruncated] = useState(false);
   const [firestoreSyncStatus, setFirestoreSyncStatus] = useState({
     isConnected: false,
     lastSynced: 'Not checked',
@@ -1372,6 +1392,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         topupTechnicianWallet,
         adminWalletBalance,
         customers,
+        adminDirectoryTruncated,
         deleteCustomer,
         toggleCustomerStatus,
         reassignBookingTechnician,

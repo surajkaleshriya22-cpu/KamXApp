@@ -83,6 +83,7 @@ export const AdminDashboard: React.FC = () => {
     bookings,
     technicians,
     customers,
+    adminDirectoryTruncated,
     commissionSettings,
     updateCommissionSettings,
     adminPaymentConfig,
@@ -908,6 +909,12 @@ export const AdminDashboard: React.FC = () => {
         {activeTab === 'complaints' && <AdminComplaintsSection />}
 
         {/* ================= TAB 1: OVERVIEW ================= */}
+        {adminDirectoryTruncated && (
+          <div role="status" className="mx-4 mt-3 rounded-xl border border-amber-500/40 bg-amber-950/40 px-4 py-3 text-xs text-amber-200">
+            Admin directory limit reached: only the first 10,000 user profiles are currently loaded. Customer and Channel Partner totals may be incomplete until directory pagination is added.
+          </div>
+        )}
+
         {activeTab === 'overview' && (
           <div className="space-y-4">
             {/* 5 Primary KPIs Requested */}
