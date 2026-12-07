@@ -392,7 +392,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const firebaseUser = auth.currentUser;
       if (!firebaseUser || firebaseUser.uid !== currentUser.uid) return;
       try {
-        const token = await firebaseUser.getIdToken();
+        const token = await firebaseUser.getIdToken(true);
         const response = await fetch('/api/admin/users', {
           headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }
         });
@@ -438,10 +438,9 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         })));
       } catch (error) {
         console.error('Admin customer/partner directory sync failed:', error);
-        if (!cancelled) {
-          setCustomers([]);
-          setTechnicians([]);
-        }
+        // Keep the last successfully loaded directory visible during a transient
+        // network/auth failure; clearing both arrays made the Admin screen look empty.
+        // The next scheduled refresh retries with a fresh Firebase token.
       }
     };
     void loadAdminUsers();
