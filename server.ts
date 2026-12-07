@@ -1955,11 +1955,27 @@ app.post('/api/partners/location', authenticateFirebaseUser, async (req: Request
 
 // Return only the authenticated customer's own bookings; private OTPs are fetched separately.
 // Canonical admin booking feed: the same Firestore booking document used by Customer and Channel Partner.
-app.get('/api/admin/bookings', authenticateFirebaseUser, requireServerAdmin, async (_req: Request, res: Response) => {
+app.get('/api/admin/bookings', authenticateFirebaseUser, requireServerAdmin, async (req: Request, res: Response) => {
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure booking service is temporarily unavailable.' });
-    const snapshot = await getFirestore(firebaseAdminApp).collection('bookings')
-      .orderBy('createdAt', 'desc').limit(100).get();
+    const db = getFirestore(firebaseAdminApp);
+    const pageSize = 100;
+    const cursor = typeof req.query.cursor === 'string' ? req.query.cursor.trim() : '';
+    let query = db.collection('bookings')
+      .orderBy('createdAt', 'desc')
+      .orderBy(FieldPath.documentId(), 'desc')
+      .limit(pageSize);
+    if (cursor) {
+      if (!/^[A-Za-z0-9_-]{1,150}$/.test(cursor)) {
+        return res.status(400).json({ success: false, error: 'Booking page cursor is invalid.' });
+      }
+      const cursorSnapshot = await db.collection('bookings').doc(cursor).get();
+      if (!cursorSnapshot.exists) {
+        return res.status(400).json({ success: false, error: 'Booking page cursor is no longer available. Refresh the Admin bookings list.' });
+      }
+      query = query.startAfter(cursorSnapshot);
+    }
+    const snapshot = await query.get();
     const iso = (value: any) => value && typeof value.toDate === 'function'
       ? value.toDate().toISOString()
       : typeof value === 'string' ? value : '';
@@ -1995,7 +2011,10 @@ app.get('/api/admin/bookings', authenticateFirebaseUser, requireServerAdmin, asy
         createdAt: iso(b.createdAt), updatedAt: iso(b.updatedAt), acceptedAt: iso(b.acceptedAt), serviceDeadline: iso(b.serviceDeadline)
       };
     });
-    return res.json({ success: true, bookings });
+    const nextCursor = snapshot.docs.length === pageSize
+      ? snapshot.docs[snapshot.docs.length - 1].id
+      : null;
+    return res.json({ success: true, bookings, nextCursor });
   } catch (error) {
     console.error('Admin canonical booking feed failed:', error);
     return res.status(500).json({ success: false, error: 'Admin bookings could not be loaded securely.' });
