@@ -30,7 +30,7 @@ export const AdminKycReviewSection: React.FC = () => {
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     const user = auth.currentUser;
     if (!user) throw new Error('Admin Firebase session is missing. Please sign in again.');
-    const token = await user.getIdToken();
+    const token = await user.getIdToken(true);
     const response = await fetch(path, {
       ...init,
       headers: { Authorization: `Bearer ${token}`, ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers }
