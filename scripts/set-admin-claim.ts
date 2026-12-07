@@ -1,4 +1,4 @@
-// Keep this provisioning script independently runnable and auditable; the workflow re-runs it only for the exact verified admin email.\nimport { cert, deleteApp, getApps, initializeApp } from 'firebase-admin/app';
+// Keep this provisioning script independently runnable and auditable; the workflow re-runs it only for the exact verified admin email.\nimport { cert, deleteApp, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 
 const expectedProjectId = 'quickfix-india';
@@ -13,7 +13,6 @@ if (authorizedEmails.length !== 1) {
 const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 
 if (!rawServiceAccount) throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON is required.');
-if (getApps().length) throw new Error('Unexpected pre-initialized Firebase Admin app.');
 
 const serviceAccount = JSON.parse(rawServiceAccount);
 if (serviceAccount.project_id !== expectedProjectId) {
