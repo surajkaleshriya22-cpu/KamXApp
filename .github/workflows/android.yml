@@ -1,5 +1,6 @@
 name: KamXApp Android APK
 # Pushes to main and manual dispatch build both Debug and signed Release APK/AAB; PRs build Debug only.
+# KamXApp admin email verification and claim fixes validated in the latest web CI.
 
 on:
   workflow_dispatch:
