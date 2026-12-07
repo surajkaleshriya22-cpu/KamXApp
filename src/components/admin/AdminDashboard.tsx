@@ -458,7 +458,7 @@ export const AdminDashboard: React.FC = () => {
       return false;
     }
     try {
-      const token = await firebaseUser.getIdToken();
+      const token = await firebaseUser.getIdToken(true);
       const response = await fetch('/api/admin/health', {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -729,10 +729,10 @@ export const AdminDashboard: React.FC = () => {
                 <h2 className="text-sm font-bold text-white tracking-tight">KamXApp Operations HQ</h2>
                 <span className="bg-emerald-950 text-emerald-400 border border-emerald-700/60 text-[9px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 font-mono">
                   <Radio className="w-2.5 h-2.5 text-emerald-400 animate-pulse" />
-                  <span>PREVIEW MODE</span>
+                  <span>SECURE ADMIN</span>
                 </span>
               </div>
-              <p className="text-[10px] text-slate-400">Preview dashboard · live dispatch and financial ledger are not connected.</p>
+              <p className="text-[10px] text-slate-400">Admin console · customer and partner records load from the secure server.</p>
             </div>
           </div>
 
