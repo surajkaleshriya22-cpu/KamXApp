@@ -305,7 +305,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const firebaseUser = auth.currentUser;
       if (!firebaseUser || firebaseUser.uid !== currentUser.uid) return;
       try {
-        const token = await firebaseUser.getIdToken();
+        const token = await firebaseUser.getIdToken(true);
         const response = await fetch('/api/admin/bookings', {
           headers: { Authorization: `Bearer ${token}` }
         });
