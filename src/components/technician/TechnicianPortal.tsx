@@ -920,12 +920,26 @@ export const TechnicianPortal: React.FC = () => {
           )}
         </div>
 
-        {/* Verification Alert if not verified */}
+        {/* Show the actual server approval stage; basic profile review and KYC are separate steps. */}
         {!currentTechnician.isVerified && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2.5 text-xs text-amber-900">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className={`rounded-xl border p-3 flex items-start gap-2.5 text-xs ${
+            currentTechnician.approvalStatus === 'rejected'
+              ? 'bg-rose-50 border-rose-200 text-rose-900'
+              : 'bg-amber-50 border-amber-200 text-amber-900'
+          }`}>
+            <AlertCircle className={`w-4 h-4 shrink-0 mt-0.5 ${
+              currentTechnician.approvalStatus === 'rejected' ? 'text-rose-600' : 'text-amber-600'
+            }`} />
             <div>
-              <span className="font-bold">KYC Pending Admin Review:</span> Your trade documentation ({currentTechnician.kycDocType}) is queued for verification by the KamXApp operations team.
+              {currentTechnician.approvalStatus === 'pending_audit' ? (
+                <><span className="font-bold">Profile review pending:</span> KamXApp Admin must review your basic Channel Partner profile before the next verification stage.</>
+              ) : currentTechnician.approvalStatus === 'rejected' ? (
+                <><span className="font-bold">Profile not approved:</span> Your Channel Partner profile was rejected. Please contact KamXApp support for the review reason and next steps.</>
+              ) : currentTechnician.approvalStatus === 'basic_profile_approved' ? (
+                <><span className="font-bold">Basic profile approved:</span> Submit your KYC and trade documents for Admin verification. Job acceptance remains disabled until verification is complete.</>
+              ) : (
+                <><span className="font-bold">Verification pending:</span> Your Channel Partner account is not yet verified. Job acceptance remains disabled until Admin verification is complete.</>
+              )}
             </div>
           </div>
         )}
