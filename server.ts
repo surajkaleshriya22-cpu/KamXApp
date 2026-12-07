@@ -3163,7 +3163,7 @@ app.get('/api/admin/users', authenticateFirebaseUser, requireServerAdmin, async 
       const roles = Array.isArray(data.roles) ? data.roles.map((item: unknown) => String(item).toUpperCase()) : [];
       const base = {
         uid: document.id,
-        quickFixId: String(data.quickFixId || ''),
+        quickFixId: String(data.quickFixId || data.customerQuickFixId || data.partnerQuickFixId || ''),
         displayName: String(data.displayName || ''),
         phoneNumber: String(data.phoneNumber || ''),
         email: String(data.email || ''),
