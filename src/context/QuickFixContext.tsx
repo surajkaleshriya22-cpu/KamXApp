@@ -184,6 +184,7 @@ interface QuickFixContextType {
 
   // Admin Extended Management
   customers: CustomerUser[];
+  adminDirectoryTruncated: boolean;
   deleteCustomer: (customerId: string) => void;
   toggleCustomerStatus: (customerId: string) => Promise<{ success: boolean; message?: string }>;
   reassignBookingTechnician: (bookingId: string, technicianId: string) => Promise<{ success: boolean; message?: string }>;
@@ -401,6 +402,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (currentUser?.role !== 'admin') {
       setCustomers([]);
       setTechnicians([]);
+      setAdminDirectoryTruncated(false);
       return;
     }
     let cancelled = false;
@@ -417,6 +419,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (cancelled) return;
         const customerRows = Array.isArray(result.customers) ? result.customers : [];
         const partnerRows = Array.isArray(result.partners) ? result.partners : [];
+        setAdminDirectoryTruncated(result.truncated === true);
         setCustomers(customerRows.map((item: any) => ({
           id: String(item.uid || ''),
           quickFixId: String(item.quickFixId || ''),
@@ -1185,6 +1188,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Customer Management
   // Customer management must be populated from verified Firestore records, not demo profiles.
   const [customers, setCustomers] = useState<CustomerUser[]>([]);
+  const [adminDirectoryTruncated, setAdminDirectoryTruncated] = useState(false);
   const [firestoreSyncStatus, setFirestoreSyncStatus] = useState({
     isConnected: false,
     lastSynced: 'Not checked',
@@ -1388,6 +1392,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         topupTechnicianWallet,
         adminWalletBalance,
         customers,
+        adminDirectoryTruncated,
         deleteCustomer,
         toggleCustomerStatus,
         reassignBookingTechnician,
