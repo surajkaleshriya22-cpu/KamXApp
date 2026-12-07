@@ -1,4 +1,4 @@
-# Triggered from main to repair the lockfile and provision the verified KamXApp admin claim (v2).\nname: Repair Bun Lock and Set Admin Claim
+# Triggered from main to repair the lockfile and provision the verified KamXApp admin claim (v3).\nname: Repair Bun Lock and Set Admin Claim
 
 on:
   workflow_dispatch:
