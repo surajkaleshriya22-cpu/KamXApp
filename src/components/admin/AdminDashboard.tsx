@@ -564,7 +564,7 @@ export const AdminDashboard: React.FC = () => {
       setPartnerReviewMessage(decision === 'approve_profile'
         ? 'Basic profile review approved. KYC and qualification are still pending.'
         : 'Partner profile rejected.');
-      await loadPendingPartners();
+      await Promise.all([loadPendingPartners(), loadChannelPartnerDirectory()]);
     } catch (error: any) {
       setPartnerReviewError(error?.message || 'Partner review failed.');
     } finally {
