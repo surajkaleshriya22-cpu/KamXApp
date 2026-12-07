@@ -492,7 +492,7 @@ export const AdminDashboard: React.FC = () => {
     setPartnerReviewLoading(true);
     setPartnerReviewError('');
     try {
-      const token = await firebaseUser.getIdToken();
+      const token = await firebaseUser.getIdToken(true);
       const response = await fetch('/api/admin/partners/pending', {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -516,7 +516,7 @@ export const AdminDashboard: React.FC = () => {
     }
     setPartnerDirectoryLoading(true);
     try {
-      const token = await firebaseUser.getIdToken();
+      const token = await firebaseUser.getIdToken(true);
       const response = await fetch('/api/admin/partners', {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -551,7 +551,7 @@ export const AdminDashboard: React.FC = () => {
     setPartnerReviewError('');
     setPartnerReviewMessage('');
     try {
-      const token = await firebaseUser.getIdToken();
+      const token = await firebaseUser.getIdToken(true);
       const response = await fetch(`/api/admin/partners/${encodeURIComponent(partnerUid)}/review`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -579,7 +579,7 @@ export const AdminDashboard: React.FC = () => {
       try {
         const firebaseUser = auth.currentUser;
         if (!firebaseUser) return;
-        const token = await firebaseUser.getIdToken();
+        const token = await firebaseUser.getIdToken(true);
         const response = await fetch('/api/admin/payment-bank', { headers: { Authorization: 'Bearer ' + token } });
         const result = await response.json();
         if (!response.ok || !result.success || cancelled) return;
