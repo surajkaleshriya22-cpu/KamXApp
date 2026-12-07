@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "set-admin-claim": "tsx scripts/set-admin-claim.ts",
+    "set-admin-claim": "node scripts/set-admin-claim.mjs",
     "test": "tsx --test tests/*.test.ts",
     "test:otp-integration": "tsx --test tests/otp.integration.test.ts"
   },
