@@ -204,6 +204,7 @@ export interface GeofenceValidationResult {
 
 export interface CustomerUser {
   id: string;
+  quickFixId?: string;
   name: string;
   phone: string;
   email: string;
