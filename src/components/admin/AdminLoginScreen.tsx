@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getIdTokenResult, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { getIdTokenResult, sendEmailVerification, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import {
   Shield,
@@ -64,8 +64,26 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp 
 
     setIsLoading(true);
     try {
-      const credential = await signInWithEmailAndPassword(auth, adminEmail.trim().toLowerCase(), adminPassword);
+      const normalizedEmail = adminEmail.trim().toLowerCase();
+      if (!isAuthorizedAdminEmail(normalizedEmail)) {
+        setAdminPassword('');
+        setErrorMessage('This email is not on the KamXApp Super Admin allowlist.');
+        return;
+      }
+
+      const credential = await signInWithEmailAndPassword(auth, normalizedEmail, adminPassword);
       const firebaseUser = credential.user;
+
+      // Trigger Firebase's built-in verification email for the authorized admin.
+      // Do not grant access or request a custom claim until the inbox link is verified.
+      if (!firebaseUser.emailVerified) {
+        await sendEmailVerification(firebaseUser);
+        await signOut(auth);
+        setAdminPassword('');
+        setSuccessMessage('Verification email sent to your inbox. Open the link in that email, then return here and sign in again. Check Spam/Junk if it is not visible.');
+        return;
+      }
+
       const tokenResult = await getIdTokenResult(firebaseUser, true);
       const tokenEmail = (tokenResult.claims.email as string | undefined) || firebaseUser.email || '';
       const emailMatches = tokenEmail.trim().toLowerCase() === adminEmail.trim().toLowerCase();
