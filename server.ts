@@ -3127,6 +3127,52 @@ app.get('/api/admin/customer-care/:quickFixId', authenticateFirebaseUser, requir
   }
 });
 
+// Admin customer suspension is a reversible, audited account-state change.
+app.post('/api/admin/customers/:customerUid/status', authenticateFirebaseUser, requireServerAdmin, async (req: Request, res: Response) => {
+  try {
+    if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure admin service is unavailable.' });
+    const customerUid = String(req.params.customerUid || '');
+    const suspended = req.body?.suspended;
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(customerUid) || typeof suspended !== 'boolean') {
+      return res.status(400).json({ success: false, error: 'Customer status details are invalid.' });
+    }
+    const identity = (req as AuthenticatedRequest).firebaseUser!;
+    const db = getFirestore(firebaseAdminApp);
+    const customerRef = db.collection('users').doc(customerUid);
+    const auditRef = db.collection('admin_audit_logs').doc();
+    await db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(customerRef);
+      if (!snapshot.exists) throw new Error('CUSTOMER_NOT_FOUND');
+      const profile = snapshot.data()!;
+      const role = String(profile.role || '').toUpperCase();
+      const roles = Array.isArray(profile.roles) ? profile.roles.map((item: unknown) => String(item).toUpperCase()) : [];
+      if (!(role === 'CUSTOMER' || roles.includes('CUSTOMER'))) throw new Error('NOT_A_CUSTOMER');
+      transaction.update(customerRef, {
+        isSuspended: suspended,
+        isActive: !suspended,
+        accountStatus: suspended ? 'suspended' : 'active',
+        accountStatusUpdatedAt: FieldValue.serverTimestamp(),
+        accountStatusUpdatedBy: identity.uid,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      transaction.create(auditRef, {
+        action: suspended ? 'customer_suspended' : 'customer_reactivated',
+        targetUid: customerUid,
+        actorUid: identity.uid,
+        reason: '',
+        createdAt: FieldValue.serverTimestamp()
+      });
+    });
+    return res.json({ success: true, isSuspended: suspended, message: suspended ? 'Customer account suspended.' : 'Customer account reactivated.' });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : '';
+    if (code === 'CUSTOMER_NOT_FOUND') return res.status(404).json({ success: false, error: 'Customer account was not found.' });
+    if (code === 'NOT_A_CUSTOMER') return res.status(400).json({ success: false, error: 'This account is not registered as a customer.' });
+    console.error('Admin customer status update failed:', error);
+    return res.status(500).json({ success: false, error: 'Customer account status could not be updated.' });
+  }
+});
+
 // Admin-only account directory for Customer and Channel Partner dashboards.
 // Return minimal profile fields only; never expose KYC document numbers or bank credentials.
 // Read the complete Admin user directory in bounded pages. A single .limit(500)
