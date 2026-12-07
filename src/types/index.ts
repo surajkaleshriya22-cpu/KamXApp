@@ -138,7 +138,7 @@ export interface Technician {
   qualificationType?: 'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma';
   qualificationRegNumber?: string;
   qualificationInstitute?: string;
-  approvalStatus?: 'approved' | 'pending_audit' | 'rejected';
+  approvalStatus?: 'approved' | 'pending_audit' | 'basic_profile_approved' | 'rejected';
   rejectionReason?: string;
   walletBalance: number; // Legacy profile display value; not a duty gate or payout ledger.
   /** @deprecated Legacy compatibility only; no reserve is required. */
@@ -286,7 +286,7 @@ export interface AppUser {
   qualificationType?: 'ITI Trade Certificate' | 'Skill India / NSDC Certified' | 'State Wireman/Plumber License' | 'Govt Polytechnic Diploma';
   qualificationRegNumber?: string;
   qualificationInstitute?: string;
-  approvalStatus?: 'approved' | 'pending_audit' | 'rejected';
+  approvalStatus?: 'approved' | 'pending_audit' | 'basic_profile_approved' | 'rejected';
   isVerified?: boolean;
   customCommissionPct?: number;
   walletBalance?: number;
