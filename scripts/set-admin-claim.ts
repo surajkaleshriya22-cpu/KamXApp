@@ -1,5 +1,5 @@
-// Keep this provisioning script independently runnable and auditable; the workflow re-runs it only for the exact verified admin email.\nimport { cert, deleteApp, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+// Keep this provisioning script independently runnable and auditable; the workflow re-runs it only for the exact verified admin email.\nimport * as firebaseAdminApp from 'firebase-admin/app';
+import * as firebaseAdminAuth from 'firebase-admin/auth';
 
 const expectedProjectId = 'quickfix-india';
 const authorizedEmails = (process.env.QUICKFIX_ADMIN_ALLOWED_EMAILS || '')
@@ -19,9 +19,9 @@ if (serviceAccount.project_id !== expectedProjectId) {
   throw new Error(`Wrong Firebase project. Expected ${expectedProjectId}; received ${serviceAccount.project_id || 'unknown'}.`);
 }
 
-const app = initializeApp({ credential: cert(serviceAccount), projectId: expectedProjectId });
+const app = firebaseAdminApp.initializeApp({ credential: firebaseAdminApp.cert(serviceAccount), projectId: expectedProjectId });
 try {
-  const auth = getAuth(app);
+  const auth = firebaseAdminAuth.getAuth(app);
   const authorizedEmail = authorizedEmails[0];
   const user = await auth.getUserByEmail(authorizedEmail);
   const email = user.email?.trim().toLowerCase();
@@ -45,5 +45,5 @@ try {
 
   console.log(`Admin custom claim successfully set and verified for ${authorizedEmail} in project quickfix-india.`);
 } finally {
-  await deleteApp(app);
+  await firebaseAdminApp.deleteApp(app);
 }
