@@ -306,15 +306,31 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (!firebaseUser || firebaseUser.uid !== currentUser.uid) return;
       try {
         const token = await firebaseUser.getIdToken(true);
-        const response = await fetch('/api/admin/bookings', {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || !result.success || !Array.isArray(result.bookings)) {
-          throw new Error(result.error || 'Admin booking feed could not be loaded.');
+        const allBookingRows: any[] = [];
+        let cursor = '';
+        let pageCount = 0;
+        let hasMore = true;
+        while (hasMore && pageCount < 50) {
+          const endpoint = cursor
+            ? `/api/admin/bookings?cursor=${encodeURIComponent(cursor)}`
+            : '/api/admin/bookings';
+          const response = await fetch(endpoint, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || !result.success || !Array.isArray(result.bookings)) {
+            throw new Error(result.error || 'Admin booking feed could not be loaded.');
+          }
+          allBookingRows.push(...result.bookings);
+          cursor = typeof result.nextCursor === 'string' ? result.nextCursor : '';
+          hasMore = Boolean(cursor);
+          pageCount += 1;
         }
         if (cancelled) return;
-        const mapped = result.bookings.map((item: any) => ({
+        if (hasMore) {
+          console.warn('KamXApp Admin booking feed reached the 5,000-record safety cap; older bookings need another paged load.');
+        }
+        const mapped = allBookingRows.map((item: any) => ({
           id: String(item.id || ''),
           serviceId: String(item.serviceId || ''),
           serviceTitle: String(item.serviceTitle || 'KamXApp Service'),
