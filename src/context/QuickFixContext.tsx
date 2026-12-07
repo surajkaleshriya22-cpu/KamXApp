@@ -592,9 +592,18 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     try {
+      // Re-read the authoritative Firebase profile at the final privilege boundary.
+      // A custom admin claim alone must never bypass email-address verification.
+      await firebaseUser.reload();
+      if (!firebaseUser.emailVerified) {
+        await signOut(auth);
+        return { success: false, message: 'Admin access denied: verify your email address before opening the Admin HQ.' };
+      }
+
       const tokenResult = await getIdTokenResult(firebaseUser, true);
       const verifiedEmail = (tokenResult.claims.email as string | undefined) || firebaseUser.email || '';
       if (
+        firebaseUser.emailVerified !== true ||
         tokenResult.claims.admin !== true ||
         verifiedEmail.trim().toLowerCase() !== email.trim().toLowerCase() ||
         !isAuthorizedAdminEmail(verifiedEmail)
