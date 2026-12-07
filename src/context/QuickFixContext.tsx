@@ -427,7 +427,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           isOnline: item.isOnline === true,
           isVerified: item.isVerified === true,
           isSuspended: item.isSuspended === true,
-          approvalStatus: item.approvalStatus === 'approved' || item.approvalStatus === 'rejected' ? item.approvalStatus : 'pending_audit',
+          approvalStatus: item.approvalStatus === 'approved' || item.approvalStatus === 'basic_profile_approved' || item.approvalStatus === 'rejected' ? item.approvalStatus : 'pending_audit',
           kycDocType: 'PAN',
           kycDocNumber: '',
           walletBalance: Number(item.walletBalance || 0),
