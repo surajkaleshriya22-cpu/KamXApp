@@ -101,7 +101,31 @@ class AuthRepository(
     /** Sign in with the administrator's Firebase email/password account, then require a server-issued admin claim. */
     suspend fun signInAdmin(email: String, password: String): User {
         val cleanEmail = email.trim().lowercase()
-        auth.signInWithEmailAndPassword(cleanEmail, password).await()
+        val signInResult = auth.signInWithEmailAndPassword(cleanEmail, password).await()
+        val firebaseUser = signInResult.user
+            ?: run {
+                auth.signOut()
+                throw SecurityException("Firebase did not return an administrator account.")
+            }
+
+        // Refresh the Firebase profile so emailVerified is not read from stale local state.
+        firebaseUser.reload().await()
+        if (!firebaseUser.isEmailVerified) {
+            try {
+                firebaseUser.sendEmailVerification().await()
+            } catch (error: Exception) {
+                auth.signOut()
+                throw SecurityException(
+                    "Your admin email is not verified. Firebase could not send the verification email. Check Firebase Authentication email template settings and try again.",
+                    error
+                )
+            }
+            auth.signOut()
+            throw SecurityException(
+                "Admin email verification required. A verification link has been sent to $cleanEmail. Open that email, click Verify, then sign in again."
+            )
+        }
+
         return getAdminUser(cleanEmail)
             ?: run {
                 auth.signOut()
