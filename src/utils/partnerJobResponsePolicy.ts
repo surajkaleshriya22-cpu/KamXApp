@@ -12,7 +12,6 @@ export interface PartnerJobResponseBookingState {
  * A partner who declined a job cannot later accept it through a direct API call.
  */
 export function getPartnerJobResponseConflict(
-  action: PartnerJobResponseAction,
   booking: PartnerJobResponseBookingState,
   partnerUid: string
 ): 'BOOKING_ALREADY_CLAIMED' | 'BOOKING_ALREADY_DECLINED' | null {
