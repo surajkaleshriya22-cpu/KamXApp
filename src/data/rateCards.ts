@@ -130,3 +130,20 @@ export const MP_STATUTORY_DAILY_WAGE_FLOOR = {
   sourceUrl: 'https://nkonehrsolutions.com/notifications/minimum-wages/madhya-pradesh-2026-10.pdf',
   notes: 'Applies only to covered scheduled employments. Confirm the applicable employment schedule and legal coverage. This is a statutory wage floor reference, not a retail customer service price.'
 } as const;
+
+
+/**
+ * Copy the exact itemized amounts into a booking-owned snapshot.
+ * Later edits to Admin rate cards must never alter an existing booking quote.
+ */
+export function createBookingPriceSnapshot<T extends {
+  lineTotalMinimum: number;
+  lineTotalMaximum: number;
+}>(lineItems: readonly T[]) {
+  const snapshotLines = lineItems.map(line => ({ ...line }));
+  return {
+    lineItems: snapshotLines,
+    totalMinimum: snapshotLines.reduce((sum, line) => sum + line.lineTotalMinimum, 0),
+    totalMaximum: snapshotLines.reduce((sum, line) => sum + line.lineTotalMaximum, 0)
+  };
+}

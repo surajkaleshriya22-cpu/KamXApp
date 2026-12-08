@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateRateQuote, resolveLocationRateCard, type LocationRateCard } from '../src/data/rateCards';
+import { calculateRateQuote, createBookingPriceSnapshot, resolveLocationRateCard, type LocationRateCard } from '../src/data/rateCards';
 
 const baseCard: LocationRateCard = {
   id: 'mp-indore-electrician-hour',
@@ -126,4 +126,24 @@ test('quantity multiplies the exact work-item rate and separate items sum', () =
   assert.equal(fan.totalMinimum, 400);
   assert.equal(light.totalMinimum, 200);
   assert.equal(fan.totalMinimum + light.totalMinimum, 600);
+});
+
+
+test('booking price snapshot is copied and stays unchanged when Admin rate data changes', () => {
+  const calculatedLines = [
+    { serviceId: 'elec-fan', quantity: 2, unitRateMinimum: 200, lineTotalMinimum: 400, lineTotalMaximum: 500 },
+    { serviceId: 'elec-light', quantity: 1, unitRateMinimum: 100, lineTotalMinimum: 100, lineTotalMaximum: 150 }
+  ];
+  const snapshot = createBookingPriceSnapshot(calculatedLines);
+
+  // Simulate a later Admin edit/recalculation against the source objects.
+  calculatedLines[0].unitRateMinimum = 900;
+  calculatedLines[0].lineTotalMinimum = 1800;
+  calculatedLines[1].lineTotalMaximum = 900;
+
+  assert.equal(snapshot.totalMinimum, 500);
+  assert.equal(snapshot.totalMaximum, 650);
+  assert.equal(snapshot.lineItems[0].unitRateMinimum, 200);
+  assert.equal(snapshot.lineItems[0].lineTotalMinimum, 400);
+  assert.equal(snapshot.lineItems[1].lineTotalMaximum, 150);
 });
