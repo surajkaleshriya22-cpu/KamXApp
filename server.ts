@@ -19,6 +19,7 @@ import { randomInt, randomUUID, timingSafeEqual, createCipheriv, createDecipheri
 import { fileURLToPath } from 'url';
 import { isValidBookingDate } from './src/utils/bookingDate';
 import { canActivatePartnerDuty, canPartnerReceiveBookingCategories, canPartnerReceiveBookingCategory, isPartnerEligibleForDispatch } from './src/utils/partnerEligibility';
+import { getPartnerJobResponseConflict } from './src/utils/partnerJobResponsePolicy';
 import { validatePartnerRechargePolicy } from './src/utils/partnerRechargePolicy';
 import { isConflictingPaidPayment } from './src/utils/paymentVerificationPolicy';
 import { calculateRateQuote, createBookingPriceSnapshot, resolveLocationRateCard, type LocationRateCard } from './src/data/rateCards';
@@ -1775,9 +1776,8 @@ app.post('/api/partners/bookings/:bookingId/reject', authenticateFirebaseUser, a
       if (!matchesPartnerServiceArea(partnerArea, bookingArea, city, booking.city) ||
           !canPartnerReceiveBookingCategories(trades, Array.isArray(booking.lineItems) && booking.lineItems.length ? booking.lineItems.map((line: any) => line?.category) : [booking.category]) ||
           !isWithinPartnerDispatchRadius(partner, booking)) throw new Error('BOOKING_OUTSIDE_PARTNER_SCOPE');
-      if (booking.status !== 'requested' || booking.technicianUid || booking.technicianId) throw new Error('BOOKING_ALREADY_CLAIMED');
-      const declinedBy = Array.isArray(booking.declinedPartnerUids) ? booking.declinedPartnerUids : [];
-      if (declinedBy.includes(identity.uid)) throw new Error('BOOKING_ALREADY_DECLINED');
+      const responseConflict = getPartnerJobResponseConflict('reject', booking, identity.uid);
+      if (responseConflict) throw new Error(responseConflict);
       transaction.update(bookingRef, { declinedPartnerUids: FieldValue.arrayUnion(identity.uid), updatedAt: FieldValue.serverTimestamp() });
       transaction.create(auditRef, { action: 'partner_job_declined', bookingId, partnerUid: identity.uid, declinedAt: FieldValue.serverTimestamp() });
     });
@@ -1847,9 +1847,8 @@ app.post('/api/partners/bookings/:bookingId/accept', authenticateFirebaseUser, a
         throw new Error('BOOKING_OUTSIDE_PARTNER_SCOPE');
       }
 
-      if (booking.status !== 'requested' || booking.technicianUid || booking.technicianId) {
-        throw new Error('BOOKING_ALREADY_CLAIMED');
-      }
+      const responseConflict = getPartnerJobResponseConflict('accept', booking, identity.uid);
+      if (responseConflict) throw new Error(responseConflict);
 
       transaction.update(bookingRef, {
         status: 'assigned',
@@ -1893,6 +1892,7 @@ app.post('/api/partners/bookings/:bookingId/accept', authenticateFirebaseUser, a
     if (code === 'PARTNER_NOT_ELIGIBLE') return res.status(403).json({ success: false, error: 'Job acceptance requires approved KYC and online status.' });
     if (code === 'BOOKING_OUTSIDE_PARTNER_SCOPE') return res.status(403).json({ success: false, error: 'This job is outside your approved city, trade or service area.' });
     if (code === 'BOOKING_ALREADY_CLAIMED') return res.status(409).json({ success: false, error: 'This job is no longer available.' });
+    if (code === 'BOOKING_ALREADY_DECLINED') return res.status(409).json({ success: false, error: 'You have already declined this request.' });
     console.error('Secure partner job acceptance failed:', error);
     return res.status(500).json({ success: false, error: 'Job could not be accepted securely. Please retry.' });
   }
