@@ -45,6 +45,7 @@ fun LiveTrackingScreen(
     val customerStartOtps by viewModel.customerStartOtps.collectAsState()
     val partnerLiveLocations by viewModel.partnerLiveLocations.collectAsState()
     val booking = bookings.find { it.id == bookingId }
+    val partnerAssigned = booking != null && (booking.technicianUid.isNotBlank() || !booking.technicianName.isNullOrBlank() || booking.status in listOf("assigned", "technician_en_route", "in_progress", "completed"))
     LaunchedEffect(booking?.id, booking?.status) {
         if (booking != null && booking.status in listOf("assigned", "technician_en_route")) viewModel.loadCustomerStartOtp(booking.id)
     }
@@ -181,18 +182,18 @@ fun LiveTrackingScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                booking.technicianName ?: "Assigning Technician...",
+                                booking.technicianName?.takeIf { it.isNotBlank() } ?: if (partnerAssigned) "KamXApp Channel Partner assigned" else "Assigning Channel Partner...",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                                 color = TextPrimary
                             )
                             Text(
-                                if (booking.technicianName != null) "Assigned KamXApp partner" else "Waiting for partner acceptance",
+                                if (partnerAssigned) "Assigned KamXApp partner" else "Waiting for partner acceptance",
                                 fontSize = 12.sp,
                                 color = TextSecondary
                             )
                             Text(
-                                if (booking.technicianName != null) "Partner details will be confirmed in the app." else "We will show partner details here after assignment.",
+                                if (partnerAssigned) "Partner assignment received. Contact details will appear when available." else "Partner details will appear here after a verified Channel Partner accepts the job.",
                                 fontSize = 11.sp,
                                 color = Color(0xFF16A34A)
                             )
@@ -212,7 +213,7 @@ fun LiveTrackingScreen(
 
                         val steps = listOf(
                             "Booking Request Saved" to true,
-                            "Partner Assigned" to (booking.technicianName != null),
+                            "Partner Assigned" to partnerAssigned,
                             "Partner en route" to (booking.status == "technician_en_route"),
                             "Service in progress" to (booking.status == "in_progress" || booking.status == "completed"),
                             "Service marked completed" to (booking.status == "completed")
@@ -329,7 +330,8 @@ fun LiveTrackingScreen(
 
                         OutlinedButton(
                             onClick = {
-                                val mapUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(booking.customerAddress))
+                                val mapQuery = if (booking.customerLatitude != null && booking.customerLongitude != null) "${booking.customerLatitude},${booking.customerLongitude}" else booking.customerAddress
+                                val mapUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(mapQuery))
                                 context.startActivity(Intent(Intent.ACTION_VIEW, mapUri))
                             },
                             modifier = Modifier.fillMaxWidth()
