@@ -188,11 +188,15 @@ fun ServiceBookingScreen(
             quoteLoading = true
             try {
                 customerQuote = viewModel.getCustomerBookingQuote(service.id, amount, state, district, tehsil, currentCity, scheduledDate)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 quoteError = error.localizedMessage ?: if (isEnglish) "Local price could not be loaded." else "स्थानीय रेट नहीं मिल सका।"
             } finally {
                 quoteLoading = false
-            }        }    }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
