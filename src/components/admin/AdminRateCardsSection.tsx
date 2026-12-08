@@ -75,15 +75,14 @@ export const AdminRateCardsSection: React.FC = () => {
     }
   };
 
-  // Seed one numeric, editable rate card for every active service item.
-  // The initial catalogue uses the existing service startingPrice where available;
-  // zero/quote-only legacy entries receive a category baseline so no active item is left unpriced.
+  // Create item-specific draft cards only where an existing catalogue price exists.
+  // No category fallback is invented and no draft is published automatically.
   const seedCompleteNumericCatalogue = async () => {
     setMessage('');
     setError('');
     try {
       const result = await adminRequest('/api/admin/rate-cards', 'POST', { action: 'seed_indore' });
-      setMessage('Complete numeric Indore catalogue saved: ' + result.created + ' new rates, ' + result.updated + ' updated, ' + result.retired + ' retired rates left unchanged.');
+      setMessage(result.created + ' item-wise draft rates created; ' + result.alreadyExists + ' existing cards left unchanged; ' + result.missingPrice + ' items need an Admin-entered rate; ' + result.retired + ' retired items skipped. No rates were auto-approved.');
       await loadCards();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Complete numeric catalogue could not be saved.');
@@ -97,7 +96,7 @@ export const AdminRateCardsSection: React.FC = () => {
     try {
       const min = Number(form.minimumRate), max = Number(form.maximumRate);
       const charge = Number(form.minimumCharge), base = Number(form.baseFee || 0);
-      if (!form.state.trim() || !form.district.trim() || !form.serviceCategory || !form.sourceName.trim()) throw new Error('State, district, category and source are required.');
+      if (!form.state.trim() || !form.district.trim() || !form.serviceCategory || !form.serviceId.trim() || !form.sourceName.trim()) throw new Error('State, district, partner category, specific work item and rate source are required.');
       if (![min, max, charge, base].every(n => Number.isFinite(n) && n >= 0) || max < min) throw new Error('Enter valid rates. Maximum must be at least the minimum.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(form.effectiveFrom) || (form.effectiveTo && form.effectiveTo < form.effectiveFrom)) throw new Error('Check the effective dates.');
       const payload = {
@@ -184,22 +183,22 @@ export const AdminRateCardsSection: React.FC = () => {
         <button type="button" disabled={loading || !authorized} onClick={() => void normalizeIndoreRateScope()} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Fix Indore rate coverage</button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-800 bg-amber-950/20 p-4">
-        <div><h4 className="text-sm font-bold">Indore numeric service rates</h4><p className="mt-1 text-xs text-slate-400">Every active service item receives an editable numeric rate. These initial operating rates are editable by Admin; materials remain customer-supplied or separately itemised.</p></div>
-        <button type="button" disabled={loading || !authorized} onClick={() => void seedCompleteNumericCatalogue()} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Create complete numeric service rates</button>
+        <div><h4 className="text-sm font-bold">Prepare item-wise rate drafts</h4><p className="mt-1 text-xs text-slate-400">Creates drafts only from existing catalogue prices. No guessed category rates are added, no existing cards are overwritten, and nothing is published until Admin reviews and approves each work item.</p></div>
+        <button type="button" disabled={loading || !authorized} onClick={() => void seedCompleteNumericCatalogue()} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Prepare item-wise draft rates</button>
       </div>
 
       <form onSubmit={saveDraft} className="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-950 p-4 md:grid-cols-2">
-        <h4 className="md:col-span-2 text-sm font-bold">Add or edit numeric rate</h4>
+        <h4 className="md:col-span-2 text-sm font-bold">Add or edit item-wise numeric rate</h4>
         {([
           ['state', 'State'], ['district', 'District'], ['city', 'City (optional)'], ['tehsil', 'Tehsil (optional)'],
           ['sourceName', 'Source / quotation reference'], ['sourceUrl', 'Source URL (optional)']
         ] as const).map(([key, title]) => <label key={key}><span className={labelClass}>{title}</span><input className={inputClass} value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))} /></label>)}
         <label><span className={labelClass}>Partner/service category</span><select className={inputClass} value={form.serviceCategory} onChange={e => setForm(p => ({ ...p, serviceCategory: e.target.value, serviceId: '' }))}>{categories.map(c => <option key={c} value={c}>{c.replaceAll('_', ' ')}</option>)}</select></label>
-        <label><span className={labelClass}>Specific work item (optional; blank = category-wide rate)</span><select className={inputClass} value={form.serviceId} onChange={e => {
+        <label><span className={labelClass}>Specific work item (required for customer booking)</span><select className={inputClass} value={form.serviceId} onChange={e => {
           const serviceId = e.target.value;
           const selected = INITIAL_SERVICES.find(item => item.id === serviceId);
           setForm(p => ({ ...p, serviceId, ...(selected ? { unit: getBillingProfile(selected).unit } : {}) }));
-        }}><option value="">All work items in this category</option>{INITIAL_SERVICES.filter(item => item.category === form.serviceCategory).map(item => <option key={item.id} value={item.id}>{item.title} · {item.hindiTitle || ''}</option>)}</select></label>
+        }}><option value="">Select a work item</option>{INITIAL_SERVICES.filter(item => item.category === form.serviceCategory).map(item => <option key={item.id} value={item.id}>{item.title} · {item.hindiTitle || ''}</option>)}</select></label>
         <label><span className={labelClass}>Billing unit</span><select className={inputClass} value={form.unit} onChange={e => setForm(p => ({ ...p, unit: e.target.value as BillingUnit }))}>{units.map(u => <option key={u} value={u}>{u.replaceAll('_', ' ')}</option>)}</select></label>
         {([
           ['minimumRate', 'Minimum rate (₹)'], ['maximumRate', 'Maximum rate (₹)'], ['minimumCharge', 'Minimum customer charge (₹)'], ['baseFee', 'Base fee (₹)']
@@ -208,7 +207,7 @@ export const AdminRateCardsSection: React.FC = () => {
         <label><span className={labelClass}>Effective to (optional)</span><input type="date" className={inputClass} value={form.effectiveTo} onChange={e => setForm(p => ({ ...p, effectiveTo: e.target.value }))} /></label>
         <div className="md:col-span-2 rounded-lg border border-amber-800 bg-amber-950/30 p-3 text-xs text-amber-200"><strong>Material policy:</strong> Materials are not included in the service rate. The customer must supply all required materials.</div>
         <label className="md:col-span-2"><span className={labelClass}>Notes / exclusions / evidence details</span><textarea className={inputClass} rows={2} value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} /></label>
-        <div className="md:col-span-2 flex flex-wrap items-center gap-2"><button disabled={loading} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold disabled:opacity-50">{editingCardId ? 'Save approved rate changes' : 'Save approved rate'}</button>{editingCardId && <button type="button" onClick={() => { setEditingCardId(null); setForm(blank); }} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Cancel edit</button>}<button type="button" onClick={() => void loadCards()} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Refresh</button></div>
+        <div className="md:col-span-2 flex flex-wrap items-center gap-2"><button disabled={loading} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold disabled:opacity-50">{editingCardId ? 'Save approved item rate changes' : 'Save and approve item rate'}</button>{editingCardId && <button type="button" onClick={() => { setEditingCardId(null); setForm(blank); }} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Cancel edit</button>}<button type="button" onClick={() => void loadCards()} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Refresh</button></div>
       </form>
 
       {message && <p role="status" className="rounded-lg border border-emerald-800 bg-emerald-950/30 p-3 text-xs text-emerald-300">{message}</p>}
