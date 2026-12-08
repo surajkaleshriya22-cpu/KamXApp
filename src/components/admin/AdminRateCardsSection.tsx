@@ -63,6 +63,18 @@ export const AdminRateCardsSection: React.FC = () => {
   useEffect(() => { if (isFirebaseConfigured) void loadCards(); }, [loadCards]);
 
 
+  const normalizeIndoreRateScope = async () => {
+    setMessage('');
+    setError('');
+    try {
+      const result = await adminRequest('/api/admin/rate-cards', 'POST', { action: 'normalize_indore_scope' });
+      setMessage('Indore locality fix applied to ' + result.updated + ' existing approved rates. All rate amounts were preserved.');
+      await loadCards();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Indore locality fix could not be applied.');
+    }
+  };
+
   // Seed one numeric, editable rate card for every active service item.
   // The initial catalogue uses the existing service startingPrice where available;
   // zero/quote-only legacy entries receive a category baseline so no active item is left unpriced.
@@ -167,6 +179,10 @@ export const AdminRateCardsSection: React.FC = () => {
         <p className="mt-2 text-xs">Admin claim: <span className={authorized ? 'text-emerald-400' : 'text-amber-300'}>{authorized ? 'verified' : 'not verified yet'}</span></p>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-800 bg-blue-950/20 p-4">
+        <div><h4 className="text-sm font-bold">Fix existing Indore locality rates</h4><p className="mt-1 text-xs text-slate-400">Apply existing approved Indore city rates across Indore district without changing any prices.</p></div>
+        <button type="button" disabled={loading || !authorized} onClick={() => void normalizeIndoreRateScope()} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Fix Indore rate coverage</button>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-800 bg-amber-950/20 p-4">
         <div><h4 className="text-sm font-bold">Indore numeric service rates</h4><p className="mt-1 text-xs text-slate-400">Every active service item receives an editable numeric rate. These initial operating rates are editable by Admin; materials remain customer-supplied or separately itemised.</p></div>
         <button type="button" disabled={loading || !authorized} onClick={() => void seedCompleteNumericCatalogue()} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Create complete numeric service rates</button>

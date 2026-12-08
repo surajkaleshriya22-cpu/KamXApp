@@ -3576,6 +3576,31 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
     const identity = (req as AuthenticatedRequest).firebaseUser!;
     const db = getFirestore(firebaseAdminApp);
     const body = req.body ?? {};
+    if (body.action === 'normalize_indore_scope') {
+      const snapshot = await db.collection('rate_cards').limit(2000).get();
+      const targets = snapshot.docs.filter((item) => {
+        const card = item.data();
+        return String(card.state || '').trim().toLowerCase() === 'madhya pradesh' &&
+          String(card.district || '').trim().toLowerCase() === 'indore' &&
+          String(card.city || '').trim().toLowerCase() === 'indore' &&
+          !String(card.tehsil || '').trim() &&
+          card.approvalStatus === 'approved';
+      });
+      let updated = 0;
+      for (let offset = 0; offset < targets.length; offset += 450) {
+        const batch = db.batch();
+        for (const item of targets.slice(offset, offset + 450)) {
+          batch.update(item.ref, {
+            city: null,
+            localityScopeUpdatedAt: FieldValue.serverTimestamp(),
+            localityScopeUpdatedBy: identity.uid
+          });
+          updated++;
+        }
+        await batch.commit();
+      }
+      return res.json({ success: true, updated, message: 'Existing approved Indore rates now apply across Indore district; all numeric rates were preserved.' });
+    }
     if (body.action === 'seed_indore') {
       const snapshot = await db.collection('rate_cards').limit(2000).get();
       const existing = new Map<string, QueryDocumentSnapshot>();
