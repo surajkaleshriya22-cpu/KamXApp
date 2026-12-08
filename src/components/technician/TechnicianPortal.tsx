@@ -269,6 +269,34 @@ export const TechnicianPortal: React.FC = () => {
     }
   };
 
+  const handleRejectJob = async (bookingId: string) => {
+    setAcceptError('');
+    setAcceptedJobMessage('');
+    const firebaseUser = auth.currentUser;
+    if (!isFirebaseConfigured || !firebaseUser || !isTechnicianLoggedIn || currentUser?.uid !== firebaseUser.uid) {
+      setAcceptError(language === 'hi' ? 'अपने सत्यापित चैनल पार्टनर अकाउंट से दोबारा लॉगिन करें।' : 'Please sign in again with your verified Channel Partner account.');
+      return;
+    }
+    setAcceptingBookingId(bookingId);
+    try {
+      const token = await firebaseUser.getIdToken();
+      const response = await fetch(`/api/partners/bookings/${encodeURIComponent(bookingId)}/reject`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: '{}'
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Could not decline this job.');
+      setAvailableJobs(previous => previous.filter(job => job.id !== bookingId));
+      setAcceptedJobMessage(result.message || 'Request declined.');
+      await loadAvailableJobs();
+    } catch (error) {
+      setAcceptError(error instanceof Error ? error.message : 'Could not decline this job. Please retry.');
+    } finally {
+      setAcceptingBookingId(null);
+    }
+  };
+
   const handleStartJobWithOtp = async (bookingId: string) => {
     if (!/^\d{6}$/.test(otpInput.trim())) { setOtpError('Customer se mila hua 6-digit OTP enter karein.'); return; }
     const firebaseUser = auth.currentUser;
@@ -979,11 +1007,18 @@ export const TechnicianPortal: React.FC = () => {
                   <div className="border-t border-slate-200 pt-1 flex justify-between text-xs font-bold"><span>Estimated total</span><span>₹{job.lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0)}{job.lineItems.some(line => line.lineTotalMaximum !== line.lineTotalMinimum) ? ' – ₹' + job.lineItems.reduce((sum, line) => sum + line.lineTotalMaximum, 0) : ''}</span></div>
                 </div> : <p className="text-[10px] text-amber-700">Item-wise approved price not available yet; do not add unapproved charges.</p>}
                 <p className="text-[10px] font-semibold text-amber-800">Materials are not included. The customer must supply all required materials.</p>
-                <button type="button" disabled={acceptingBookingId !== null || jobsLoading}
-                  onClick={() => void handleAcceptJob(job.id)}
-                  className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 text-xs disabled:bg-slate-300">
-                  {acceptingBookingId === job.id ? 'Accepting securely…' : 'Accept Service · Start 1-Hour SLA'}
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" disabled={acceptingBookingId !== null || jobsLoading}
+                    onClick={() => void handleRejectJob(job.id)}
+                    className="w-full rounded-lg border border-rose-200 bg-white text-rose-700 font-bold py-2 text-xs disabled:opacity-50">
+                    {acceptingBookingId === job.id ? 'Please wait…' : 'Reject'}
+                  </button>
+                  <button type="button" disabled={acceptingBookingId !== null || jobsLoading || !job.lineItems?.length}
+                    onClick={() => void handleAcceptJob(job.id)}
+                    className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 text-xs disabled:bg-slate-300">
+                    {acceptingBookingId === job.id ? 'Accepting securely…' : 'Accept Service'}
+                  </button>
+                </div>
               </div>
             ))}
             {jobsHasMore && (
