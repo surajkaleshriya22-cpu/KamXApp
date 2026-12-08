@@ -31,6 +31,16 @@ test('rate lookup selects the most specific approved locality card', () => {
   assert.equal(result?.id, 'rau-specific');
 });
 
+test('district-wide Indore rate card applies to neighbourhoods such as Sukhliya', () => {
+  const districtCard = { ...baseCard, city: undefined };
+  const result = resolveLocationRateCard(
+    [districtCard],
+    { state: 'Madhya Pradesh', district: 'Indore', city: 'Sukhliya', tehsil: 'Indore' },
+    'electrician', 'elec-fan', 'per_hour', '2026-11-18'
+  );
+  assert.equal(result?.id, districtCard.id);
+});
+
 test('rate lookup treats an MP division suffix as the same district label', () => {
   const result = resolveLocationRateCard(
     [baseCard],
