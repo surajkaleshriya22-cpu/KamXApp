@@ -21,7 +21,7 @@ import { isValidBookingDate } from './src/utils/bookingDate';
 import { canActivatePartnerDuty, canPartnerReceiveBookingCategories, canPartnerReceiveBookingCategory, isPartnerEligibleForDispatch } from './src/utils/partnerEligibility';
 import { validatePartnerRechargePolicy } from './src/utils/partnerRechargePolicy';
 import { isConflictingPaidPayment } from './src/utils/paymentVerificationPolicy';
-import { calculateRateQuote, resolveLocationRateCard, type LocationRateCard } from './src/data/rateCards';
+import { calculateRateQuote, createBookingPriceSnapshot, resolveLocationRateCard, type LocationRateCard } from './src/data/rateCards';
 import { getBillingProfile, type BillingUnit } from './src/data/pricing';
 import { isWithinPartnerDispatchRadius } from './src/utils/geo';
 import { hasDistrictServiceArea, matchesPartnerServiceArea, serviceAreaKey } from './src/utils/serviceArea';
@@ -1116,8 +1116,10 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
         error: 'A published KamXApp service rate is required before booking. No later inspection quote or price approval is accepted.'
       });
     }
-    const totalMinimum = lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0);
-    const totalMaximum = lineItems.reduce((sum, line) => sum + line.lineTotalMaximum, 0);
+    // Persist a booking-owned copy so later Admin rate edits cannot reprice this order.
+    const priceSnapshot = createBookingPriceSnapshot(lineItems);
+    const totalMinimum = priceSnapshot.totalMinimum;
+    const totalMaximum = priceSnapshot.totalMaximum;
     const priceConsent = req.body?.priceConsent;
     if (priceConsent !== undefined && (!priceConsent || typeof priceConsent !== 'object' || priceConsent.accepted !== true ||
         !Number.isFinite(priceConsent.quoteMinimum) || !Number.isFinite(priceConsent.quoteMaximum) ||
@@ -1137,7 +1139,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       serviceId: primary.service.id,
       serviceTitle: primary.service.title,
       category: primary.service.category,
-      lineItems,
+      lineItems: priceSnapshot.lineItems,
       notes: typeof notes === 'string' ? notes.trim().slice(0, 500) : '',
       scheduledDate,
       scheduledTimeSlot,
@@ -1151,10 +1153,10 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       ...(allLinesPriced ? {
         rateCardId: rateCardIds[0],
         rateCardIds,
-        quoteRange: { minimum: totalMinimum, maximum: totalMaximum, materialsIncluded: false, lineItems }
-      } : { rateCardIds, quoteRange: { minimum: totalMinimum, maximum: totalMaximum, lineItems } }),
+        quoteRange: { minimum: totalMinimum, maximum: totalMaximum, materialsIncluded: false, lineItems: priceSnapshot.lineItems }
+      } : { rateCardIds, quoteRange: { minimum: totalMinimum, maximum: totalMaximum, lineItems: priceSnapshot.lineItems } }),
       paymentMethod,
-      ...(priceConsent ? { priceConsent: { accepted: true, acceptedBy: identity.uid, acceptedAt: FieldValue.serverTimestamp(), quoteMinimum: totalMinimum, quoteMaximum: totalMaximum, pricingStatus: allLinesPriced ? 'priced_from_approved_rate_card' : 'inspection_quote_required', lineItems } } : {}),
+      ...(priceConsent ? { priceConsent: { accepted: true, acceptedBy: identity.uid, acceptedAt: FieldValue.serverTimestamp(), quoteMinimum: totalMinimum, quoteMaximum: totalMaximum, pricingStatus: allLinesPriced ? 'priced_from_approved_rate_card' : 'inspection_quote_required', lineItems: priceSnapshot.lineItems } } : {}),
       status: 'requested',
       startOtp: '',
       price: allLinesPriced ? totalMinimum : 0,
@@ -1185,7 +1187,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       bookingId: bookingRef.id,
       pricingStatus: allLinesPriced ? 'priced' : 'inspection_quote_required',
       quoteRange: { minimum: totalMinimum, maximum: totalMaximum },
-      lineItems,
+      lineItems: priceSnapshot.lineItems,
       partnerNotification: {
         status: partnerNotification.status,
         eligiblePartners: partnerNotification.eligiblePartners,
