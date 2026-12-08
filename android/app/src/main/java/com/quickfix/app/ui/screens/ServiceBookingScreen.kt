@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.*
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -101,9 +102,8 @@ fun ServiceBookingScreen(
     var bookingError by remember { mutableStateOf<String?>(null) }
     var customerQuote by remember { mutableStateOf<com.kamxapp.app.viewmodel.CustomerBookingQuote?>(null) }
     var quoteLoading by remember { mutableStateOf(false) }
-    var priceConsentAccepted by remember { mutableStateOf(false) }
-    var quoteError by remember { mutableStateOf<String?>(null) }
-    var paymentMethod by remember { mutableStateOf("upi") }
+        var quoteError by remember { mutableStateOf<String?>(null) }
+    var paymentMethod by remember { mutableStateOf("cash") }
     var pendingBookingId by remember { mutableStateOf<String?>(null) }
     var locationMessage by remember { mutableStateOf<String?>(null) }
     var customerLatitude by remember { mutableStateOf<Double?>(null) }
@@ -178,7 +178,6 @@ fun ServiceBookingScreen(
 
     LaunchedEffect(serviceId, quantity, state, district, tehsil, currentCity, scheduledDate) {
         customerQuote = null
-        priceConsentAccepted = false
         quoteError = null
         val amount = quantity.trim().replace(',', '.').toDoubleOrNull()
         if (amount != null && amount.isFinite() && amount > 0.0 && amount <= 100000.0 &&
@@ -230,7 +229,7 @@ fun ServiceBookingScreen(
                             when {
                                 quoteLoading -> if (isEnglish) "Checking local rate…" else "स्थानीय रेट जाँच रहे हैं…"
                                 customerQuote?.quoteAvailable == true -> "₹${String.format(Locale.US, "%.0f", customerQuote!!.minimum)}–₹${String.format(Locale.US, "%.0f", customerQuote!!.maximum)}"
-                                else -> if (isEnglish) "Rate not published yet" else "रेट अभी प्रकाशित नहीं है"
+                                else -> if (isEnglish) "Final quote after partner inspection" else "पार्टनर के निरीक्षण के बाद कीमत तय होगी"
                             },
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
@@ -244,10 +243,8 @@ fun ServiceBookingScreen(
                                 bookingError = if (isEnglish) "Please choose today or a future date." else "कृपया आज या आगे की सही तारीख चुनें।"
                             } else if (!isValidQuantity) {
                                 bookingError = if (isEnglish) "Please enter a quantity greater than 0." else "कृपया मात्रा 0 से अधिक लिखें।"
-                            } else if (customerQuote?.quoteAvailable != true) {
-                                bookingError = if (isEnglish) "Booking is unavailable until KamXApp publishes an approved fixed rate for this service and area." else "इस सेवा और क्षेत्र का मंजूर तय रेट प्रकाशित होने तक बुकिंग उपलब्ध नहीं है।"
-                            } else if (!priceConsentAccepted) {
-                                bookingError = if (isEnglish) "Please review and accept the displayed fixed service rate before booking." else "बुकिंग से पहले दिखाया गया तय सेवा रेट पढ़कर स्वीकार करें।"
+                            } else if (paymentMethod != "cash" && customerQuote?.quoteAvailable != true) {
+                                bookingError = if (isEnglish) "Online payment is available after an approved local rate is published. Choose Cash to send a booking request now." else "ऑनलाइन भुगतान मंजूर स्थानीय रेट प्रकाशित होने के बाद उपलब्ध होगा। अभी बुकिंग अनुरोध भेजने के लिए Cash चुनें।"
                             } else if (customerLatitude == null || customerLongitude == null) {
                                 bookingError = if (isEnglish) "Please share your current GPS location so KamXApp can find an eligible nearby Channel Partner." else "नज़दीकी सही Channel Partner खोजने के लिए कृपया अपनी वर्तमान GPS लोकेशन साझा करें।"
                             } else if (address.isBlank()) {
@@ -276,7 +273,7 @@ fun ServiceBookingScreen(
                                             customerLatitude = customerLatitude,
                                             customerLongitude = customerLongitude,
                                             paymentMethod = paymentMethod,
-                                            priceConsentAccepted = priceConsentAccepted,
+                                            priceConsentAccepted = false,
                                             acceptedQuoteMinimum = customerQuote?.minimum ?: 0.0,
                                             acceptedQuoteMaximum = customerQuote?.maximum ?: 0.0
                                         ).id.also { pendingBookingId = it }
@@ -288,6 +285,8 @@ fun ServiceBookingScreen(
                                             val order = createCustomerBookingPaymentOrder(bookingId)
                                             val activity = context.findActivity()
                                                 ?: throw IllegalStateException("Payment screen could not be opened. Please reopen KamXApp.")
+                                            val lifecycleOwner = activity as? androidx.lifecycle.LifecycleOwner
+                                                ?: throw IllegalStateException("Payment screen lifecycle is unavailable. Please reopen KamXApp.")
                                             val options = JSONObject().apply {
                                                 put("name", "KamXApp")
                                                 put("description", "Service booking payment")
@@ -302,7 +301,7 @@ fun ServiceBookingScreen(
                                             val checkout = Checkout()
                                             checkout.setKeyID(order.keyId)
                                             CustomerBookingPaymentResult.callback = { paymentId, paidOrderId, signature, failure ->
-                                                scope.launch {
+                                                lifecycleOwner.lifecycleScope.launch {
                                                     try {
                                                         if (failure != null || paymentId.isNullOrBlank() || paidOrderId != order.orderId || signature.isNullOrBlank()) {
                                                             bookingError = failure ?: "Online payment response incomplete. Booking remains unpaid."
@@ -341,7 +340,7 @@ fun ServiceBookingScreen(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
-                            if (isBooking) "बुकिंग भेज रहे हैं..." else if (paymentMethod != "cash") { if (pendingBookingId != null) "Online भुगतान दोबारा करें →" else "बुक करें और Online भुगतान करें →" } else "बुकिंग भेजें →",
+                            if (isBooking) "बुकिंग भेज रहे हैं..." else if (paymentMethod != "cash") { if (pendingBookingId != null) "Online भुगतान दोबारा करें →" else "बुक करें और Online भुगतान करें →" } else "Cash बुकिंग अनुरोध भेजें →",
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -621,14 +620,14 @@ fun ServiceBookingScreen(
                             Text(if (isEnglish) "Materials are not included. The customer must supply all required materials." else "सामग्री सेवा शुल्क में शामिल नहीं है। सभी आवश्यक सामग्री ग्राहक को स्वयं देनी होगी।", color = TextSecondary, fontSize = 11.sp)
                             if (q.rateSourceName.isNotBlank()) Text("${if (isEnglish) "Rate source" else "रेट स्रोत"}: ${q.rateSourceName}", color = TextSecondary, fontSize = 10.sp)
                         }
-                        customerQuote != null -> Text(if (isEnglish) "Booking is unavailable until KamXApp publishes an approved fixed rate for this service and area." else "इस सेवा और क्षेत्र का मंजूर तय रेट प्रकाशित होने तक बुकिंग उपलब्ध नहीं है।", color = Color(0xFFB45309), fontSize = 12.sp)
+                        customerQuote != null -> Text(if (isEnglish) "No approved local rate is published yet. You can still send a Cash request; the Channel Partner must confirm the price with you before starting work." else "अभी मंजूर स्थानीय रेट प्रकाशित नहीं है। आप Cash अनुरोध भेज सकते हैं; काम शुरू करने से पहले Channel Partner आपसे कीमत की पुष्टि करेगा।", color = Color(0xFFB45309), fontSize = 12.sp)
                         else -> Text(if (isEnglish) "Enter state, district, tehsil and quantity to check the approved local rate." else "मंजूर स्थानीय रेट देखने के लिए राज्य, जिला, तहसील और मात्रा भरें।", color = TextSecondary, fontSize = 12.sp)
                     }
-                    if (customerQuote?.quoteAvailable == true) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = priceConsentAccepted, onCheckedChange = { priceConsentAccepted = it }, enabled = !quoteLoading)
-                            Text(if (isEnglish) "I have reviewed and accept the displayed fixed service rate." else "मैंने दिखाया गया तय सेवा रेट पढ़कर स्वीकार किया है।", color = TextPrimary, fontSize = 11.sp)
-                        }
+                    if (customerQuote?.quoteAvailable != true) {
+                        Text(
+                            if (isEnglish) "You can send a Cash booking request without a published rate. The Channel Partner must inspect the work and confirm the price before starting. No online payment will be taken until an approved rate is available." else "रेट प्रकाशित न होने पर भी आप Cash बुकिंग अनुरोध भेज सकते हैं। काम शुरू करने से पहले Channel Partner निरीक्षण करके कीमत बताएगा। मंजूर रेट आने तक ऑनलाइन भुगतान नहीं लिया जाएगा।",
+                            color = TextSecondary, fontSize = 11.sp, lineHeight = 16.sp
+                        )
                     }
                 }
             }
@@ -683,19 +682,19 @@ fun ServiceBookingScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable(enabled = pendingBookingId == null) { paymentMethod = method },
+                                .clickable(enabled = pendingBookingId == null && customerQuote?.quoteAvailable == true) { paymentMethod = method },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
                                 selected = paymentMethod == method,
-                                onClick = { if (pendingBookingId == null) paymentMethod = method },
-                                enabled = pendingBookingId == null
+                                onClick = { if (pendingBookingId == null && customerQuote?.quoteAvailable == true) paymentMethod = method },
+                                enabled = pendingBookingId == null && customerQuote?.quoteAvailable == true
                             )
                             Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     Text(
-                        if (isEnglish) "UPI is available only after an approved local rate confirms the booking amount. If no rate is published, booking is unavailable." else "UPI तभी उपलब्ध होगा जब मंजूर स्थानीय रेट बुकिंग की कीमत तय करे। रेट प्रकाशित न होने पर booking उपलब्ध नहीं है।",
+                        if (isEnglish) "UPI is available only after an approved local rate confirms the amount. Without a rate, you can still send a Cash booking request." else "UPI तभी उपलब्ध होगा जब मंजूर स्थानीय रेट बुकिंग की कीमत तय करे। रेट न होने पर Cash से अनुरोध भेज सकते हैं।",
                         fontSize = 11.sp,
                         color = TextSecondary
                     )
