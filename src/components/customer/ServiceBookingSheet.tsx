@@ -49,7 +49,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
   const [customAddress, setCustomAddress] = useState('');
   const [isEditingAddress, setIsEditingAddress] = useState(!savedCityAddress);
   const [notes, setNotes] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
 
   const [isRecordingNote, setIsRecordingNote] = useState(false);
   const [isTranscribingNote, setIsTranscribingNote] = useState(false);
@@ -220,10 +220,11 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
       const totalMaximum = results.reduce((sum, line) => sum + (line.priced ? line.maximum : 0), 0);
       setRateQuote({ lines: results, allPriced, totalMinimum, totalMaximum });
       setQuoteMessage(allPriced
-        ? 'Har item ka rate published local rate card se calculate hua hai.'
-        : 'Kuch services ka approved fixed rate abhi publish nahi hua hai. Rate publish hone tak booking available nahi hai.');
+        ? 'Har item ka approved local rate mil gaya hai. Aap request bhej sakte hain.'
+        : 'Fixed rate nahi mila. Koi dikkat nahi—booking request bhejein; Partner kaam dekhkar final quote dega.');
     } catch {
-      setQuoteMessage('Is service aur area ka approved fixed rate abhi publish nahi hua hai. Rate publish hone par booking khulegi.');
+      setRateQuote(null);
+      setQuoteMessage('Abhi rate calculate nahi ho paya. Aap bina rate ke bhi booking request bhej sakte hain; final quote baad mein confirm hoga.');
     } finally {
       setIsLoadingQuote(false);
     }
@@ -314,10 +315,6 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
 
   const handleConfirm = async () => {
     if (isSubmitting) return;
-    if (!rateQuote || !rateQuote.allPriced) {
-      window.alert('Is service aur area ka approved fixed rate publish hone tak booking available nahi hai.');
-      return;
-    }
     if (!currentCity.trim() || !stateName.trim() || !districtName.trim() || !tehsilName.trim() || basketServices.length === 0 || basketServices.some(line => !Number.isFinite(Number(line.quantity)) || Number(line.quantity) <= 0)) {
       window.alert('Booking ke liye City, State, District, Tehsil aur quantity bharein.');
       return;
@@ -357,7 +354,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
         setPendingBookingId(bookingId);
       }
 
-      if (paymentMethod === 'upi' || paymentMethod === 'card' || paymentMethod === 'netbanking') {
+      if (rateQuote?.allPriced && (paymentMethod === 'upi' || paymentMethod === 'card' || paymentMethod === 'netbanking')) {
         setPaymentMessage(`Secure ${paymentMethod.toUpperCase()} checkout khol rahe hain…`);
         const payment = await openRazorpayCheckout(bookingId, paymentMethod);
         setPaymentMessage(payment.message);
@@ -366,6 +363,8 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
           return;
         }
         window.alert(`Payment verified. KamXApp booking confirmed. Booking ID: ${bookingId}`);
+      } else if (!rateQuote?.allPriced) {
+        window.alert(`Booking request successfully save ho gayi. Request ID: ${bookingId}. Final price Channel Partner ke inspection/confirmation ke baad aapki sahmati se tay hogi. Abhi koi payment nahi li gayi.`);
       } else {
         window.alert(`Booking request successfully save ho gayi. Request ID: ${bookingId}. Payment service ke baad cash mein hogi.`);
       }
@@ -598,16 +597,17 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
             </label>
             <div className="grid grid-cols-2 gap-2">
               {([
-                { value: 'upi' as const, title: 'UPI', detail: 'GPay, PhonePe, Paytm, BHIM' },
-                { value: 'card' as const, title: 'Debit / Credit Card', detail: 'Visa, Mastercard, RuPay' },
-                { value: 'netbanking' as const, title: 'Net Banking', detail: 'Supported banks' },
+                { value: 'upi' as const, title: 'UPI', detail: rateQuote?.allPriced ? 'GPay, PhonePe, Paytm, BHIM' : 'Final price confirm hone ke baad' },
+                { value: 'card' as const, title: 'Debit / Credit Card', detail: rateQuote?.allPriced ? 'Visa, Mastercard, RuPay' : 'Final price confirm hone ke baad' },
+                { value: 'netbanking' as const, title: 'Net Banking', detail: rateQuote?.allPriced ? 'Supported banks' : 'Final price confirm hone ke baad' },
                 { value: 'cash' as const, title: 'Cash After Service', detail: 'Pay directly once satisfied' }
               ]).map(option => (
                 <button
                   key={option.value}
                   type="button"
                   onClick={() => setPaymentMethod(option.value)}
-                  className={`p-3 rounded-xl border text-left transition-all ${
+                  disabled={option.value !== 'cash' && !rateQuote?.allPriced}
+                  className={`p-3 rounded-xl border text-left transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                     paymentMethod === option.value
                       ? 'border-blue-600 bg-blue-50/70 text-blue-900 font-semibold shadow-xs'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
@@ -644,7 +644,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
                       {line.priced && <div className="text-[10px] text-slate-500">Rate ₹{line.unitRateMinimum}–₹{line.unitRateMaximum}/{line.unit}{line.baseFee > 0 ? ` · Base fee ₹${line.baseFee}` : ''}{line.minimumCharge > 0 ? ` · Minimum charge ₹${line.minimumCharge}` : ''}</div>}
                       {line.priced && line.appliedAdjustmentPercent < 0 && <div className="text-[10px] font-semibold text-emerald-700">Admin rate decrease: {Math.abs(line.appliedAdjustmentPercent)}%</div>}
                       {line.priced && <div className="text-[10px] font-semibold text-amber-800">Materials are not included. Customer must supply all required materials.</div>}
-                      {!line.priced && <div className="text-[10px] font-semibold text-amber-700">Booking unavailable until the approved fixed rate is published.</div>}
+                      {!line.priced && <div className="text-[10px] font-semibold text-amber-700">Final price Partner ke inspection ke baad aapki sahmati se tay hoga.</div>}
                     </div>
                     <strong className="shrink-0">{line.priced ? `₹${line.minimum} – ₹${line.maximum}` : 'Rate unavailable'}</strong>
                   </div>
@@ -653,11 +653,11 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
                   <span>{rateQuote.allPriced ? 'Estimated total' : 'Priced items subtotal'}</span>
                   <strong>₹{rateQuote.totalMinimum} – ₹{rateQuote.totalMaximum}</strong>
                 </div>
-                <div className="text-[10px] text-slate-600">Rates are from approved local rate cards. Materials are not included and must be supplied by the customer. Extra work outside the selected service scope requires the customer's approval.</div>
+                <div className="text-[10px] text-slate-600">{rateQuote.allPriced ? 'Rates are from approved local rate cards. Materials are not included unless explicitly shown.' : 'No fixed rate is being assumed. Partner will share the work estimate and customer approval is required before extra work or payment.'} Extra work outside the selected service scope requires the customer's approval.</div>
                   </>
             ) : (
               <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
-                KamXApp has not published an approved fixed rate for every selected service and area yet. Booking will open only after the rate is published; no inspection quote or later price approval is used.
+                Fixed rate abhi available nahi hai. Aap phir bhi booking request bhej sakte hain. Channel Partner kaam dekhkar final estimate dega; aapki sahmati ke bina kaam ya payment aage nahi badhegi.
               </div>
             )}
           </div>
@@ -666,17 +666,17 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
         {/* Sticky Action Footer */}
         <div className="sticky bottom-0 bg-white border-t border-slate-200 p-4 flex items-center justify-between gap-4">
           <div>
-            <span className="text-[11px] text-slate-500 block">Total Amount</span>
-            <span className="text-lg font-extrabold text-blue-700 font-mono">{totalAmount === null ? 'Rate unavailable' : `₹${totalAmount}${quoteMaximum !== basePrice ? ` – ₹${quoteMaximum}` : ''}`}</span>
+            <span className="text-[11px] text-slate-500 block">Final Amount</span>
+            <span className="text-sm font-extrabold text-blue-700">{totalAmount === null ? 'Partner quote pending' : `₹${totalAmount}${quoteMaximum !== basePrice ? ` – ₹${quoteMaximum}` : ''}`}</span>
           </div>
 
           <button
             type="button"
             onClick={handleConfirm}
-            disabled={isSubmitting || !rateQuote?.allPriced}
+            disabled={isSubmitting}
             className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all disabled:opacity-50"
           >
-            {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</> : <span>{pendingBookingId && paymentMethod === 'upi' ? 'Retry UPI Payment' : paymentMethod === 'upi' ? 'Book & Pay by UPI' : 'Confirm Service Request'}</span>}
+            {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</> : <span>{rateQuote?.allPriced && paymentMethod === 'upi' ? 'Book & Pay by UPI' : 'Send Booking Request'}</span>}
           </button>
         </div>
       </div>
