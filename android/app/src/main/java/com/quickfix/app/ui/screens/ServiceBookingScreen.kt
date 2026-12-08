@@ -618,7 +618,7 @@ fun ServiceBookingScreen(
                             Text(if (isEnglish) "Materials are not included. The customer must supply all required materials." else "सामग्री सेवा शुल्क में शामिल नहीं है। सभी आवश्यक सामग्री ग्राहक को स्वयं देनी होगी।", color = TextSecondary, fontSize = 11.sp)
                             if (q.rateSourceName.isNotBlank()) Text("${if (isEnglish) "Rate source" else "रेट स्रोत"}: ${q.rateSourceName}", color = TextSecondary, fontSize = 10.sp)
                         }
-                        customerQuote != null -> Text(if (isEnglish) "Booking is unavailable until KamXApp publishes an approved fixed rate for this service and area." else "इस सेवा और क्षेत्र का मंजूर तय रेट प्रकाशित होने तक बुकिंग उपलब्ध नहीं है।", color = Color(0xFFB45309), fontSize = 12.sp)
+                        customerQuote != null -> Text(if (isEnglish) "No approved local rate is published yet. You can still send a Cash request; the Channel Partner must confirm the price with you before starting work." else "अभी मंजूर स्थानीय रेट प्रकाशित नहीं है। आप Cash अनुरोध भेज सकते हैं; काम शुरू करने से पहले Channel Partner आपसे कीमत की पुष्टि करेगा।", color = Color(0xFFB45309), fontSize = 12.sp)
                         else -> Text(if (isEnglish) "Enter state, district, tehsil and quantity to check the approved local rate." else "मंजूर स्थानीय रेट देखने के लिए राज्य, जिला, तहसील और मात्रा भरें।", color = TextSecondary, fontSize = 12.sp)
                     }
                     if (customerQuote?.quoteAvailable != true) {
