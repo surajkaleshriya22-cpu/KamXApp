@@ -190,6 +190,8 @@ class QuickFixViewModel : ViewModel() {
                             customerAddress = data["customerAddress"] as? String ?: "",
                             status = data["status"] as? String ?: "requested",
                             technicianName = data["technicianName"] as? String,
+                            customerLatitude = ((data["customerLocation"] as? Map<*, *>)?.get("latitude") as? Number)?.toDouble(),
+                            customerLongitude = ((data["customerLocation"] as? Map<*, *>)?.get("longitude") as? Number)?.toDouble(),
                             startOtp = data["startOtp"] as? String ?: "",
                             price = (data["price"] as? Number)?.toInt() ?: 0,
                             totalAmount = (data["totalAmount"] as? Number)?.toInt() ?: 0,
