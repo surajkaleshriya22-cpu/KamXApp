@@ -873,7 +873,12 @@ class QuickFixViewModel : ViewModel() {
                         .put("district", district.trim())
                         .put("tehsil", tehsil.trim()))
                     .put("notes", notes.trim())
-                    .put("priceConsent", org.json.JSONObject().put("accepted", priceConsentAccepted).put("quoteMinimum", acceptedQuoteMinimum).put("quoteMaximum", acceptedQuoteMaximum))
+                    .apply {
+                        if (priceConsentAccepted) put("priceConsent", org.json.JSONObject()
+                            .put("accepted", true)
+                            .put("quoteMinimum", acceptedQuoteMinimum)
+                            .put("quoteMaximum", acceptedQuoteMaximum))
+                    }
                 if (customerLatitude != null && customerLongitude != null) {
                     payload.put("customerLocation", org.json.JSONObject()
                         .put("latitude", customerLatitude)
