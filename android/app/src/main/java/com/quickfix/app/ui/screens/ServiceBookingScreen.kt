@@ -29,6 +29,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -151,6 +152,8 @@ fun ServiceBookingScreen(
                         locationMessage = "पता भर दिया गया। Tehsil/Taluka सही है या नहीं, कृपया जाँचकर भरें।"
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 locationMessage = error.localizedMessage ?: "लोकेशन नहीं मिल सकी। पता हाथ से भरें।"
             }
@@ -323,6 +326,10 @@ fun ServiceBookingScreen(
                                             checkout.open(activity, options)
                                             return@launch
                                         }
+                                    } catch (cancelled: CancellationException) {
+                                        waitingForPayment = false
+                                        CustomerBookingPaymentResult.callback = null
+                                        throw cancelled
                                     } catch (error: Exception) {
                                         waitingForPayment = false
                                         CustomerBookingPaymentResult.callback = null
