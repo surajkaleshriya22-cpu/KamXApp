@@ -557,7 +557,7 @@ export const CustomerHome: React.FC = () => {
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-slate-500">
                     <span>Tech: {b.technicianName || 'Assigning soon...'}</span>
-                    <span className="font-bold text-slate-800">₹{b.totalAmount} ({b.paymentStatus})</span>
+                    <span className="font-bold text-slate-800">{b.pricingStatus === 'quote_required' ? 'Final price pending' : `₹${b.totalAmount}`} ({b.paymentStatus})</span>
                   </div>
                 </div>
               ))}
