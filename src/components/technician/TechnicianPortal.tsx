@@ -1058,12 +1058,12 @@ export const TechnicianPortal: React.FC = () => {
                 </div>
               )}
               {currentActiveJob.lineItems?.length ? <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 space-y-1.5">
-                <p className="text-[10px] font-bold uppercase text-blue-800">Approved service price breakdown</p>
+                <p className="text-[10px] font-bold uppercase text-blue-800">{currentActiveJob.pricingStatus === 'quote_required' ? 'Work items · price to be agreed' : 'Approved service price breakdown'}</p>
                 {currentActiveJob.lineItems.map((line, index) => <div key={line.serviceId + index} className="flex justify-between gap-2 text-[11px] text-slate-700">
                   <span>{line.serviceTitle} × {line.quantity} {line.billingUnit.replaceAll('_', ' ')}</span>
-                  <strong>₹{line.lineTotalMinimum}{line.lineTotalMaximum !== line.lineTotalMinimum ? '–₹' + line.lineTotalMaximum : ''}</strong>
+                  <strong>{currentActiveJob.pricingStatus === 'quote_required' ? 'Quote after inspection' : `₹${line.lineTotalMinimum}${line.lineTotalMaximum !== line.lineTotalMinimum ? '–₹' + line.lineTotalMaximum : ''}`}</strong>
                 </div>)}
-                <div className="border-t border-blue-200 pt-1 flex justify-between text-xs font-bold text-slate-900"><span>Estimated total</span><span>₹{currentActiveJob.lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0)} – ₹{currentActiveJob.lineItems.reduce((sum, line) => sum + line.lineTotalMaximum, 0)}</span></div>
+                {currentActiveJob.pricingStatus === 'quote_required' ? <p className="border-t border-blue-200 pt-1 text-[10px] text-blue-800">Contact the customer and agree the final price before starting work or collecting payment.</p> : <div className="border-t border-blue-200 pt-1 flex justify-between text-xs font-bold text-slate-900"><span>Estimated total</span><span>₹{currentActiveJob.lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0)} – ₹{currentActiveJob.lineItems.reduce((sum, line) => sum + line.lineTotalMaximum, 0)}</span></div>}
                 <p className="text-[10px] text-blue-800">Materials must be supplied by the customer. Do not add material costs to the service rate. Extra work needs customer approval before starting.</p>
               </div> : <p className="text-[10px] text-amber-700">No published item-wise rate snapshot on this older booking.</p>}
             </div>
