@@ -1677,6 +1677,8 @@ app.get('/api/partners/bookings', authenticateFirebaseUser, async (req: Request,
     const bookings = snapshot.docs
       .filter((document) => {
         const booking = document.data();
+        const declinedBy = Array.isArray(booking.declinedPartnerUids) ? booking.declinedPartnerUids : [];
+        if (declinedBy.includes(identity.uid)) return false;
         if (!canPartnerReceiveBookingCategories(trades, Array.isArray(booking.lineItems) && booking.lineItems.length
           ? booking.lineItems.map((line: any) => line?.category)
           : [booking.category])) return false;
@@ -1745,6 +1747,51 @@ app.get('/api/partners/bookings', authenticateFirebaseUser, async (req: Request,
   }
 });
 
+
+// A partner can decline a request without cancelling it for the customer or other partners.
+app.post('/api/partners/bookings/:bookingId/reject', authenticateFirebaseUser, async (req: Request, res: Response) => {
+  try {
+    if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure job response is temporarily unavailable.' });
+    const identity = (req as AuthenticatedRequest).firebaseUser!;
+    const bookingId = String(req.params.bookingId || '');
+    if (!/^[A-Za-z0-9_-]{1,150}$/.test(bookingId)) return res.status(400).json({ success: false, error: 'Booking ID is invalid.' });
+    const db = getFirestore(firebaseAdminApp);
+    const partnerRef = db.collection('users').doc(identity.uid);
+    const bookingRef = db.collection('bookings').doc(bookingId);
+    const auditRef = db.collection('partner_job_audit_logs').doc();
+    await db.runTransaction(async (transaction) => {
+      const [partnerSnap, bookingSnap] = await Promise.all([transaction.get(partnerRef), transaction.get(bookingRef)]);
+      if (!partnerSnap.exists) throw new Error('PARTNER_PROFILE_NOT_FOUND');
+      if (!bookingSnap.exists) throw new Error('BOOKING_NOT_FOUND');
+      const partner = partnerSnap.data()!;
+      const booking = bookingSnap.data()!;
+      if (!isPartnerEligibleForDispatch(partner)) throw new Error('PARTNER_NOT_ELIGIBLE');
+      const city = typeof partner.city === 'string' ? partner.city.trim() : '';
+      const trades = Array.isArray(partner.trades) ? partner.trades.filter((trade): trade is string => typeof trade === 'string') : [];
+      const partnerArea = partner.serviceArea && typeof partner.serviceArea === 'object' ? partner.serviceArea as Record<string, unknown> : null;
+      const bookingArea = booking.serviceArea && typeof booking.serviceArea === 'object' ? booking.serviceArea as Record<string, unknown> : null;
+      if (!matchesPartnerServiceArea(partnerArea, bookingArea, city, booking.city) ||
+          !canPartnerReceiveBookingCategories(trades, Array.isArray(booking.lineItems) && booking.lineItems.length ? booking.lineItems.map((line: any) => line?.category) : [booking.category]) ||
+          !isWithinPartnerDispatchRadius(partner, booking)) throw new Error('BOOKING_OUTSIDE_PARTNER_SCOPE');
+      if (booking.status !== 'requested' || booking.technicianUid || booking.technicianId) throw new Error('BOOKING_ALREADY_CLAIMED');
+      const declinedBy = Array.isArray(booking.declinedPartnerUids) ? booking.declinedPartnerUids : [];
+      if (declinedBy.includes(identity.uid)) throw new Error('BOOKING_ALREADY_DECLINED');
+      transaction.update(bookingRef, { declinedPartnerUids: FieldValue.arrayUnion(identity.uid), updatedAt: FieldValue.serverTimestamp() });
+      transaction.create(auditRef, { action: 'partner_job_declined', bookingId, partnerUid: identity.uid, declinedAt: FieldValue.serverTimestamp() });
+    });
+    return res.json({ success: true, bookingId, message: 'Request declined. It remains available to other eligible Channel Partners.' });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : '';
+    if (code === 'PARTNER_PROFILE_NOT_FOUND') return res.status(403).json({ success: false, error: 'A registered Channel Partner profile is required.' });
+    if (code === 'BOOKING_NOT_FOUND') return res.status(404).json({ success: false, error: 'Booking was not found.' });
+    if (code === 'PARTNER_NOT_ELIGIBLE') return res.status(403).json({ success: false, error: 'Only an approved and online Channel Partner can respond to jobs.' });
+    if (code === 'BOOKING_OUTSIDE_PARTNER_SCOPE') return res.status(403).json({ success: false, error: 'This job is outside your approved city, trade or service area.' });
+    if (code === 'BOOKING_ALREADY_CLAIMED') return res.status(409).json({ success: false, error: 'This job is no longer available.' });
+    if (code === 'BOOKING_ALREADY_DECLINED') return res.status(409).json({ success: false, error: 'You have already declined this request.' });
+    console.error('Secure partner job decline failed:', error);
+    return res.status(500).json({ success: false, error: 'Job response could not be saved securely. Please retry.' });
+  }
+});
 
 // Atomically claim a requested booking for the authenticated Channel Partner.
 // No client-supplied partner identity, wallet, reserve, price or status is trusted.
