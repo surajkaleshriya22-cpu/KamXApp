@@ -196,7 +196,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
         const params = new URLSearchParams({
           state: stateName.trim(), district: districtName.trim(), city: currentCity,
           tehsil: tehsilName.trim(), serviceCategory: line.service!.category,
-          serviceId: line.serviceId, unit: billing.unit, date: selectedDate,
+          serviceId: line.serviceId, unit: billing.unit === 'quote' ? 'per_job' : billing.unit, date: selectedDate,
           quantity: String(Number(line.quantity))
         });
         const response = await fetch(`/api/rates/quote?${params.toString()}`, {
@@ -204,10 +204,10 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
         });
         const data = await response.json();
         if (!response.ok || !data.success) {
-          return { serviceId: line.serviceId, title: line.service!.title, quantity: Number(line.quantity), unit: billing.unit, priced: false, error: data.error || 'Rate not published' };
+          return { serviceId: line.serviceId, title: line.service!.title, quantity: Number(line.quantity), unit: billing.unit === 'quote' ? 'per_job' : billing.unit, priced: false, error: data.error || 'Rate not published' };
         }
         return {
-          serviceId: line.serviceId, title: line.service!.title, quantity: Number(line.quantity), unit: billing.unit,
+          serviceId: line.serviceId, title: line.service!.title, quantity: Number(line.quantity), unit: billing.unit === 'quote' ? 'per_job' : billing.unit,
           priced: true, minimum: data.quote.totalMinimum, maximum: data.quote.totalMaximum,
           materialsIncluded: data.quote.materialsIncluded, source: data.source?.name || 'Published local rate',
           unitRateMinimum: data.quote.rateMinimum, unitRateMaximum: data.quote.rateMaximum,

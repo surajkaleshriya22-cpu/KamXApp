@@ -3602,7 +3602,7 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
         const prior = existing.get(key);
         if (prior?.data().approvalStatus === 'retired') { retired++; continue; }
         const payload = {
-          state: 'Madhya Pradesh', district: 'Indore', city: 'Indore', tehsil: null,
+          state: 'Madhya Pradesh', district: 'Indore', city: null, tehsil: null,
           serviceCategory: service.category, serviceId: service.id, unit, currency: 'INR',
           minimumRate, maximumRate: Math.max(minimumRate, Math.round(minimumRate * 1.2)),
           minimumCharge: minimumRate, baseFee: 0, materialsIncluded: false,
