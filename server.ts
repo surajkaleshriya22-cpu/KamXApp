@@ -1776,7 +1776,7 @@ app.post('/api/partners/bookings/:bookingId/reject', authenticateFirebaseUser, a
       if (!matchesPartnerServiceArea(partnerArea, bookingArea, city, booking.city) ||
           !canPartnerReceiveBookingCategories(trades, Array.isArray(booking.lineItems) && booking.lineItems.length ? booking.lineItems.map((line: any) => line?.category) : [booking.category]) ||
           !isWithinPartnerDispatchRadius(partner, booking)) throw new Error('BOOKING_OUTSIDE_PARTNER_SCOPE');
-      const responseConflict = getPartnerJobResponseConflict('reject', booking, identity.uid);
+      const responseConflict = getPartnerJobResponseConflict(booking, identity.uid);
       if (responseConflict) throw new Error(responseConflict);
       transaction.update(bookingRef, { declinedPartnerUids: FieldValue.arrayUnion(identity.uid), updatedAt: FieldValue.serverTimestamp() });
       transaction.create(auditRef, { action: 'partner_job_declined', bookingId, partnerUid: identity.uid, declinedAt: FieldValue.serverTimestamp() });
@@ -1847,7 +1847,7 @@ app.post('/api/partners/bookings/:bookingId/accept', authenticateFirebaseUser, a
         throw new Error('BOOKING_OUTSIDE_PARTNER_SCOPE');
       }
 
-      const responseConflict = getPartnerJobResponseConflict('accept', booking, identity.uid);
+      const responseConflict = getPartnerJobResponseConflict(booking, identity.uid);
       if (responseConflict) throw new Error(responseConflict);
 
       transaction.update(bookingRef, {
