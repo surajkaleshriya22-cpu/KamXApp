@@ -285,6 +285,8 @@ fun ServiceBookingScreen(
                                             val order = createCustomerBookingPaymentOrder(bookingId)
                                             val activity = context.findActivity()
                                                 ?: throw IllegalStateException("Payment screen could not be opened. Please reopen KamXApp.")
+                                            val lifecycleOwner = activity as? androidx.lifecycle.LifecycleOwner
+                                                ?: throw IllegalStateException("Payment screen lifecycle is unavailable. Please reopen KamXApp.")
                                             val options = JSONObject().apply {
                                                 put("name", "KamXApp")
                                                 put("description", "Service booking payment")
@@ -299,7 +301,7 @@ fun ServiceBookingScreen(
                                             val checkout = Checkout()
                                             checkout.setKeyID(order.keyId)
                                             CustomerBookingPaymentResult.callback = { paymentId, paidOrderId, signature, failure ->
-                                                activity.lifecycleScope.launch {
+                                                lifecycleOwner.lifecycleScope.launch {
                                                     try {
                                                         if (failure != null || paymentId.isNullOrBlank() || paidOrderId != order.orderId || signature.isNullOrBlank()) {
                                                             bookingError = failure ?: "Online payment response incomplete. Booking remains unpaid."
