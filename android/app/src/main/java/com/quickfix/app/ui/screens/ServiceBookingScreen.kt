@@ -680,13 +680,13 @@ fun ServiceBookingScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable(enabled = pendingBookingId == null) { paymentMethod = method },
+                                .clickable(enabled = pendingBookingId == null && customerQuote?.quoteAvailable == true) { paymentMethod = method },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
                                 selected = paymentMethod == method,
-                                onClick = { if (pendingBookingId == null) paymentMethod = method },
-                                enabled = pendingBookingId == null
+                                onClick = { if (pendingBookingId == null && customerQuote?.quoteAvailable == true) paymentMethod = method },
+                                enabled = pendingBookingId == null && customerQuote?.quoteAvailable == true
                             )
                             Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold)
                         }
