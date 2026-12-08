@@ -1029,7 +1029,7 @@ export const AdminDashboard: React.FC = () => {
                     </div>
 
                     <div className="text-right shrink-0">
-                      <span className="font-mono font-bold text-white block">₹{b.totalAmount}</span>
+                      <span className="font-mono font-bold text-white block">{b.pricingStatus === 'quote_required' ? 'Quote pending' : `₹${b.totalAmount}`}</span>
                       <span className={`text-[9px] font-bold uppercase px-1.5 py-0.2 rounded ${
                         b.status === 'completed'
                           ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
@@ -1751,7 +1751,7 @@ export const AdminDashboard: React.FC = () => {
 
                     <div className="text-right">
                       <span className="text-[10px] text-slate-400 uppercase block">Total / Cut</span>
-                      <span className="font-mono font-bold text-emerald-400 text-base">₹{b.totalAmount}</span>
+                      <span className="font-mono font-bold text-emerald-400 text-base">{b.pricingStatus === 'quote_required' ? 'Quote pending' : `₹${b.totalAmount}`}</span>
                       <span className="text-[10px] text-blue-400 block font-mono">Platform: ₹{b.adminCommission}</span>
                     </div>
                   </div>
@@ -2248,7 +2248,7 @@ export const AdminDashboard: React.FC = () => {
                           {/* Amounts Column */}
                           <div className="text-right">
                             <span className="text-[10px] text-slate-400 uppercase block font-semibold">Total Invoiced</span>
-                            <span className="font-mono font-bold text-white text-base">₹{b.totalAmount}</span>
+                            <span className="font-mono font-bold text-white text-base">{b.pricingStatus === 'quote_required' ? 'Quote pending' : `₹${b.totalAmount}`}</span>
                             <div className="flex items-center justify-end gap-2 text-[10px] mt-0.5 font-mono">
                               <span className="text-purple-400">Commission: ₹{b.adminCommission} ({b.commissionRate}%)</span>
                               <span className="text-slate-600">|</span>

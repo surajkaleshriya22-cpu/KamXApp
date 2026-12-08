@@ -138,8 +138,8 @@ export const TechnicianPortal: React.FC = () => {
   const [acceptError, setAcceptError] = useState('');
   const [availableJobs, setAvailableJobs] = useState<Array<{
     id: string; serviceTitle: string; category: string; customerName: string;
-    status: 'requested'; price: number; totalAmount: number;
-    lineItems?: Array<{ serviceTitle: string; quantity: number; billingUnit: string; unitRateMinimum?: number; unitRateMaximum?: number; baseFee?: number; minimumCharge?: number; lineTotalMinimum: number; lineTotalMaximum: number; materialsIncluded?: boolean }>;
+    status: 'requested'; price: number; totalAmount: number; pricingStatus?: string;
+    lineItems?: Array<{ serviceTitle: string; quantity: number; billingUnit: string; pricingStatus?: string; unitRateMinimum?: number; unitRateMaximum?: number; baseFee?: number; minimumCharge?: number; lineTotalMinimum: number; lineTotalMaximum: number; materialsIncluded?: boolean }>;
   }>>([]);
   const [assignedBookings, setAssignedBookings] = useState<Booking[]>([]);
   const [jobsLoading, setJobsLoading] = useState(false);
@@ -996,15 +996,15 @@ export const TechnicianPortal: React.FC = () => {
                     <p className="text-[11px] text-slate-500">Request #{job.id} · {job.category}</p>
                     <p className="text-[11px] text-slate-600 mt-1">Customer: {job.customerName || 'KamXApp customer'}</p>
                   </div>
-                  <span className="text-xs font-bold text-slate-800">₹{job.totalAmount || job.price || 0}</span>
+                  <span className="text-xs font-bold text-slate-800">{job.pricingStatus === 'quote_required' ? 'Quote required' : `₹${job.totalAmount || job.price || 0}`}</span>
                 </div>
                 {job.lineItems?.length ? <div className="rounded-lg bg-slate-50 border border-slate-100 p-2 space-y-1.5">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase">Customer-approved item-wise rate</p>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">{job.pricingStatus === 'quote_required' ? 'Work items · price to be agreed' : 'Customer-approved item-wise rate'}</p>
                   {job.lineItems.map((line, index) => <div key={line.serviceTitle + index} className="flex justify-between gap-2 text-[11px]">
                     <span className="text-slate-700">{line.serviceTitle} × {line.quantity} {line.billingUnit.replaceAll('_', ' ')}{line.unitRateMinimum !== undefined ? ` · ₹${line.unitRateMinimum}${line.unitRateMaximum !== undefined && line.unitRateMaximum !== line.unitRateMinimum ? '–₹' + line.unitRateMaximum : ''}/unit` : ''}</span>
-                    <strong className="text-slate-900">₹{line.lineTotalMinimum}{line.lineTotalMaximum !== line.lineTotalMinimum ? '–₹' + line.lineTotalMaximum : ''}</strong>
+                    <strong className="text-slate-900">{line.pricingStatus === 'inspection_quote_required' || job.pricingStatus === 'quote_required' ? 'Quote after inspection' : `₹${line.lineTotalMinimum}${line.lineTotalMaximum !== line.lineTotalMinimum ? '–₹' + line.lineTotalMaximum : ''}`}</strong>
                   </div>)}
-                  <div className="border-t border-slate-200 pt-1 flex justify-between text-xs font-bold"><span>Estimated total</span><span>₹{job.lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0)}{job.lineItems.some(line => line.lineTotalMaximum !== line.lineTotalMinimum) ? ' – ₹' + job.lineItems.reduce((sum, line) => sum + line.lineTotalMaximum, 0) : ''}</span></div>
+                  {job.pricingStatus === 'quote_required' ? <p className="border-t border-slate-200 pt-1 text-[10px] font-semibold text-amber-800">Final price must be agreed with the customer before starting work or collecting payment.</p> : <div className="border-t border-slate-200 pt-1 flex justify-between text-xs font-bold"><span>Estimated total</span><span>₹{job.lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0)}{job.lineItems.some(line => line.lineTotalMaximum !== line.lineTotalMinimum) ? ' – ₹' + job.lineItems.reduce((sum, line) => sum + line.lineTotalMaximum, 0) : ''}</span></div>}
                 </div> : <p className="text-[10px] text-amber-700">Item-wise approved price not available yet; do not add unapproved charges.</p>}
                 <p className="text-[10px] font-semibold text-amber-800">Materials are not included. The customer must supply all required materials.</p>
                 <div className="grid grid-cols-2 gap-2">
@@ -1058,12 +1058,12 @@ export const TechnicianPortal: React.FC = () => {
                 </div>
               )}
               {currentActiveJob.lineItems?.length ? <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 space-y-1.5">
-                <p className="text-[10px] font-bold uppercase text-blue-800">Approved service price breakdown</p>
+                <p className="text-[10px] font-bold uppercase text-blue-800">{currentActiveJob.pricingStatus === 'quote_required' ? 'Work items · price to be agreed' : 'Approved service price breakdown'}</p>
                 {currentActiveJob.lineItems.map((line, index) => <div key={line.serviceId + index} className="flex justify-between gap-2 text-[11px] text-slate-700">
                   <span>{line.serviceTitle} × {line.quantity} {line.billingUnit.replaceAll('_', ' ')}</span>
-                  <strong>₹{line.lineTotalMinimum}{line.lineTotalMaximum !== line.lineTotalMinimum ? '–₹' + line.lineTotalMaximum : ''}</strong>
+                  <strong>{currentActiveJob.pricingStatus === 'quote_required' ? 'Quote after inspection' : `₹${line.lineTotalMinimum}${line.lineTotalMaximum !== line.lineTotalMinimum ? '–₹' + line.lineTotalMaximum : ''}`}</strong>
                 </div>)}
-                <div className="border-t border-blue-200 pt-1 flex justify-between text-xs font-bold text-slate-900"><span>Estimated total</span><span>₹{currentActiveJob.lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0)} – ₹{currentActiveJob.lineItems.reduce((sum, line) => sum + line.lineTotalMaximum, 0)}</span></div>
+                {currentActiveJob.pricingStatus === 'quote_required' ? <p className="border-t border-blue-200 pt-1 text-[10px] text-blue-800">Contact the customer and agree the final price before starting work or collecting payment.</p> : <div className="border-t border-blue-200 pt-1 flex justify-between text-xs font-bold text-slate-900"><span>Estimated total</span><span>₹{currentActiveJob.lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0)} – ₹{currentActiveJob.lineItems.reduce((sum, line) => sum + line.lineTotalMaximum, 0)}</span></div>}
                 <p className="text-[10px] text-blue-800">Materials must be supplied by the customer. Do not add material costs to the service rate. Extra work needs customer approval before starting.</p>
               </div> : <p className="text-[10px] text-amber-700">No published item-wise rate snapshot on this older booking.</p>}
             </div>

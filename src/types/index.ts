@@ -63,6 +63,7 @@ export interface Booking {
   scheduledTimeSlot: string;
   notes?: string;
   /** Server-calculated item-wise pricing snapshot. */
+  pricingStatus?: string;
   lineItems?: BookingLineItem[];
   quoteRange?: { minimum: number; maximum: number; materialsIncluded?: boolean; lineItems?: BookingLineItem[] };
   status: BookingStatus;

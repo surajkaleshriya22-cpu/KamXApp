@@ -1111,12 +1111,9 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       };
     });
     const allLinesPriced = lineItems.every(line => line.pricingStatus === 'priced_from_published_rate');
-    if (!allLinesPriced) {
-      return res.status(409).json({
-        success: false,
-        error: 'A published KamXApp service rate is required before booking. No later inspection quote or price approval is accepted.'
-      });
-    }
+    // A missing local rate must not block the service request. Save an explicit
+    // quote-required booking with zero payable amount; never infer a customer price.
+    // Online payment remains blocked until a real approved amount exists.
     // Persist a booking-owned copy so later Admin rate edits cannot reprice this order.
     const priceSnapshot = createBookingPriceSnapshot(lineItems);
     const totalMinimum = priceSnapshot.totalMinimum;
@@ -1154,8 +1151,8 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       ...(allLinesPriced ? {
         rateCardId: rateCardIds[0],
         rateCardIds,
-        quoteRange: { minimum: totalMinimum, maximum: totalMaximum, materialsIncluded: false, lineItems: priceSnapshot.lineItems }
-      } : { rateCardIds, quoteRange: { minimum: totalMinimum, maximum: totalMaximum, lineItems: priceSnapshot.lineItems } }),
+        quoteRange: { status: 'estimated_from_approved_rate_card', minimum: totalMinimum, maximum: totalMaximum, materialsIncluded: false, lineItems: priceSnapshot.lineItems }
+      } : { rateCardIds, quoteRange: { status: 'quote_required', minimum: null, maximum: null, lineItems: priceSnapshot.lineItems } }),
       paymentMethod,
       ...(priceConsent ? { priceConsent: { accepted: true, acceptedBy: identity.uid, acceptedAt: FieldValue.serverTimestamp(), quoteMinimum: totalMinimum, quoteMaximum: totalMaximum, pricingStatus: allLinesPriced ? 'priced_from_approved_rate_card' : 'inspection_quote_required', lineItems: priceSnapshot.lineItems } } : {}),
       status: 'requested',
