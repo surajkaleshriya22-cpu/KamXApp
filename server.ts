@@ -332,7 +332,7 @@ app.get('/api/rates/quote', authenticateFirebaseUser, async (req: Request, res: 
     const validUnits: BillingUnit[] = ['per_visit', 'per_point', 'per_piece', 'per_hour', 'per_day', 'per_sqft', 'per_kg', 'per_km', 'per_trip', 'per_job', 'quote'];
     if (!state || state.length > 100 || !district || district.length > 100 ||
         city.length > 100 || tehsil.length > 100 ||
-        !serviceCategory || serviceCategory.length > 80 ||
+        !serviceCategory || serviceCategory.length > 80 || !serviceId ||
         serviceId.length > 120 || !validUnits.includes(unit) ||
         !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
         !Number.isFinite(quantity) || quantity <= 0 || quantity > 100000) {
@@ -1677,6 +1677,8 @@ app.get('/api/partners/bookings', authenticateFirebaseUser, async (req: Request,
     const bookings = snapshot.docs
       .filter((document) => {
         const booking = document.data();
+        const declinedBy = Array.isArray(booking.declinedPartnerUids) ? booking.declinedPartnerUids : [];
+        if (declinedBy.includes(identity.uid)) return false;
         if (!canPartnerReceiveBookingCategories(trades, Array.isArray(booking.lineItems) && booking.lineItems.length
           ? booking.lineItems.map((line: any) => line?.category)
           : [booking.category])) return false;
@@ -1745,6 +1747,51 @@ app.get('/api/partners/bookings', authenticateFirebaseUser, async (req: Request,
   }
 });
 
+
+// A partner can decline a request without cancelling it for the customer or other partners.
+app.post('/api/partners/bookings/:bookingId/reject', authenticateFirebaseUser, async (req: Request, res: Response) => {
+  try {
+    if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure job response is temporarily unavailable.' });
+    const identity = (req as AuthenticatedRequest).firebaseUser!;
+    const bookingId = String(req.params.bookingId || '');
+    if (!/^[A-Za-z0-9_-]{1,150}$/.test(bookingId)) return res.status(400).json({ success: false, error: 'Booking ID is invalid.' });
+    const db = getFirestore(firebaseAdminApp);
+    const partnerRef = db.collection('users').doc(identity.uid);
+    const bookingRef = db.collection('bookings').doc(bookingId);
+    const auditRef = db.collection('partner_job_audit_logs').doc();
+    await db.runTransaction(async (transaction) => {
+      const [partnerSnap, bookingSnap] = await Promise.all([transaction.get(partnerRef), transaction.get(bookingRef)]);
+      if (!partnerSnap.exists) throw new Error('PARTNER_PROFILE_NOT_FOUND');
+      if (!bookingSnap.exists) throw new Error('BOOKING_NOT_FOUND');
+      const partner = partnerSnap.data()!;
+      const booking = bookingSnap.data()!;
+      if (!isPartnerEligibleForDispatch(partner)) throw new Error('PARTNER_NOT_ELIGIBLE');
+      const city = typeof partner.city === 'string' ? partner.city.trim() : '';
+      const trades = Array.isArray(partner.trades) ? partner.trades.filter((trade): trade is string => typeof trade === 'string') : [];
+      const partnerArea = partner.serviceArea && typeof partner.serviceArea === 'object' ? partner.serviceArea as Record<string, unknown> : null;
+      const bookingArea = booking.serviceArea && typeof booking.serviceArea === 'object' ? booking.serviceArea as Record<string, unknown> : null;
+      if (!matchesPartnerServiceArea(partnerArea, bookingArea, city, booking.city) ||
+          !canPartnerReceiveBookingCategories(trades, Array.isArray(booking.lineItems) && booking.lineItems.length ? booking.lineItems.map((line: any) => line?.category) : [booking.category]) ||
+          !isWithinPartnerDispatchRadius(partner, booking)) throw new Error('BOOKING_OUTSIDE_PARTNER_SCOPE');
+      if (booking.status !== 'requested' || booking.technicianUid || booking.technicianId) throw new Error('BOOKING_ALREADY_CLAIMED');
+      const declinedBy = Array.isArray(booking.declinedPartnerUids) ? booking.declinedPartnerUids : [];
+      if (declinedBy.includes(identity.uid)) throw new Error('BOOKING_ALREADY_DECLINED');
+      transaction.update(bookingRef, { declinedPartnerUids: FieldValue.arrayUnion(identity.uid), updatedAt: FieldValue.serverTimestamp() });
+      transaction.create(auditRef, { action: 'partner_job_declined', bookingId, partnerUid: identity.uid, declinedAt: FieldValue.serverTimestamp() });
+    });
+    return res.json({ success: true, bookingId, message: 'Request declined. It remains available to other eligible Channel Partners.' });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : '';
+    if (code === 'PARTNER_PROFILE_NOT_FOUND') return res.status(403).json({ success: false, error: 'A registered Channel Partner profile is required.' });
+    if (code === 'BOOKING_NOT_FOUND') return res.status(404).json({ success: false, error: 'Booking was not found.' });
+    if (code === 'PARTNER_NOT_ELIGIBLE') return res.status(403).json({ success: false, error: 'Only an approved and online Channel Partner can respond to jobs.' });
+    if (code === 'BOOKING_OUTSIDE_PARTNER_SCOPE') return res.status(403).json({ success: false, error: 'This job is outside your approved city, trade or service area.' });
+    if (code === 'BOOKING_ALREADY_CLAIMED') return res.status(409).json({ success: false, error: 'This job is no longer available.' });
+    if (code === 'BOOKING_ALREADY_DECLINED') return res.status(409).json({ success: false, error: 'You have already declined this request.' });
+    console.error('Secure partner job decline failed:', error);
+    return res.status(500).json({ success: false, error: 'Job response could not be saved securely. Please retry.' });
+  }
+});
 
 // Atomically claim a requested booking for the authenticated Channel Partner.
 // No client-supplied partner identity, wallet, reserve, price or status is trusted.
@@ -3608,46 +3655,38 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
         const x = item.data();
         existing.set([x.state, x.district, x.serviceCategory, x.serviceId || ''].join('|').toLowerCase(), item);
       });
-      const categoryBase: Record<string, number> = {
-        electrician: 299, plumber: 299, ac_repair: 499, fridge_repair: 399,
-        appliance_repair: 299, technician: 299, welder: 500, mechanic: 299,
-        driver: 180, tourist_guide: 500, contractor: 1000, bike_taxi: 7,
-        kaamkaaj_partner: 199, house_cleaning: 499, cook: 249, laundry: 40,
-        maid: 199, carpenter: 299, painter: 8, gardener: 199,
-        pest_control: 899, house_shifting: 3200, car_wash: 149, transport: 250
-      };
       const effectiveFrom = new Date().toISOString().slice(0, 10);
-      let created = 0, updated = 0, retired = 0;
+      let created = 0, alreadyExists = 0, missingPrice = 0, retired = 0;
       for (const service of INITIAL_SERVICES) {
         const profile = getBillingProfile(service);
         const unit = profile.unit === 'quote' ? 'per_job' : profile.unit;
         const raw = Number(service.startingPrice);
-        const minimumRate = Number.isFinite(raw) && raw > 0 ? raw : (categoryBase[service.category] || 299);
         const key = ['Madhya Pradesh', 'Indore', service.category, service.id].join('|').toLowerCase();
         const prior = existing.get(key);
         if (prior?.data().approvalStatus === 'retired') { retired++; continue; }
-        const payload = {
+        // Never overwrite an existing card and never invent a category fallback.
+        if (prior) { alreadyExists++; continue; }
+        if (!Number.isFinite(raw) || raw <= 0) { missingPrice++; continue; }
+        await db.collection('rate_cards').add({
           state: 'Madhya Pradesh', district: 'Indore', city: null, tehsil: null,
           serviceCategory: service.category, serviceId: service.id, unit, currency: 'INR',
-          minimumRate, maximumRate: Math.max(minimumRate, Math.round(minimumRate * 1.2)),
-          minimumCharge: minimumRate, baseFee: 0, materialsIncluded: false,
-          approvalStatus: 'approved', effectiveFrom, effectiveTo: null,
-          sourceName: 'KamXApp initial editable service catalogue', sourceUrl: null,
+          minimumRate: raw, maximumRate: raw, minimumCharge: raw, baseFee: 0, materialsIncluded: false,
+          approvalStatus: 'draft', effectiveFrom, effectiveTo: null,
+          sourceName: 'Existing KamXApp catalogue starting price — Admin review required', sourceUrl: null,
           sourceCheckedAt: new Date().toISOString(),
-          notes: 'Initial numeric operational rate based on existing service price or category baseline. Admin can edit. Materials are customer-supplied or separately itemised; this is not a claim of independently verified market tariff.',
-          approvedBy: identity.uid, approvedAt: FieldValue.serverTimestamp(),
+          notes: 'Draft only. Verify and set the actual item-wise customer rate and source before Admin approval. This value is not published and cannot be used for booking.',
+          createdBy: identity.uid, createdAt: FieldValue.serverTimestamp(),
           updatedBy: identity.uid, updatedAt: FieldValue.serverTimestamp()
-        };
-        if (prior) { await prior.ref.update(payload); updated++; }
-        else { await db.collection('rate_cards').add({ ...payload, createdBy: identity.uid, createdAt: FieldValue.serverTimestamp() }); created++; }
+        });
+        created++;
       }
-      return res.json({ success: true, created, updated, retired, message: 'Numeric Indore service catalogue saved.' });
+      return res.json({ success: true, created, alreadyExists, missingPrice, retired, message: 'Unverified item rates were saved as drafts only; no assumed rates were approved.' });
     }
     const { state, district, city, tehsil, serviceCategory, serviceId, unit, minimumRate, maximumRate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
     const min = Number(minimumRate), max = Number(maximumRate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
     const validUnits = ['per_visit','per_point','per_piece','per_hour','per_day','per_sqft','per_kg','per_km','per_trip','per_job','quote'];
     if (typeof state !== 'string' || !state.trim() || typeof district !== 'string' || !district.trim() ||
-        typeof serviceCategory !== 'string' || !serviceCategory.trim() || !validUnits.includes(unit) ||
+        typeof serviceCategory !== 'string' || !serviceCategory.trim() || typeof serviceId !== 'string' || !serviceId.trim() || !validUnits.includes(unit) ||
         ![min,max,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || max < min ||
         typeof effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) ||
         (effectiveTo && (typeof effectiveTo !== 'string' || effectiveTo < effectiveFrom)) ||
@@ -3695,7 +3734,7 @@ app.patch('/api/admin/rate-cards/:rateCardId', authenticateFirebaseUser, require
       if (![min,max,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || max < min ||
           typeof body.effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.effectiveFrom) ||
           typeof body.state !== 'string' || !body.state.trim() || typeof body.district !== 'string' || !body.district.trim() ||
-          typeof body.sourceName !== 'string' || !body.sourceName.trim()) return res.status(400).json({ success: false, error: 'Updated rate details are invalid.' });
+          typeof body.sourceName !== 'string' || !body.sourceName.trim() || typeof body.serviceId !== 'string' || !body.serviceId.trim()) return res.status(400).json({ success: false, error: 'Updated item-specific rate details are invalid.' });
       await ref.update({
         state: body.state.trim(), district: body.district.trim(), city: body.city || null, tehsil: body.tehsil || null,
         serviceCategory: body.serviceCategory, serviceId: body.serviceId || null, unit: body.unit,
