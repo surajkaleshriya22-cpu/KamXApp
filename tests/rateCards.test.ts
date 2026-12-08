@@ -8,6 +8,7 @@ const baseCard: LocationRateCard = {
   district: 'Indore',
   city: 'Indore',
   serviceCategory: 'electrician',
+  serviceId: 'elec-fan',
   unit: 'per_hour',
   currency: 'INR',
   minimumRate: 180,
@@ -91,4 +92,38 @@ test('percentage adjustment changes per-km and per-square-foot rates', () => {
 
 test('percentage adjustment rejects values outside the safe range', () => {
   assert.throws(() => calculateRateQuote({ unit: 'per_point', minimumRate: 100, maximumRate: 100, minimumCharge: 100, materialsIncluded: false, percentageAdjustment: -101 }, 1), /between -100% and \+500%/);
+});
+
+
+test('item-specific rate never falls back to a category-wide or different work-item card', () => {
+  const categoryWide = { ...baseCard, id: 'category-wide', serviceId: undefined };
+  const anotherItem = { ...baseCard, id: 'light-rate', serviceId: 'elec-light', minimumRate: 90, maximumRate: 90 };
+  const result = resolveLocationRateCard(
+    [categoryWide, anotherItem],
+    { state: 'Madhya Pradesh', district: 'Indore', city: 'Indore' },
+    'electrician', 'elec-fan', 'per_hour', '2026-11-18'
+  );
+  assert.equal(result, null);
+});
+
+test('item-specific lookup rejects a rate from another partner category', () => {
+  const plumberRate = { ...baseCard, id: 'plumber-fan', serviceCategory: 'plumber' };
+  const result = resolveLocationRateCard(
+    [plumberRate],
+    { state: 'Madhya Pradesh', district: 'Indore', city: 'Indore' },
+    'electrician', 'elec-fan', 'per_hour', '2026-11-18'
+  );
+  assert.equal(result, null);
+});
+
+test('quantity multiplies the exact work-item rate and separate items sum', () => {
+  const fan = calculateRateQuote({
+    unit: 'per_job', minimumRate: 200, maximumRate: 200, minimumCharge: 0, materialsIncluded: false
+  }, 2);
+  const light = calculateRateQuote({
+    unit: 'per_job', minimumRate: 200, maximumRate: 200, minimumCharge: 0, materialsIncluded: false
+  }, 1);
+  assert.equal(fan.totalMinimum, 400);
+  assert.equal(light.totalMinimum, 200);
+  assert.equal(fan.totalMinimum + light.totalMinimum, 600);
 });
