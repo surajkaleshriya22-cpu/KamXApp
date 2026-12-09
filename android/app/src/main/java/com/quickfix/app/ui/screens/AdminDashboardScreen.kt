@@ -1324,19 +1324,17 @@ fun RatesTab(
     var unit by remember(selectedServiceId) { mutableStateOf(defaultUnit(selectedService)) }
     var unitMenuExpanded by remember { mutableStateOf(false) }
     val unitOptions = listOf("per_visit", "per_point", "per_piece", "per_hour", "per_day", "per_sqft", "per_kg", "per_km", "per_trip", "per_job", "quote")
-    var minimumRate by remember { mutableStateOf("") }
-    var maximumRate by remember { mutableStateOf("") }
+    var rate by remember { mutableStateOf("") }
     var minimumCharge by remember { mutableStateOf("0") }
     var baseFee by remember { mutableStateOf("0") }
     var materialsIncluded by remember { mutableStateOf(false) }
     var notes by remember { mutableStateOf("") }
-    val minValue = minimumRate.trim().toDoubleOrNull()
-    val maxValue = maximumRate.trim().toDoubleOrNull()
+    val rateValue = rate.trim().toDoubleOrNull()
     val minChargeValue = minimumCharge.trim().toDoubleOrNull()
     val baseFeeValue = baseFee.trim().toDoubleOrNull()
     val canCreate = selectedService != null && state.isNotBlank() && district.isNotBlank() &&
-        city.isNotBlank() && tehsil.isNotBlank() && minValue != null && maxValue != null &&
-        minValue > 0.0 && maxValue >= minValue && minChargeValue != null && minChargeValue >= 0.0 &&
+        city.isNotBlank() && tehsil.isNotBlank() && rateValue != null &&
+        rateValue > 0.0 && minChargeValue != null && minChargeValue >= 0.0 &&
         baseFeeValue != null && baseFeeValue >= 0.0
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -1399,8 +1397,7 @@ fun RatesTab(
                             }
                         }
                     }
-                    OutlinedTextField(value = minimumRate, onValueChange = { minimumRate = it }, label = { Text(if (isEnglish) "Minimum rate (₹)" else "न्यूनतम रेट (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = maximumRate, onValueChange = { maximumRate = it }, label = { Text(if (isEnglish) "Maximum rate (₹)" else "अधिकतम रेट (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = rate, onValueChange = { rate = it }, label = { Text(if (isEnglish) "One fixed rate (₹)" else "एक तय रेट (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = minimumCharge, onValueChange = { minimumCharge = it }, label = { Text(if (isEnglish) "Minimum visit / job charge (₹)" else "न्यूनतम विजिट / काम शुल्क (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = baseFee, onValueChange = { baseFee = it }, label = { Text(if (isEnglish) "Base fee (₹)" else "बेस फीस (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1414,7 +1411,7 @@ fun RatesTab(
                             onCreate(AdminRateCardDraft(
                                 state = state, district = district, city = city, tehsil = tehsil,
                                 serviceCategory = service.category, serviceId = service.id, unit = unit,
-                                minimumRate = minValue ?: 0.0, maximumRate = maxValue ?: 0.0,
+                                rate = rateValue ?: 0.0,
                                 minimumCharge = minChargeValue ?: 0.0, baseFee = baseFeeValue ?: 0.0,
                                 materialsIncluded = materialsIncluded, notes = notes
                             ))
@@ -1485,7 +1482,7 @@ fun RatesTab(
                         .filter { it.isNotBlank() }.distinct().joinToString(", ")
                     Text(locality, fontSize = 11.sp, color = TextSecondary)
                     Text(
-                        "₹${String.format(java.util.Locale.US, "%.0f", card.minimumRate)}–₹${String.format(java.util.Locale.US, "%.0f", card.maximumRate)} / ${card.unit}",
+                        if (card.rate > 0.0) "₹${String.format(java.util.Locale.US, "%.2f", card.rate)} / ${card.unit}" else "पुराना रेट रेंज है — Edit करके एक तय रेट भरें",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = BrandBlue
@@ -1523,15 +1520,19 @@ fun RatesTab(
                             OutlinedTextField(
                                 value = adjustment,
                                 onValueChange = { adjustment = it },
-                                label = { Text(if (isEnglish) "Decrease % (enter -13 for 13%)" else "कमी % (13% के लिए -13 लिखें)") },
+                                label = { Text(if (isEnglish) "Rate change % (-13 decrease, +13 increase)" else "रेट बदलाव % (-13 घटाएँ, +13 बढ़ाएँ)") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
-                            Button(onClick = { onApplyAdjustment(card.id, adjustment) }) {
+                            Button(onClick = { onApplyAdjustment(card.id, adjustment) }, enabled = card.rate > 0.0 && card.approvalStatus == "approved") {
                                 Text(if (isEnglish) "Apply" else "लागू")
                             }
                         }
+                        if (card.rate > 0.0) Text(
+                            (if (isEnglish) "New single rate: " else "बदला हुआ एक रेट: ") + "₹" + String.format(java.util.Locale.US, "%.2f", card.rate * (1.0 + (adjustment.toDoubleOrNull() ?: 0.0) / 100.0)),
+                            fontSize = 11.sp, color = TextSecondary
+                        )
                         OutlinedButton(
                             onClick = { onRetire(card.id) },
                             modifier = Modifier.fillMaxWidth()

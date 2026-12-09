@@ -13,6 +13,8 @@ export interface LocationRateCard {
   serviceId?: string;
   unit: BillingUnit;
   currency: 'INR';
+  /** One published fixed rate. Legacy range fields remain optional for old Firestore records. */
+  rate?: number;
   minimumRate: number;
   maximumRate: number;
   minimumCharge: number;
@@ -40,6 +42,7 @@ export interface RateLookupLocation {
 export interface RateQuote {
   unit: BillingUnit;
   quantity: number;
+  rate: number;
   rateMinimum: number;
   rateMaximum: number;
   subtotalMinimum: number;
@@ -78,8 +81,8 @@ export function resolveLocationRateCard(
     card.serviceCategory === serviceCategory &&
     Boolean(serviceId) && card.serviceId === serviceId &&
     // A published customer rate must never produce a ₹0 service quote.
-    Number.isFinite(card.minimumRate) && card.minimumRate > 0 &&
-    Number.isFinite(card.maximumRate) && card.maximumRate > 0 &&
+    Number.isFinite(card.rate ?? (card.minimumRate === card.maximumRate ? card.minimumRate : NaN)) &&
+    (card.rate ?? card.minimumRate) > 0 &&
     card.unit === unit &&
     card.effectiveFrom <= onDate &&
     (!card.effectiveTo || card.effectiveTo >= onDate)
@@ -91,27 +94,29 @@ export function resolveLocationRateCard(
 }
 
 export function calculateRateQuote(
-  card: Pick<LocationRateCard, 'unit' | 'minimumRate' | 'maximumRate' | 'minimumCharge' | 'baseFee' | 'materialsIncluded' | 'percentageAdjustment'>,
+  card: Pick<LocationRateCard, 'unit' | 'minimumRate' | 'maximumRate' | 'minimumCharge' | 'baseFee' | 'materialsIncluded' | 'percentageAdjustment'> & { rate?: number },
   quantity: number
 ): RateQuote {
   if (!Number.isFinite(quantity) || quantity <= 0) {
     throw new Error('Quantity must be a positive number.');
   }
-  for (const amount of [card.minimumRate, card.maximumRate, card.minimumCharge, card.baseFee || 0]) {
+  const fixedRate = card.rate ?? (card.minimumRate === card.maximumRate ? card.minimumRate : NaN);
+  if (!Number.isFinite(fixedRate) || fixedRate <= 0) throw new Error('Admin must set one fixed rate before this card can be quoted.');
+  for (const amount of [fixedRate, card.minimumCharge, card.baseFee || 0]) {
     if (!Number.isFinite(amount) || amount < 0) throw new Error('Rate card contains an invalid amount.');
   }
-  if (card.maximumRate < card.minimumRate) throw new Error('Maximum rate cannot be lower than minimum rate.');
   const adjustment = card.percentageAdjustment ?? 0;
   if (!Number.isFinite(adjustment) || adjustment < -100 || adjustment > 500) throw new Error('Percentage adjustment must be between -100% and +500%.');
   const factor = 1 + adjustment / 100;
   const adjusted = (amount: number) => Math.round(amount * factor * 100) / 100;
-  const rateMinimum = adjusted(card.minimumRate);
-  const rateMaximum = adjusted(card.maximumRate);
+  const rate = adjusted(fixedRate);
+  const rateMinimum = rate;
+  const rateMaximum = rate;
   const minimumCharge = adjusted(card.minimumCharge);
   const baseFee = adjusted(card.baseFee || 0);
   const subtotalMinimum = quantity * rateMinimum + baseFee;
   const subtotalMaximum = quantity * rateMaximum + baseFee;
-  return { unit: card.unit, quantity, rateMinimum, rateMaximum, subtotalMinimum, subtotalMaximum, baseFee, minimumCharge, totalMinimum: Math.max(subtotalMinimum, minimumCharge), totalMaximum: Math.max(subtotalMaximum, minimumCharge), materialsIncluded: card.materialsIncluded, appliedAdjustmentPercent: adjustment };
+  return { unit: card.unit, quantity, rate, rateMinimum, rateMaximum, subtotalMinimum, subtotalMaximum, baseFee, minimumCharge, totalMinimum: Math.max(subtotalMinimum, minimumCharge), totalMaximum: Math.max(subtotalMaximum, minimumCharge), materialsIncluded: card.materialsIncluded, appliedAdjustmentPercent: adjustment };
 }
 
 /** MP statutory wage floor reference, not a customer-facing service tariff. */

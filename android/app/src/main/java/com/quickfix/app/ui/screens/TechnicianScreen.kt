@@ -729,8 +729,8 @@ fun TechnicianScreen(
                                             Text("${line.serviceTitle} × ${line.quantity} ${line.billingUnit.replace('_', ' ')}", fontSize = 10.sp, color = TextSecondary, modifier = Modifier.weight(1f))
                                             Column(horizontalAlignment = Alignment.End) {
                                                 Text("₹${line.lineTotalMinimum.toInt()}${if (line.lineTotalMaximum != line.lineTotalMinimum) "–₹${line.lineTotalMaximum.toInt()}" else ""} (₹${line.unitRateMinimum.toInt()}/unit)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                                                if (line.appliedAdjustmentPercent < 0) Text(
-                                                    if (isEnglish) "${kotlin.math.abs(line.appliedAdjustmentPercent)}% Admin rate decrease" else "एडमिन रेट में ${kotlin.math.abs(line.appliedAdjustmentPercent)}% कमी",
+                                                if (line.appliedAdjustmentPercent != 0.0) Text(
+                                                    if (isEnglish) "${kotlin.math.abs(line.appliedAdjustmentPercent)}% Admin rate ${if (line.appliedAdjustmentPercent > 0) "increase" else "decrease"}" else "एडमिन रेट में ${kotlin.math.abs(line.appliedAdjustmentPercent)}% ${if (line.appliedAdjustmentPercent > 0) "बढ़ोतरी" else "कमी"}",
                                                     fontSize = 9.sp, color = Color(0xFF15803D)
                                                 )
                                             }

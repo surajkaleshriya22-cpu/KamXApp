@@ -641,17 +641,17 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
                 {rateQuote.lines.map((line: any) => (
                   <div key={line.serviceId} className="flex items-start justify-between gap-3 border-t border-slate-200 pt-2 text-xs">
                     <div><strong>{line.title}</strong><div className="text-[10px] text-slate-500">Qty {line.quantity} · {line.unit}</div>
-                      {line.priced && <div className="text-[10px] text-slate-500">Rate ₹{line.unitRateMinimum}–₹{line.unitRateMaximum}/{line.unit}{line.baseFee > 0 ? ` · Base fee ₹${line.baseFee}` : ''}{line.minimumCharge > 0 ? ` · Minimum charge ₹${line.minimumCharge}` : ''}</div>}
-                      {line.priced && line.appliedAdjustmentPercent < 0 && <div className="text-[10px] font-semibold text-emerald-700">Admin rate decrease: {Math.abs(line.appliedAdjustmentPercent)}%</div>}
+                      {line.priced && <div className="text-[10px] text-slate-500">Rate ₹{line.unitRateMinimum}{line.unitRateMaximum !== line.unitRateMinimum ? '–₹' + line.unitRateMaximum : ''}/{line.unit}{line.baseFee > 0 ? ` · Base fee ₹${line.baseFee}` : ''}{line.minimumCharge > 0 ? ` · Minimum charge ₹${line.minimumCharge}` : ''}</div>}
+                      {line.priced && line.appliedAdjustmentPercent !== 0 && <div className="text-[10px] font-semibold text-emerald-700">Admin rate {line.appliedAdjustmentPercent > 0 ? 'increase' : 'decrease'}: {Math.abs(line.appliedAdjustmentPercent)}%</div>}
                       {line.priced && <div className="text-[10px] font-semibold text-amber-800">Materials are not included. Customer must supply all required materials.</div>}
                       {!line.priced && <div className="text-[10px] font-semibold text-amber-700">Final price Partner ke inspection ke baad aapki sahmati se tay hoga.</div>}
                     </div>
-                    <strong className="shrink-0">{line.priced ? `₹${line.minimum} – ₹${line.maximum}` : 'Rate unavailable'}</strong>
+                    <strong className="shrink-0">{line.priced ? `₹${line.minimum}${line.maximum !== line.minimum ? ' – ₹' + line.maximum : ''}` : 'Rate unavailable'}</strong>
                   </div>
                 ))}
                 <div className="flex justify-between border-t border-slate-300 pt-2 text-sm font-bold">
                   <span>{rateQuote.allPriced ? 'Estimated total' : 'Priced items subtotal'}</span>
-                  <strong>₹{rateQuote.totalMinimum} – ₹{rateQuote.totalMaximum}</strong>
+                  <strong>₹{rateQuote.totalMinimum}{rateQuote.totalMaximum !== rateQuote.totalMinimum ? ' – ₹' + rateQuote.totalMaximum : ''}</strong>
                 </div>
                 <div className="text-[10px] text-slate-600">{rateQuote.allPriced ? 'Rates are from approved local rate cards. Materials are not included unless explicitly shown.' : 'No fixed rate is being assumed. Partner will share the work estimate and customer approval is required before extra work or payment.'} Extra work outside the selected service scope requires the customer's approval.</div>
                   </>
