@@ -1525,10 +1525,14 @@ fun RatesTab(
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
-                            Button(onClick = { onApplyAdjustment(card.id, adjustment) }) {
+                            Button(onClick = { onApplyAdjustment(card.id, adjustment) }, enabled = card.rate > 0.0 && card.approvalStatus == "approved") {
                                 Text(if (isEnglish) "Apply" else "लागू")
                             }
                         }
+                        if (card.rate > 0.0) Text(
+                            (if (isEnglish) "New single rate: " else "बदला हुआ एक रेट: ") + "₹" + String.format(java.util.Locale.US, "%.2f", card.rate * (1.0 + (adjustment.toDoubleOrNull() ?: 0.0) / 100.0)),
+                            fontSize = 11.sp, color = TextSecondary
+                        )
                         OutlinedButton(
                             onClick = { onRetire(card.id) },
                             modifier = Modifier.fillMaxWidth()
