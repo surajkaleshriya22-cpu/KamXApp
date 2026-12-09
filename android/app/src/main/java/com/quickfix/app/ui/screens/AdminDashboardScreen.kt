@@ -33,7 +33,9 @@ import com.kamxapp.app.data.model.PayoutRecord
 import com.kamxapp.app.data.model.User
 import com.kamxapp.app.data.model.UserRole
 import com.kamxapp.app.viewmodel.AdminRateCard
+import com.kamxapp.app.viewmodel.AdminRateCardDraft
 import com.kamxapp.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.data.model.ServiceItem
 
 // Modern Dark Blue and Crisp White Theme Colors
 private val DarkNavy = Color(0xFF0F172A)
@@ -71,6 +73,7 @@ fun AdminDashboardScreen(
     val firestoreStatus by viewModel.firestoreSyncStatus.collectAsState()
     val bookingAssignmentStatus by viewModel.bookingAssignmentStatus.collectAsState()
     val rateCards by viewModel.rateCards.collectAsState()
+    val services by viewModel.services.collectAsState()
     val rateCardActionStatus by viewModel.rateCardActionStatus.collectAsState()
     val isEnglish = LocalQuickFixLanguage.current.value == "en"
 
@@ -211,11 +214,13 @@ fun AdminDashboardScreen(
                 AdminTab.REVIEWS -> ReviewsTab(bookings = bookings)
                 AdminTab.RATES -> RatesTab(
                     rateCards = rateCards,
+                    services = services,
                     actionStatus = rateCardActionStatus,
                     isEnglish = isEnglish,
                     onApprove = { viewModel.approveRateCard(it) },
                     onRetire = { viewModel.retireRateCard(it) },
-                    onApplyAdjustment = { id, percent -> viewModel.applyRateCardAdjustment(id, percent) }
+                    onApplyAdjustment = { id, percent -> viewModel.applyRateCardAdjustment(id, percent) },
+                    onCreate = { draft -> viewModel.createRateCard(draft) }
                 )
                 AdminTab.FIRESTORE -> FirestoreTab(
                     status = firestoreStatus,
@@ -1224,12 +1229,60 @@ fun FirestoreTab(status: String, onSync: () -> Unit) {
 @Composable
 fun RatesTab(
     rateCards: List<AdminRateCard>,
+    services: List<ServiceItem>,
     actionStatus: String,
     isEnglish: Boolean,
     onApprove: (String) -> Unit,
     onRetire: (String) -> Unit,
-    onApplyAdjustment: (String, String) -> Unit
+    onApplyAdjustment: (String, String) -> Unit,
+    onCreate: (AdminRateCardDraft) -> Unit
 ) {
+    var state by remember { mutableStateOf("Madhya Pradesh") }
+    var district by remember { mutableStateOf("Indore") }
+    var city by remember { mutableStateOf("Indore") }
+    var tehsil by remember { mutableStateOf("") }
+    var selectedServiceId by remember(services) { mutableStateOf(services.firstOrNull()?.id.orEmpty()) }
+    val selectedService = services.firstOrNull { it.id == selectedServiceId }
+    var serviceMenuExpanded by remember { mutableStateOf(false) }
+    fun defaultUnit(service: ServiceItem?): String {
+        if (service == null) return "per_visit"
+        val title = service.title.lowercase()
+        return when {
+            service.id == "elec-fan" || service.id == "elec-fan-install" || service.id == "elec-mcb-install" -> "per_piece"
+            service.id == "elec-light-install" -> "per_point"
+            service.category == "car_wash" -> "per_job"
+            service.category == "transport" -> "per_trip"
+            service.category == "bike_taxi" -> "per_km"
+            service.category == "driver" -> "per_hour"
+            service.category == "tourist_guide" -> "per_day"
+            service.category == "contractor" || service.category == "painter" -> "per_sqft"
+            service.category == "welder" -> "per_kg"
+            service.category == "pest_control" || service.category == "house_cleaning" -> "per_job"
+            service.category == "kaamkaaj_partner" -> "per_hour"
+            service.category == "mechanic" || service.category == "ac_repair" || service.category == "fridge_repair" || service.category == "technician" -> "per_job"
+            service.category == "carpenter" || service.category == "gardener" -> "per_job"
+            service.category == "electrician" && (title.contains("switch") || title.contains("light")) -> "per_point"
+            service.category == "electrician" || service.category == "plumber" -> "per_visit"
+            else -> "per_visit"
+        }
+    }
+    var unit by remember(selectedServiceId) { mutableStateOf(defaultUnit(selectedService)) }
+    var unitMenuExpanded by remember { mutableStateOf(false) }
+    val unitOptions = listOf("per_visit", "per_point", "per_piece", "per_hour", "per_day", "per_sqft", "per_kg", "per_km", "per_trip", "per_job", "quote")
+    var minimumRate by remember { mutableStateOf("") }
+    var maximumRate by remember { mutableStateOf("") }
+    var minimumCharge by remember { mutableStateOf("0") }
+    var baseFee by remember { mutableStateOf("0") }
+    var materialsIncluded by remember { mutableStateOf(false) }
+    var notes by remember { mutableStateOf("") }
+    val minValue = minimumRate.trim().toDoubleOrNull()
+    val maxValue = maximumRate.trim().toDoubleOrNull()
+    val minChargeValue = minimumCharge.trim().toDoubleOrNull()
+    val baseFeeValue = baseFee.trim().toDoubleOrNull()
+    val canCreate = selectedService != null && state.isNotBlank() && district.isNotBlank() &&
+        city.isNotBlank() && tehsil.isNotBlank() && minValue != null && maxValue != null &&
+        minValue > 0.0 && maxValue >= minValue && minChargeValue != null && minChargeValue >= 0.0 &&
+        baseFeeValue != null && baseFeeValue >= 0.0
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1249,6 +1302,75 @@ fun RatesTab(
             )
             if (actionStatus.isNotBlank()) {
                 Text(actionStatus, fontSize = 11.sp, color = BrandBlue, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CardBg),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (isEnglish) "Create local rate card" else "नया स्थानीय रेट कार्ड बनाएँ", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 15.sp)
+                    Text(
+                        if (isEnglish) "Enter the verified local labour rate. This saves a DRAFT only; customers cannot book until you review and approve it." else "जाँचा हुआ स्थानीय काम का रेट भरें। यह पहले ड्राफ्ट बनेगा; जाँचकर मंजूर करने के बाद ही ग्राहक बुकिंग कर सकेंगे।",
+                        fontSize = 11.sp, color = TextSecondary
+                    )
+                    Box {
+                        OutlinedButton(onClick = { serviceMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(selectedService?.let { if (isEnglish) it.title else (it.hindiTitle ?: it.title) } ?: if (isEnglish) "Select service" else "सेवा चुनें")
+                        }
+                        DropdownMenu(expanded = serviceMenuExpanded, onDismissRequest = { serviceMenuExpanded = false }) {
+                            services.forEach { service ->
+                                DropdownMenuItem(
+                                    text = { Text(if (isEnglish) service.title else (service.hindiTitle ?: service.title)) },
+                                    onClick = { selectedServiceId = service.id; serviceMenuExpanded = false }
+                                )
+                            }
+                        }
+                    }
+                    OutlinedTextField(value = state, onValueChange = { state = it }, label = { Text(if (isEnglish) "State" else "राज्य") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = district, onValueChange = { district = it }, label = { Text(if (isEnglish) "District (e.g. Indore)" else "जिला (जैसे इंदौर)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text(if (isEnglish) "City / locality (e.g. Rau)" else "शहर / क्षेत्र (जैसे राऊ)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = tehsil, onValueChange = { tehsil = it }, label = { Text(if (isEnglish) "Tehsil / Taluka" else "तहसील / तालुका") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Box {
+                        OutlinedButton(onClick = { unitMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text((if (isEnglish) "Billing unit: " else "रेट की इकाई: ") + unit.replace('_', ' '))
+                        }
+                        DropdownMenu(expanded = unitMenuExpanded, onDismissRequest = { unitMenuExpanded = false }) {
+                            unitOptions.forEach { option ->
+                                DropdownMenuItem(text = { Text(option.replace('_', ' ')) }, onClick = { unit = option; unitMenuExpanded = false })
+                            }
+                        }
+                    }
+                    OutlinedTextField(value = minimumRate, onValueChange = { minimumRate = it }, label = { Text(if (isEnglish) "Minimum rate (₹)" else "न्यूनतम रेट (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = maximumRate, onValueChange = { maximumRate = it }, label = { Text(if (isEnglish) "Maximum rate (₹)" else "अधिकतम रेट (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = minimumCharge, onValueChange = { minimumCharge = it }, label = { Text(if (isEnglish) "Minimum visit / job charge (₹)" else "न्यूनतम विजिट / काम शुल्क (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = baseFee, onValueChange = { baseFee = it }, label = { Text(if (isEnglish) "Base fee (₹)" else "बेस फीस (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = materialsIncluded, onCheckedChange = { materialsIncluded = it })
+                        Text(if (isEnglish) "Materials included in this rate" else "इस रेट में सामग्री शामिल है", fontSize = 12.sp, color = TextPrimary)
+                    }
+                    OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text(if (isEnglish) "Rate source / notes (optional)" else "रेट का स्रोत / नोट (वैकल्पिक)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                    Button(
+                        onClick = {
+                            val service = selectedService ?: return@Button
+                            onCreate(AdminRateCardDraft(
+                                state = state, district = district, city = city, tehsil = tehsil,
+                                serviceCategory = service.category, serviceId = service.id, unit = unit,
+                                minimumRate = minValue ?: 0.0, maximumRate = maxValue ?: 0.0,
+                                minimumCharge = minChargeValue ?: 0.0, baseFee = baseFeeValue ?: 0.0,
+                                materialsIncluded = materialsIncluded, notes = notes
+                            ))
+                        },
+                        enabled = canCreate,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = DeepBlue)
+                    ) {
+                        Text(if (isEnglish) "Save as draft for review" else "जाँच के लिए ड्राफ्ट सेव करें")
+                    }
+                }
             }
         }
         if (rateCards.isEmpty()) {
