@@ -3681,6 +3681,34 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
       }
       return res.json({ success: true, created, alreadyExists, missingPrice, retired, message: 'Unverified item rates were saved as drafts only; no assumed rates were approved.' });
     }
+    if (body.action === 'create_draft') {
+      const { state, district, city, tehsil, serviceCategory, serviceId, unit, minimumRate, maximumRate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
+      const min = Number(minimumRate), max = Number(maximumRate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
+      const validUnits = ['per_visit','per_point','per_piece','per_hour','per_day','per_sqft','per_kg','per_km','per_trip','per_job','quote'];
+      const serviceExists = INITIAL_SERVICES.some((item) => item.id === serviceId && item.category === serviceCategory);
+      if (typeof state !== 'string' || !state.trim() || typeof district !== 'string' || !district.trim() ||
+          typeof serviceCategory !== 'string' || !serviceCategory.trim() || typeof serviceId !== 'string' || !serviceId.trim() ||
+          !serviceExists || !validUnits.includes(unit) ||
+          ![min,max,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || min <= 0 || max < min ||
+          typeof effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) ||
+          (effectiveTo && (typeof effectiveTo !== 'string' || effectiveTo < effectiveFrom)) ||
+          typeof sourceName !== 'string' || !sourceName.trim()) {
+        return res.status(400).json({ success: false, error: 'Draft rate details are invalid. Enter a valid catalogue work item, location, positive minimum rate, rate range, effective date and source.' });
+      }
+      const ref = await db.collection('rate_cards').add({
+        state: state.trim(), district: district.trim(),
+        city: typeof city === 'string' && city.trim() ? city.trim() : null,
+        tehsil: typeof tehsil === 'string' && tehsil.trim() ? tehsil.trim() : null,
+        serviceCategory: serviceCategory.trim(), serviceId: serviceId.trim(), unit,
+        currency: 'INR', minimumRate: min, maximumRate: max, minimumCharge: charge, baseFee: fee,
+        percentageAdjustment: 0, materialsIncluded: false, approvalStatus: 'draft',
+        effectiveFrom, effectiveTo: effectiveTo || null,
+        sourceName: sourceName.trim(), sourceUrl: typeof sourceUrl === 'string' && sourceUrl.trim() ? sourceUrl.trim() : null,
+        sourceCheckedAt: new Date().toISOString(), notes: typeof notes === 'string' ? notes.trim().slice(0, 2000) : '',
+        createdBy: identity.uid, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+      });
+      return res.status(201).json({ success: true, id: ref.id, approvalStatus: 'draft', message: 'Rate card saved as draft. Review and approve it before customer quotes can use it.' });
+    }
     const { state, district, city, tehsil, serviceCategory, serviceId, unit, minimumRate, maximumRate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
     const min = Number(minimumRate), max = Number(maximumRate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
     const validUnits = ['per_visit','per_point','per_piece','per_hour','per_day','per_sqft','per_kg','per_km','per_trip','per_job','quote'];
