@@ -71,6 +71,7 @@ fun AdminDashboardScreen(
     val adminPaymentConfig by viewModel.adminPaymentConfig.collectAsState()
     val payouts by viewModel.payouts.collectAsState()
     val firestoreStatus by viewModel.firestoreSyncStatus.collectAsState()
+    val commissionSettingsStatus by viewModel.commissionSettingsStatus.collectAsState()
     val bookingAssignmentStatus by viewModel.bookingAssignmentStatus.collectAsState()
     val rateCards by viewModel.rateCards.collectAsState()
     val services by viewModel.services.collectAsState()
@@ -224,6 +225,7 @@ fun AdminDashboardScreen(
                 )
                 AdminTab.FIRESTORE -> FirestoreTab(
                     status = firestoreStatus,
+                    commissionStatus = commissionSettingsStatus,
                     onSync = { viewModel.triggerFirestoreSync() }
                 )
             }
@@ -1175,7 +1177,7 @@ fun ReviewsTab(bookings: List<Booking>) {
 }
 
 @Composable
-fun FirestoreTab(status: String, onSync: () -> Unit) {
+fun FirestoreTab(status: String, commissionStatus: String, onSync: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -1187,13 +1189,15 @@ fun FirestoreTab(status: String, onSync: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Firebase Firestore Live Collections", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
-                Text("Collections continuously synced in real time with security rules:", fontSize = 12.sp, color = TextSecondary)
+                Text("Firebase Firestore Connection & Live Sync", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
+                Text("Verified listeners currently used by this Android app:", fontSize = 12.sp, color = TextSecondary)
 
-                Text("• /users/{uid} (Customers, Technicians, Admin)", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = BrandBlue)
-                Text("• /bookings/{bookingId} (Live Orders, Dispatch status, OTP)", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = BrandBlue)
-                Text("• /technicians/{techId} (Trade, KYC status, Ratings)", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = BrandBlue)
-                Text("• /system/commission_rules (Rates and convenience fees)", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = BrandBlue)
+                Text("• /users/{uid} — Admin customer and Channel Partner directory", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = BrandBlue)
+                Text("• /bookings/{bookingId} — role-filtered live bookings", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = BrandBlue)
+                Text("• /rate_cards/{rateCardId} — Admin live rate cards", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = BrandBlue)
+                Text("• /system/commission_rules — Admin live commission settings", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = BrandBlue)
+                Text("Note: Channel Partner profiles are currently stored in /users. A separate /technicians collection is not enabled for client reads.", fontSize = 12.sp, color = TextSecondary)
+                Text(commissionStatus, fontSize = 12.sp, color = if (commissionStatus.contains("failed", ignoreCase = true) || commissionStatus.contains("not saved", ignoreCase = true)) Color(0xFFDC2626) else TextSecondary)
 
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(

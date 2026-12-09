@@ -8,6 +8,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import com.kamxapp.app.data.model.AdminMasterPaymentConfig
 import com.kamxapp.app.data.model.Booking
 import com.kamxapp.app.data.model.BookingLineItem
@@ -151,6 +152,7 @@ class QuickFixViewModel : ViewModel() {
     private var bookingsListener: ListenerRegistration? = null
     private var usersListener: ListenerRegistration? = null
     private var rateCardsListener: ListenerRegistration? = null
+    private var commissionRulesListener: ListenerRegistration? = null
 
     private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
         observeSignedInAccount(firebaseAuth)
@@ -160,9 +162,11 @@ class QuickFixViewModel : ViewModel() {
         bookingsListener?.remove()
         usersListener?.remove()
         rateCardsListener?.remove()
+        commissionRulesListener?.remove()
         bookingsListener = null
         usersListener = null
         rateCardsListener = null
+        commissionRulesListener = null
 
         val firebaseUser = firebaseAuth.currentUser
         _bookings.value = emptyList()
@@ -276,6 +280,26 @@ class QuickFixViewModel : ViewModel() {
                 }
 
                 if (isAdmin) {
+                    commissionRulesListener = firestore.collection("system").document("commission_rules")
+                        .addSnapshotListener { snapshot, error ->
+                            if (error != null) {
+                                _commissionSettingsStatus.value = "Commission rules load failed: " + (error.localizedMessage ?: "permission/network error")
+                                return@addSnapshotListener
+                            }
+                            val data = snapshot?.data
+                            if (data == null) {
+                                _commissionSettingsStatus.value = "No saved commission rules yet; showing default values until Admin saves them."
+                                return@addSnapshotListener
+                            }
+                            val current = _commissionSettings.value
+                            _commissionSettings.value = CommissionSettings(
+                                electricianCommissionPct = (data["electricianCommissionPct"] as? Number)?.toInt() ?: current.electricianCommissionPct,
+                                plumberCommissionPct = (data["plumberCommissionPct"] as? Number)?.toInt() ?: current.plumberCommissionPct,
+                                convenienceFee = (data["convenienceFee"] as? Number)?.toInt() ?: current.convenienceFee,
+                                gstPct = (data["gstPct"] as? Number)?.toInt() ?: current.gstPct
+                            )
+                            _commissionSettingsStatus.value = "Commission rules synced live from Firestore."
+                        }
                     rateCardsListener = firestore.collection("rate_cards").addSnapshotListener { snapshot, error ->
                         if (error != null) {
                             _rateCardActionStatus.value = "Rate cards could not be loaded: " + (error.localizedMessage ?: "permission/network error")
@@ -385,6 +409,7 @@ class QuickFixViewModel : ViewModel() {
         bookingsListener?.remove()
         usersListener?.remove()
         rateCardsListener?.remove()
+        commissionRulesListener?.remove()
         auth.removeAuthStateListener(authStateListener)
         super.onCleared()
     }
@@ -441,6 +466,8 @@ class QuickFixViewModel : ViewModel() {
 
     private val _firestoreSyncStatus = MutableStateFlow("Not checked")
     val firestoreSyncStatus: StateFlow<String> = _firestoreSyncStatus.asStateFlow()
+    private val _commissionSettingsStatus = MutableStateFlow("Commission rules have not been loaded.")
+    val commissionSettingsStatus: StateFlow<String> = _commissionSettingsStatus.asStateFlow()
 
     private val _bookingAssignmentStatus = MutableStateFlow("")
     val bookingAssignmentStatus: StateFlow<String> = _bookingAssignmentStatus.asStateFlow()
@@ -684,7 +711,32 @@ class QuickFixViewModel : ViewModel() {
     }
 
     fun updateCommissionSettings(electricianPct: Int, plumberPct: Int, convenienceFee: Int) {
-        _firestoreSyncStatus.value = "Commission settings not saved: trusted admin backend is not configured."
+        val user = auth.currentUser ?: run {
+            _commissionSettingsStatus.value = "Authorized Admin sign-in required."
+            return
+        }
+        if (electricianPct !in 0..100 || plumberPct !in 0..100 || convenienceFee < 0) {
+            _commissionSettingsStatus.value = "Enter commission percentages from 0 to 100 and a non-negative convenience fee."
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                val token = user.getIdToken(true).await()
+                if (token.claims["admin"] != true) error("Admin custom claim is missing.")
+                firestore.collection("system").document("commission_rules").set(
+                    mapOf(
+                        "electricianCommissionPct" to electricianPct,
+                        "plumberCommissionPct" to plumberPct,
+                        "convenienceFee" to convenienceFee,
+                        "gstPct" to _commissionSettings.value.gstPct,
+                        "updatedBy" to user.uid,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+                "Commission settings saved. Waiting for live listener confirmation."
+            }.onSuccess { _commissionSettingsStatus.value = it }
+                .onFailure { error -> _commissionSettingsStatus.value = "Commission settings not saved: " + (error.localizedMessage ?: "unknown error") }
+        }
     }
 
     fun approveTechnicianKyc(techUid: String) {
