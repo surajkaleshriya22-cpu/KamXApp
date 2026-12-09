@@ -1111,9 +1111,17 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       };
     });
     const allLinesPriced = lineItems.every(line => line.pricingStatus === 'priced_from_published_rate');
-    // A missing local rate must not block the service request. Save an explicit
-    // quote-required booking with zero payable amount; never infer a customer price.
-    // Online payment remains blocked until a real approved amount exists.
+    // Never create or dispatch a new service booking without a currently approved
+    // location + category rate. The customer must review the published quote first.
+    if (!allLinesPriced) {
+      return res.status(409).json({
+        success: false,
+        error: 'An approved fixed rate is not published for this service and location. Please book again after Admin publishes the rate.',
+        pricingStatus: 'rate_required',
+        quoteAvailable: false,
+        lineItems: priceSnapshotSafeLineItems(lineItems)
+      });
+    }
     // Persist a booking-owned copy so later Admin rate edits cannot reprice this order.
     const priceSnapshot = createBookingPriceSnapshot(lineItems);
     const totalMinimum = priceSnapshot.totalMinimum;
@@ -1765,6 +1773,17 @@ app.post('/api/partners/bookings/:bookingId/reject', authenticateFirebaseUser, a
       if (!bookingSnap.exists) throw new Error('BOOKING_NOT_FOUND');
       const partner = partnerSnap.data()!;
       const booking = bookingSnap.data()!;
+      const savedLines = Array.isArray(booking.lineItems) ? booking.lineItems : [];
+      const hasApprovedPriceSnapshot = booking.pricingStatus === 'estimated_from_approved_rate_card' &&
+        Number(booking.totalAmount) > 0 &&
+        savedLines.length > 0 &&
+        savedLines.every((line: any) =>
+          line?.pricingStatus === 'priced_from_published_rate' &&
+          Number(line?.lineTotalMinimum) > 0 &&
+          Number(line?.lineTotalMaximum) >= Number(line?.lineTotalMinimum) &&
+          typeof line?.rateCardId === 'string' && line.rateCardId.length > 0
+        );
+      if (!hasApprovedPriceSnapshot) throw new Error('BOOKING_RATE_NOT_APPROVED');
       if (!isPartnerEligibleForDispatch(partner)) throw new Error('PARTNER_NOT_ELIGIBLE');
       const city = typeof partner.city === 'string' ? partner.city.trim() : '';
       const trades = Array.isArray(partner.trades) ? partner.trades.filter((trade): trade is string => typeof trade === 'string') : [];
@@ -1886,6 +1905,7 @@ app.post('/api/partners/bookings/:bookingId/accept', authenticateFirebaseUser, a
     const code = error instanceof Error ? error.message : '';
     if (code === 'PARTNER_PROFILE_NOT_FOUND') return res.status(403).json({ success: false, error: 'A registered Channel Partner profile is required.' });
     if (code === 'BOOKING_NOT_FOUND') return res.status(404).json({ success: false, error: 'Booking was not found.' });
+    if (code === 'BOOKING_RATE_NOT_APPROVED') return res.status(409).json({ success: false, error: 'This booking has no valid approved rate snapshot and cannot be assigned. Admin must publish the rate and the customer must create a new booking.' });
     if (code === 'PARTNER_NOT_ELIGIBLE') return res.status(403).json({ success: false, error: 'Job acceptance requires approved KYC and online status.' });
     if (code === 'BOOKING_OUTSIDE_PARTNER_SCOPE') return res.status(403).json({ success: false, error: 'This job is outside your approved city, trade or service area.' });
     if (code === 'BOOKING_ALREADY_CLAIMED') return res.status(409).json({ success: false, error: 'This job is no longer available.' });
