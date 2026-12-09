@@ -8,6 +8,8 @@ on:
     paths:
       - '.github/workflows/repair-bun-lock-and-admin.yml'
       - 'scripts/set-admin-claim.ts'
+      - 'android/app/src/main/java/com/quickfix/app/viewmodel/QuickFixViewModel.kt'
+      - 'android/app/src/main/java/com/quickfix/app/ui/screens/AdminDashboardScreen.kt'
       - 'package.json'
       - 'bun.lock'
 
