@@ -528,8 +528,7 @@ class QuickFixViewModel : ViewModel() {
                         "createdBy" to user.uid,
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
-                    ),
-                    SetOptions.merge()
+                    )
                 ).await()
                 "Draft rate saved. Review the location and amount, then approve it to publish for new bookings."
             }.onSuccess { _rateCardActionStatus.value = it }
