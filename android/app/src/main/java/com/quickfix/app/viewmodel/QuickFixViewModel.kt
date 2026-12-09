@@ -56,6 +56,22 @@ data class AdminRateCard(
     val notes: String
 )
 
+data class AdminRateCardDraft(
+    val state: String,
+    val district: String,
+    val city: String,
+    val tehsil: String,
+    val serviceCategory: String,
+    val serviceId: String,
+    val unit: String,
+    val minimumRate: Double,
+    val maximumRate: Double,
+    val minimumCharge: Double,
+    val baseFee: Double,
+    val materialsIncluded: Boolean,
+    val notes: String
+)
+
 data class CustomerBookingQuote(
     val quoteAvailable: Boolean,
     val pricingStatus: String,
@@ -433,6 +449,65 @@ class QuickFixViewModel : ViewModel() {
     val rateCards: StateFlow<List<AdminRateCard>> = _rateCards.asStateFlow()
     private val _rateCardActionStatus = MutableStateFlow("")
     val rateCardActionStatus: StateFlow<String> = _rateCardActionStatus.asStateFlow()
+
+    fun createRateCard(draft: AdminRateCardDraft) {
+        val user = auth.currentUser ?: run {
+            _rateCardActionStatus.value = "Authorized Admin sign-in required."
+            return
+        }
+        val state = draft.state.trim()
+        val district = draft.district.trim()
+        val city = draft.city.trim()
+        val tehsil = draft.tehsil.trim()
+        val service = _services.value.firstOrNull { it.id == draft.serviceId && it.category == draft.serviceCategory }
+        val validUnits = setOf("per_visit", "per_point", "per_piece", "per_hour", "per_day", "per_sqft", "per_kg", "per_km", "per_trip", "per_job", "quote")
+        if (state.isBlank() || district.isBlank() || city.isBlank() || tehsil.isBlank() ||
+            service == null || draft.unit !in validUnits ||
+            !draft.minimumRate.isFinite() || !draft.maximumRate.isFinite() ||
+            draft.minimumRate <= 0.0 || draft.maximumRate < draft.minimumRate ||
+            !draft.minimumCharge.isFinite() || draft.minimumCharge < 0.0 ||
+            !draft.baseFee.isFinite() || draft.baseFee < 0.0) {
+            _rateCardActionStatus.value = "Enter a valid service, full location and positive rate range."
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                val token = user.getIdToken(true).await()
+                if (token.claims["admin"] != true) error("Admin custom claim is missing.")
+                val today = java.time.LocalDate.now().toString()
+                firestore.collection("rate_cards").add(
+                    mapOf(
+                        "state" to state,
+                        "district" to district,
+                        "city" to city,
+                        "tehsil" to tehsil,
+                        "serviceCategory" to service.category,
+                        "serviceId" to service.id,
+                        "unit" to draft.unit,
+                        "minimumRate" to draft.minimumRate,
+                        "maximumRate" to draft.maximumRate,
+                        "minimumCharge" to draft.minimumCharge,
+                        "baseFee" to draft.baseFee,
+                        "percentageAdjustment" to 0.0,
+                        "materialsIncluded" to draft.materialsIncluded,
+                        "approvalStatus" to "draft",
+                        "effectiveFrom" to today,
+                        "sourceName" to "Admin-entered local rate",
+                        "sourceUrl" to "",
+                        "sourceCheckedAt" to "",
+                        "approvedBy" to "",
+                        "approvedAt" to "",
+                        "notes" to draft.notes.trim(),
+                        "createdBy" to user.uid,
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+                "Draft rate saved. Review the location and amount, then approve it to publish for new bookings."
+            }.onSuccess { _rateCardActionStatus.value = it }
+                .onFailure { _rateCardActionStatus.value = it.localizedMessage ?: "Rate card could not be saved." }
+        }
+    }
 
     fun approveRateCard(rateCardId: String) = updateRateCardStatus(rateCardId, "approved")
 
