@@ -336,7 +336,7 @@ fun OverviewTab(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(if (englishMode) "Awaiting payment (estimate)" else "भुगतान बाकी (अनुमान)", fontSize = 11.sp, color = TextSecondary)
-                        Text("₹$totalAwaitingPayment", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        Text("₹${bookings.filter { it.paymentStatus.trim().equals("pending", ignoreCase = true) }.sumOf { it.totalAmount.coerceAtLeast(0) }}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                     }
                 }
             }
