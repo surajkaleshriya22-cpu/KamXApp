@@ -11,7 +11,7 @@ const categories = ['electrician', 'plumber', 'technician', 'ac_repair', 'fridge
 const blank = {
   state: 'Madhya Pradesh', district: 'Indore', city: '', tehsil: '',
   serviceCategory: 'electrician', serviceId: '', unit: 'per_visit' as BillingUnit,
-  minimumRate: '200', maximumRate: '600', minimumCharge: '200', baseFee: '0',
+  minimumRate: '', maximumRate: '', minimumCharge: '', baseFee: '0',
   materialsIncluded: false, effectiveFrom: new Date().toISOString().slice(0, 10),
   effectiveTo: '', sourceName: '', sourceUrl: '', notes: ''
 };
@@ -111,8 +111,8 @@ export const AdminRateCardsSection: React.FC = () => {
         setMessage('Rate card updated and approved. New rates apply to future bookings; existing booking snapshots remain unchanged.');
         setEditingCardId(null);
       } else {
-        await adminRequest('/api/admin/rate-cards', 'POST', payload);
-        setMessage('Numeric rate saved and approved for matching new bookings.');
+        await adminRequest('/api/admin/rate-cards', 'POST', { action: 'create_draft', ...payload });
+        setMessage('Rate card saved as DRAFT. Review it in Saved rate cards and approve it before new customer quotes can use it.');
       }
       setForm(blank);
       await loadCards();
@@ -202,12 +202,12 @@ export const AdminRateCardsSection: React.FC = () => {
         <label><span className={labelClass}>Billing unit</span><select className={inputClass} value={form.unit} onChange={e => setForm(p => ({ ...p, unit: e.target.value as BillingUnit }))}>{units.map(u => <option key={u} value={u}>{u.replaceAll('_', ' ')}</option>)}</select></label>
         {([
           ['minimumRate', 'Minimum rate (₹)'], ['maximumRate', 'Maximum rate (₹)'], ['minimumCharge', 'Minimum customer charge (₹)'], ['baseFee', 'Base fee (₹)']
-        ] as const).map(([key, title]) => <label key={key}><span className={labelClass}>{title}</span><input required type="number" min="0" step="0.01" className={inputClass} value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))} /></label>)}
+        ] as const).map(([key, title]) => <label key={key}><span className={labelClass}>{title}</span><input required type="number" min={key === 'minimumRate' ? '0.01' : '0'} step="0.01" className={inputClass} value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))} /></label>)}
         <label><span className={labelClass}>Effective from</span><input required type="date" className={inputClass} value={form.effectiveFrom} onChange={e => setForm(p => ({ ...p, effectiveFrom: e.target.value }))} /></label>
         <label><span className={labelClass}>Effective to (optional)</span><input type="date" className={inputClass} value={form.effectiveTo} onChange={e => setForm(p => ({ ...p, effectiveTo: e.target.value }))} /></label>
         <div className="md:col-span-2 rounded-lg border border-amber-800 bg-amber-950/30 p-3 text-xs text-amber-200"><strong>Material policy:</strong> Materials are not included in the service rate. The customer must supply all required materials.</div>
         <label className="md:col-span-2"><span className={labelClass}>Notes / exclusions / evidence details</span><textarea className={inputClass} rows={2} value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} /></label>
-        <div className="md:col-span-2 flex flex-wrap items-center gap-2"><button disabled={loading} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold disabled:opacity-50">{editingCardId ? 'Save approved item rate changes' : 'Save and approve item rate'}</button>{editingCardId && <button type="button" onClick={() => { setEditingCardId(null); setForm(blank); }} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Cancel edit</button>}<button type="button" onClick={() => void loadCards()} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Refresh</button></div>
+        <div className="md:col-span-2 flex flex-wrap items-center gap-2"><button disabled={loading} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold disabled:opacity-50">{editingCardId ? 'Save approved item rate changes' : 'Save as draft for review'}</button>{editingCardId && <button type="button" onClick={() => { setEditingCardId(null); setForm(blank); }} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Cancel edit</button>}<button type="button" onClick={() => void loadCards()} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Refresh</button></div>
       </form>
 
       {message && <p role="status" className="rounded-lg border border-emerald-800 bg-emerald-950/30 p-3 text-xs text-emerald-300">{message}</p>}
