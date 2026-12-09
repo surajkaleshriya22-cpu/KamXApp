@@ -42,7 +42,8 @@ data class AdminRateCard(
     val serviceId: String,
     val unit: String,
     val rate: Double,
-    val rate: Double,
+    val minimumRate: Double,
+    val maximumRate: Double,
     val minimumCharge: Double,
     val baseFee: Double,
     val percentageAdjustment: Double,
@@ -65,8 +66,7 @@ data class AdminRateCardDraft(
     val serviceCategory: String,
     val serviceId: String,
     val unit: String,
-    val minimumRate: Double,
-    val maximumRate: Double,
+    val rate: Double,
     val minimumCharge: Double,
     val baseFee: Double,
     val materialsIncluded: Boolean,
@@ -587,6 +587,7 @@ class QuickFixViewModel : ViewModel() {
                 if (token.claims["admin"] != true) error("Admin custom claim is missing.")
                 val card = _rateCards.value.firstOrNull { it.id == rateCardId } ?: error("Rate card was not found.")
                 if (card.approvalStatus == "retired") error("Retired rate cards cannot be adjusted.")
+                if (card.rate <= 0.0) error("This older card has a rate range. Set one fixed rate in the Web Admin Rate Manager before adjusting it.")
                 firestore.collection("rate_cards").document(rateCardId).update(
                     mapOf(
                         "percentageAdjustment" to percent,
