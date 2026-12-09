@@ -202,6 +202,7 @@ fun AdminDashboardScreen(
                     bookings = bookings,
                     payouts = payouts,
                     adminConfig = adminPaymentConfig,
+                    commissionStatus = commissionSettingsStatus,
                     onSave = { elec, plumb, fee -> viewModel.updateCommissionSettings(elec, plumb, fee) },
                     onApprovePayout = { pId -> viewModel.adminApprovePayout(pId) },
                     onHoldPayout = { pId, reason -> viewModel.adminHoldPayout(pId, reason) },
@@ -747,6 +748,7 @@ fun CommissionsTab(
     bookings: List<Booking>,
     payouts: List<PayoutRecord>,
     adminConfig: AdminMasterPaymentConfig,
+    commissionStatus: String,
     onSave: (Int, Int, Int) -> Unit,
     onApprovePayout: (String) -> Unit,
     onHoldPayout: (String, String) -> Unit,
@@ -757,9 +759,9 @@ fun CommissionsTab(
     bankSaveStatus: String,
     isEnglish: Boolean
 ) {
-    var elecPct by remember { mutableStateOf(settings.electricianCommissionPct.toString()) }
-    var plumbPct by remember { mutableStateOf(settings.plumberCommissionPct.toString()) }
-    var fee by remember { mutableStateOf(settings.convenienceFee.toString()) }
+    var elecPct by remember(settings.electricianCommissionPct) { mutableStateOf(settings.electricianCommissionPct.toString()) }
+    var plumbPct by remember(settings.plumberCommissionPct) { mutableStateOf(settings.plumberCommissionPct.toString()) }
+    var fee by remember(settings.convenienceFee) { mutableStateOf(settings.convenienceFee.toString()) }
 
     var masterUpi by remember { mutableStateOf(adminConfig.masterUpiVpa) }
     var masterBank by remember { mutableStateOf(adminConfig.receivingBankName) }
@@ -853,8 +855,8 @@ fun CommissionsTab(
             )
             KpiCard(
                 title = if (isEnglish) "Pricing model" else "कीमत का तरीका",
-                value = if (isEnglish) "Market rates" else "बाज़ार दर",
-                subtitle = if (isEnglish) "No per-booking commission" else "हर बुकिंग पर कमीशन नहीं",
+                value = if (isEnglish) "Commission rules" else "कमीशन नियम",
+                subtitle = if (isEnglish) "Admin controlled" else "एडमिन द्वारा नियंत्रित",
                 color = Color(0xFF8B5CF6),
                 modifier = Modifier.weight(1f),
                 onClick = { activeSubTab = "settings" }
@@ -1110,13 +1112,65 @@ fun CommissionsTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(if (isEnglish) "Market-based service pricing" else "बाज़ार के अनुसार सेवा की कीमत", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
+                    Text(if (isEnglish) "Commission & convenience fee settings" else "कमीशन और सुविधा शुल्क सेटिंग", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
                     Text(
-                        if (isEnglish) "KamXApp does not apply a per-booking commission cut. The customer sees the service price before booking; partners receive the listed service amount subject to the published platform subscription and payment terms."
-                        else "KamXApp हर booking पर commission नहीं काटता। ग्राहक को booking से पहले सेवा की कीमत दिखाई जाएगी। पार्टनर को दिखाई गई सेवा राशि मिलेगी; लागू subscription और payment नियम अलग से दिखाए जाएँगे।",
+                        if (isEnglish) "Set the platform commission percentages and convenience fee. Changes are saved to the Admin-only Firestore document and confirmed by its live listener."
+                        else "प्लेटफ़ॉर्म कमीशन प्रतिशत और सुविधा शुल्क सेट करें। बदलाव केवल Admin वाले Firestore दस्तावेज़ में सेव होंगे और लाइव listener से पुष्टि होगी।",
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
+                    OutlinedTextField(
+                        value = elecPct,
+                        onValueChange = { elecPct = it.filter(Char::isDigit).take(3) },
+                        label = { Text(if (isEnglish) "Electrician commission (%)" else "इलेक्ट्रीशियन कमीशन (%)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = plumbPct,
+                        onValueChange = { plumbPct = it.filter(Char::isDigit).take(3) },
+                        label = { Text(if (isEnglish) "Plumber commission (%)" else "प्लंबर कमीशन (%)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = fee,
+                        onValueChange = { fee = it.filter(Char::isDigit).take(7) },
+                        label = { Text(if (isEnglish) "Convenience fee (₹)" else "सुविधा शुल्क (₹)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        (if (isEnglish) "Current GST setting: " else "वर्तमान GST सेटिंग: ") + settings.gstPct + "%",
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
+                    Button(
+                        onClick = {
+                            val electrician = elecPct.toIntOrNull()
+                            val plumber = plumbPct.toIntOrNull()
+                            val convenienceFee = fee.toIntOrNull()
+                            if (electrician == null || plumber == null || convenienceFee == null) {
+                                // Keep invalid values visible; ViewModel reports validation for numeric bounds.
+                            } else {
+                                onSave(electrician, plumber, convenienceFee)
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = DeepBlue),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (isEnglish) "Save commission rules" else "कमीशन नियम सेव करें", fontWeight = FontWeight.Bold)
+                    }
+                    if (commissionStatus.isNotBlank()) {
+                        Text(
+                            commissionStatus,
+                            fontSize = 12.sp,
+                            color = if (commissionStatus.contains("failed", ignoreCase = true) || commissionStatus.contains("not saved", ignoreCase = true)) Color(0xFFDC2626) else TextSecondary
+                        )
+                    }
                 }
             }
         }
