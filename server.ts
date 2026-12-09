@@ -3690,7 +3690,7 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
           typeof serviceCategory !== 'string' || !serviceCategory.trim() || typeof serviceId !== 'string' || !serviceId.trim() ||
           !serviceExists || !validUnits.includes(unit) ||
           ![min,max,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || min <= 0 || max < min ||
-          typeof effectiveFrom !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(effectiveFrom) ||
+          typeof effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) ||
           (effectiveTo && (typeof effectiveTo !== 'string' || effectiveTo < effectiveFrom)) ||
           typeof sourceName !== 'string' || !sourceName.trim()) {
         return res.status(400).json({ success: false, error: 'Draft rate details are invalid. Enter a valid catalogue work item, location, positive minimum rate, rate range, effective date and source.' });
