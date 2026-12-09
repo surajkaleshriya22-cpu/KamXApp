@@ -83,8 +83,13 @@ fun AdminDashboardScreen(
     val totalElectricians = technicians.filter { it.trades.contains("electrician") }.size
     val totalPlumbers = technicians.filter { it.trades.contains("plumber") }.size
     val totalBookings = bookings.size
-    val totalRevenueGmv = bookings.sumOf { it.totalAmount }
-    val totalCollectedAmount = bookings.filter { it.paymentStatus == "paid" }.sumOf { it.totalAmount }
+    val totalRevenueGmv = bookings.sumOf { it.totalAmount.coerceAtLeast(0) }
+    val totalCollectedAmount = bookings
+        .filter { it.paymentStatus.trim().equals("paid", ignoreCase = true) }
+        .sumOf { it.totalAmount.coerceAtLeast(0) }
+    val totalAwaitingPayment = bookings
+        .filter { it.paymentStatus.trim().equals("pending", ignoreCase = true) }
+        .sumOf { it.totalAmount.coerceAtLeast(0) }
 
     Scaffold(
         topBar = {
@@ -331,7 +336,7 @@ fun OverviewTab(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(if (englishMode) "Awaiting payment (estimate)" else "भुगतान बाकी (अनुमान)", fontSize = 11.sp, color = TextSecondary)
-                        Text("₹${(totalRevenueGmv - totalCollectedAmount).coerceAtLeast(0)}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        Text("₹$totalAwaitingPayment", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                     }
                 }
             }
@@ -792,8 +797,12 @@ fun CommissionsTab(
         if (adminConfig.bankAccountType.isNotBlank()) bankAccountTypeInput = adminConfig.bankAccountType
     }
 
-    val totalReceived = bookings.filter { it.paymentStatus == "paid" }.sumOf { it.totalAmount }
-    val pendingAmount = bookings.filter { it.paymentStatus != "paid" }.sumOf { it.totalAmount }
+    val totalReceived = bookings
+        .filter { it.paymentStatus.trim().equals("paid", ignoreCase = true) }
+        .sumOf { it.totalAmount.coerceAtLeast(0) }
+    val pendingAmount = bookings
+        .filter { it.paymentStatus.trim().equals("pending", ignoreCase = true) }
+        .sumOf { it.totalAmount.coerceAtLeast(0) }
     val techPayments = bookings.filter { it.status == "completed" || it.id == "QF-84920" }.sumOf { it.technicianPayout }
     val pendingEscrowPayouts = payouts.filter { it.status == "pending_approval" || it.status == "held_in_escrow" }
 
