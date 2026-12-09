@@ -63,7 +63,7 @@ test('rate lookup never uses draft, expired or wrong location cards', () => {
 
 test('quote calculation applies minimum charge and base fee', () => {
   const quote = calculateRateQuote({
-    unit: 'per_km', minimumRate: 10, maximumRate: 12, minimumCharge: 50,
+    unit: 'per_km', rate: 10, minimumRate: 10, maximumRate: 10, minimumCharge: 50,
     baseFee: 20, materialsIncluded: false
   }, 2);
   assert.equal(quote.totalMinimum, 50);
