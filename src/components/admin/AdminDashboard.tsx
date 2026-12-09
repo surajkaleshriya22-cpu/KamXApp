@@ -3459,7 +3459,7 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                     <span className="font-mono font-semibold">₹{selectedReceiptBooking.price}</span>
                   </div>}
-                  {selectedReceiptBooking.lineItems?.length ? <div className="flex justify-between border-t border-slate-800 pt-2 text-white font-bold text-xs"><span>Item-wise service subtotal (estimate)</span><span>₹{selectedReceiptBooking.lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0)} – ₹{selectedReceiptBooking.lineItems.reduce((sum, line) => sum + line.lineTotalMaximum, 0)}</span></div> : null}
+                  {selectedReceiptBooking.lineItems?.length ? <div className="flex justify-between border-t border-slate-800 pt-2 text-white font-bold text-xs"><span>Item-wise service subtotal (estimate)</span><span>₹{selectedReceiptBooking.lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0)}{selectedReceiptBooking.lineItems.some(line => line.lineTotalMaximum !== line.lineTotalMinimum) ? ' – ₹' + selectedReceiptBooking.lineItems.reduce((sum, line) => sum + line.lineTotalMaximum, 0) : ''}</span></div> : null}
 
                   <div className="flex justify-between items-center text-slate-400 text-[11px]">
                     <span>Doorstep Visiting & Convenience Charges</span>
