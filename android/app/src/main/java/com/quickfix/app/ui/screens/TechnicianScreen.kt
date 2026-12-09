@@ -784,6 +784,15 @@ fun TechnicianScreen(
                         Text(job.serviceTitle, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
                         Text("काम: ${partnerCategoryHindi(job.category)} · ग्राहक: ${job.customerName}", fontSize = 11.sp, color = TextSecondary)
                         Text("Status: ${job.status.replace("_", " ").uppercase()}", fontSize = 11.sp, color = TextSecondary)
+                        if (job.status == "assigned") {
+                            Button(
+                                onClick = { viewModel.markJobEnRoute(job.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
+                            ) {
+                                Text(if (isEnglish) "On the way to customer" else "ग्राहक के पास निकल पड़ा हूँ")
+                            }
+                        }
                     }
                 }
             }
