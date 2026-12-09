@@ -76,7 +76,7 @@ test('quote calculation rejects invalid quantities and inverted rate ranges', ()
     unit: 'per_day', minimumRate: 100, maximumRate: 90, minimumCharge: 0, materialsIncluded: false
   }, 1), /one fixed rate/);
   assert.throws(() => calculateRateQuote({
-    unit: 'per_day', minimumRate: 100, maximumRate: 120, minimumCharge: 0, materialsIncluded: false
+    unit: 'per_day', rate: 100, minimumRate: 100, maximumRate: 100, minimumCharge: 0, materialsIncluded: false
   }, 0), /positive number/);
 });
 
