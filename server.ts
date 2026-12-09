@@ -3822,6 +3822,9 @@ app.patch('/api/admin/rate-cards/:rateCardId', authenticateFirebaseUser, require
     const snapshot = await ref.get();
     if (!snapshot.exists) return res.status(404).json({ success: false, error: 'Rate card was not found.' });
     if (body.action === 'adjustment') {
+      const existingCard = snapshot.data() ?? {};
+      const existingFixedRate = Number(existingCard.rate ?? (Number(existingCard.minimumRate) === Number(existingCard.maximumRate) ? existingCard.minimumRate : NaN));
+      if (!Number.isFinite(existingFixedRate) || existingFixedRate <= 0) return res.status(409).json({ success: false, error: 'This older rate card has a minimum/maximum range. Edit it and enter one fixed rate before applying a percentage.' });
       const percent = Number(body.percentageAdjustment);
       if (!Number.isFinite(percent) || percent < -100 || percent > 500) return res.status(400).json({ success: false, error: 'Percentage change must be between -100% and +500%.' });
       await ref.update({ percentageAdjustment: percent, adjustmentUpdatedBy: identity.uid, adjustmentUpdatedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
