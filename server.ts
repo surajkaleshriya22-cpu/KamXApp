@@ -3754,25 +3754,25 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
       return res.json({ success: true, created, alreadyExists, missingPrice, retired, message: 'Unverified item rates were saved as drafts only; no assumed rates were approved.' });
     }
     if (body.action === 'create_draft') {
-      const { state, district, city, tehsil, serviceCategory, serviceId, unit, minimumRate, maximumRate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
-      const min = Number(minimumRate), max = Number(maximumRate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
+      const { state, district, city, tehsil, serviceCategory, serviceId, unit, rate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
+      const fixedRate = Number(rate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
       const validUnits = ['per_visit','per_point','per_piece','per_hour','per_day','per_sqft','per_kg','per_km','per_trip','per_job','quote'];
       const serviceExists = INITIAL_SERVICES.some((item) => item.id === serviceId && item.category === serviceCategory);
       if (typeof state !== 'string' || !state.trim() || typeof district !== 'string' || !district.trim() ||
           typeof serviceCategory !== 'string' || !serviceCategory.trim() || typeof serviceId !== 'string' || !serviceId.trim() ||
           !serviceExists || !validUnits.includes(unit) ||
-          ![min,max,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || min <= 0 || max < min ||
+          ![fixedRate,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || fixedRate <= 0 ||
           typeof effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) ||
           (effectiveTo && (typeof effectiveTo !== 'string' || effectiveTo < effectiveFrom)) ||
           typeof sourceName !== 'string' || !sourceName.trim()) {
-        return res.status(400).json({ success: false, error: 'Draft rate details are invalid. Enter a valid catalogue work item, location, positive minimum rate, rate range, effective date and source.' });
+        return res.status(400).json({ success: false, error: 'Draft rate details are invalid. Enter a valid catalogue work item, location, one positive fixed rate, effective date and source.' });
       }
       const ref = await db.collection('rate_cards').add({
         state: state.trim(), district: district.trim(),
         city: typeof city === 'string' && city.trim() ? city.trim() : null,
         tehsil: typeof tehsil === 'string' && tehsil.trim() ? tehsil.trim() : null,
         serviceCategory: serviceCategory.trim(), serviceId: serviceId.trim(), unit,
-        currency: 'INR', minimumRate: min, maximumRate: max, minimumCharge: charge, baseFee: fee,
+        currency: 'INR', rate: fixedRate, minimumRate: fixedRate, maximumRate: fixedRate, minimumCharge: charge, baseFee: fee,
         percentageAdjustment: 0, materialsIncluded: false, approvalStatus: 'draft',
         effectiveFrom, effectiveTo: effectiveTo || null,
         sourceName: sourceName.trim(), sourceUrl: typeof sourceUrl === 'string' && sourceUrl.trim() ? sourceUrl.trim() : null,
@@ -3781,12 +3781,12 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
       });
       return res.status(201).json({ success: true, id: ref.id, approvalStatus: 'draft', message: 'Rate card saved as draft. Review and approve it before customer quotes can use it.' });
     }
-    const { state, district, city, tehsil, serviceCategory, serviceId, unit, minimumRate, maximumRate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
-    const min = Number(minimumRate), max = Number(maximumRate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
+    const { state, district, city, tehsil, serviceCategory, serviceId, unit, rate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
+    const fixedRate = Number(rate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
     const validUnits = ['per_visit','per_point','per_piece','per_hour','per_day','per_sqft','per_kg','per_km','per_trip','per_job','quote'];
     if (typeof state !== 'string' || !state.trim() || typeof district !== 'string' || !district.trim() ||
         typeof serviceCategory !== 'string' || !serviceCategory.trim() || typeof serviceId !== 'string' || !serviceId.trim() || !validUnits.includes(unit) ||
-        ![min,max,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || max < min ||
+        ![fixedRate,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || fixedRate <= 0 ||
         typeof effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) ||
         (effectiveTo && (typeof effectiveTo !== 'string' || effectiveTo < effectiveFrom)) ||
         typeof sourceName !== 'string' || !sourceName.trim()) {
@@ -3796,7 +3796,7 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
       state: state.trim(), district: district.trim(), city: typeof city === 'string' && city.trim() ? city.trim() : null,
       tehsil: typeof tehsil === 'string' && tehsil.trim() ? tehsil.trim() : null,
       serviceCategory: serviceCategory.trim(), serviceId: typeof serviceId === 'string' && serviceId.trim() ? serviceId.trim() : null,
-      unit, currency: 'INR', minimumRate: min, maximumRate: max, minimumCharge: charge, baseFee: fee,
+      unit, currency: 'INR', rate: fixedRate, minimumRate: fixedRate, maximumRate: fixedRate, minimumCharge: charge, baseFee: fee,
       materialsIncluded: false, approvalStatus: 'approved', effectiveFrom, effectiveTo: effectiveTo || null,
       sourceName: sourceName.trim(), sourceUrl: typeof sourceUrl === 'string' && sourceUrl.trim() ? sourceUrl.trim() : null,
       sourceCheckedAt: new Date().toISOString(), notes: typeof notes === 'string' ? notes.trim().slice(0, 2000) : '',
@@ -3823,21 +3823,21 @@ app.patch('/api/admin/rate-cards/:rateCardId', authenticateFirebaseUser, require
     if (!snapshot.exists) return res.status(404).json({ success: false, error: 'Rate card was not found.' });
     if (body.action === 'adjustment') {
       const percent = Number(body.percentageAdjustment);
-      if (!Number.isFinite(percent) || percent < -100 || percent > 0) return res.status(400).json({ success: false, error: 'Rate decrease must be between 0% and 100%.' });
+      if (!Number.isFinite(percent) || percent < -100 || percent > 500) return res.status(400).json({ success: false, error: 'Percentage change must be between -100% and +500%.' });
       await ref.update({ percentageAdjustment: percent, adjustmentUpdatedBy: identity.uid, adjustmentUpdatedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     } else if (body.action === 'status') {
       if (!['approved', 'retired'].includes(body.status)) return res.status(400).json({ success: false, error: 'Rate status is invalid.' });
       await ref.update({ approvalStatus: body.status, ...(body.status === 'approved' ? { approvedBy: identity.uid, approvedAt: FieldValue.serverTimestamp() } : { retiredAt: FieldValue.serverTimestamp() }), updatedBy: identity.uid, updatedAt: FieldValue.serverTimestamp() });
     } else if (body.action === 'edit') {
-      const min = Number(body.minimumRate), max = Number(body.maximumRate), charge = Number(body.minimumCharge), fee = Number(body.baseFee || 0);
-      if (![min,max,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || max < min ||
+      const fixedRate = Number(body.rate), charge = Number(body.minimumCharge), fee = Number(body.baseFee || 0);
+      if (![fixedRate,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || fixedRate <= 0 ||
           typeof body.effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.effectiveFrom) ||
           typeof body.state !== 'string' || !body.state.trim() || typeof body.district !== 'string' || !body.district.trim() ||
           typeof body.sourceName !== 'string' || !body.sourceName.trim() || typeof body.serviceId !== 'string' || !body.serviceId.trim()) return res.status(400).json({ success: false, error: 'Updated item-specific rate details are invalid.' });
       await ref.update({
         state: body.state.trim(), district: body.district.trim(), city: body.city || null, tehsil: body.tehsil || null,
         serviceCategory: body.serviceCategory, serviceId: body.serviceId || null, unit: body.unit,
-        minimumRate: min, maximumRate: max, minimumCharge: charge, baseFee: fee, materialsIncluded: false,
+        rate: fixedRate, minimumRate: fixedRate, maximumRate: fixedRate, minimumCharge: charge, baseFee: fee, materialsIncluded: false,
         effectiveFrom: body.effectiveFrom, effectiveTo: body.effectiveTo || null,
         sourceName: body.sourceName.trim(), sourceUrl: body.sourceUrl || null,
         notes: typeof body.notes === 'string' ? body.notes.trim().slice(0, 2000) : '',
