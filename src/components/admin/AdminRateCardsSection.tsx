@@ -11,7 +11,7 @@ const categories = ['electrician', 'plumber', 'technician', 'ac_repair', 'fridge
 const blank = {
   state: 'Madhya Pradesh', district: 'Indore', city: '', tehsil: '',
   serviceCategory: 'electrician', serviceId: '', unit: 'per_visit' as BillingUnit,
-  minimumRate: '', maximumRate: '', minimumCharge: '', baseFee: '0',
+  rate: '', minimumCharge: '', baseFee: '0',
   materialsIncluded: false, effectiveFrom: new Date().toISOString().slice(0, 10),
   effectiveTo: '', sourceName: '', sourceUrl: '', notes: ''
 };
@@ -94,15 +94,15 @@ export const AdminRateCardsSection: React.FC = () => {
     setMessage('');
     setError('');
     try {
-      const min = Number(form.minimumRate), max = Number(form.maximumRate);
+      const rate = Number(form.rate);
       const charge = Number(form.minimumCharge), base = Number(form.baseFee || 0);
       if (!form.state.trim() || !form.district.trim() || !form.serviceCategory || !form.serviceId.trim() || !form.sourceName.trim()) throw new Error('State, district, partner category, specific work item and rate source are required.');
-      if (![min, max, charge, base].every(n => Number.isFinite(n) && n >= 0) || max < min) throw new Error('Enter valid rates. Maximum must be at least the minimum.');
+      if (![rate, charge, base].every(n => Number.isFinite(n) && n >= 0) || rate <= 0) throw new Error('Enter one valid fixed rate greater than zero.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(form.effectiveFrom) || (form.effectiveTo && form.effectiveTo < form.effectiveFrom)) throw new Error('Check the effective dates.');
       const payload = {
         state: form.state.trim(), district: form.district.trim(), city: form.city.trim(),
         tehsil: form.tehsil.trim(), serviceCategory: form.serviceCategory, serviceId: form.serviceId,
-        unit: form.unit, minimumRate: min, maximumRate: max, minimumCharge: charge, baseFee: base,
+        unit: form.unit, rate, minimumRate: rate, maximumRate: rate, minimumCharge: charge, baseFee: base,
         effectiveFrom: form.effectiveFrom, effectiveTo: form.effectiveTo,
         sourceName: form.sourceName.trim(), sourceUrl: form.sourceUrl.trim(), notes: form.notes.trim()
       };
@@ -131,8 +131,7 @@ export const AdminRateCardsSection: React.FC = () => {
       serviceCategory: card.serviceCategory,
       serviceId: card.serviceId || '',
       unit: card.unit,
-      minimumRate: String(card.minimumRate),
-      maximumRate: String(card.maximumRate),
+      rate: String(card.rate ?? (card.minimumRate === card.maximumRate ? card.minimumRate : '')),
       minimumCharge: String(card.minimumCharge),
       baseFee: String(card.baseFee || 0),
       materialsIncluded: false,
@@ -142,7 +141,7 @@ export const AdminRateCardsSection: React.FC = () => {
       sourceUrl: card.sourceUrl || '',
       notes: card.notes || ''
     });
-    setMessage('Editing selected rate card. Saving changes will publish the approved numeric rate for future bookings.');
+    setMessage(card.rate == null && card.minimumRate !== card.maximumRate ? 'This older card has a rate range. Enter the one approved fixed rate before saving.' : 'Editing selected rate card. Saving changes will publish one fixed rate for future bookings.');
     setError('');
   };
 
@@ -150,9 +149,9 @@ export const AdminRateCardsSection: React.FC = () => {
     setMessage(''); setError('');
     try {
       const percent = Number(adjustmentInputs[card.id] ?? String(card.percentageAdjustment ?? 0));
-      if (!Number.isFinite(percent) || percent < -100 || percent > 0) throw new Error('Rate decrease must be between 0% and 100%.');
+      if (!Number.isFinite(percent) || percent < -100 || percent > 500) throw new Error('Percentage change must be between -100% (decrease) and +500% (increase).');
       await adminRequest('/api/admin/rate-cards/' + encodeURIComponent(card.id), 'PATCH', { action: 'adjustment', percentageAdjustment: percent });
-      setMessage(Math.abs(percent) + '% rate decrease saved for future customer quotes and partner job rates.');
+      setMessage(Math.abs(percent) + '% rate ' + (percent < 0 ? 'decrease' : percent > 0 ? 'increase' : 'reset') + ' saved for future customer quotes and partner job rates.');
       await loadCards();
     } catch (e) { setError(e instanceof Error ? e.message : 'Percentage adjustment could not be saved.'); }
   };
@@ -201,7 +200,7 @@ export const AdminRateCardsSection: React.FC = () => {
         }}><option value="">Select a work item</option>{INITIAL_SERVICES.filter(item => item.category === form.serviceCategory).map(item => <option key={item.id} value={item.id}>{item.title} · {item.hindiTitle || ''}</option>)}</select></label>
         <label><span className={labelClass}>Billing unit</span><select className={inputClass} value={form.unit} onChange={e => setForm(p => ({ ...p, unit: e.target.value as BillingUnit }))}>{units.map(u => <option key={u} value={u}>{u.replaceAll('_', ' ')}</option>)}</select></label>
         {([
-          ['minimumRate', 'Minimum rate (₹)'], ['maximumRate', 'Maximum rate (₹)'], ['minimumCharge', 'Minimum customer charge (₹)'], ['baseFee', 'Base fee (₹)']
+          ['rate', 'One fixed service rate (₹)'], ['minimumCharge', 'Minimum customer charge (₹)'], ['baseFee', 'Base fee (₹)']
         ] as const).map(([key, title]) => <label key={key}><span className={labelClass}>{title}</span><input required type="number" min={key === 'minimumRate' ? '0.01' : '0'} step="0.01" className={inputClass} value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))} /></label>)}
         <label><span className={labelClass}>Effective from</span><input required type="date" className={inputClass} value={form.effectiveFrom} onChange={e => setForm(p => ({ ...p, effectiveFrom: e.target.value }))} /></label>
         <label><span className={labelClass}>Effective to (optional)</span><input type="date" className={inputClass} value={form.effectiveTo} onChange={e => setForm(p => ({ ...p, effectiveTo: e.target.value }))} /></label>
@@ -216,12 +215,12 @@ export const AdminRateCardsSection: React.FC = () => {
         <div className="flex items-center justify-between"><h4 className="text-sm font-bold">Saved rate cards ({cards.length})</h4><span className="text-xs text-slate-400">{loading ? 'Loading…' : 'Firestore records'}</span></div>
         {cards.length === 0 && !loading && <p className="rounded-lg border border-slate-800 p-4 text-xs text-slate-400">No saved rate cards yet. Add a draft above.</p>}
         {cards.map(card => <article key={card.id} className="space-y-2 rounded-xl border border-slate-800 bg-slate-950 p-3">
-          <div className="flex flex-wrap items-start justify-between gap-2"><div><h5 className="text-sm font-bold">{card.serviceCategory.replaceAll('_', ' ')} · {card.serviceId || 'All services'} · ₹{card.minimumRate}–₹{card.maximumRate}/{card.unit.replaceAll('_', ' ')}</h5><p className="text-xs text-slate-400">{[card.tehsil, card.city, card.district, card.state].filter(Boolean).join(' · ')}</p></div><span className={card.approvalStatus === 'approved' ? 'rounded-full bg-emerald-950 px-2 py-1 text-xs text-emerald-300' : 'rounded-full bg-amber-950 px-2 py-1 text-xs text-amber-300'}>{card.approvalStatus}</span></div>
+          <div className="flex flex-wrap items-start justify-between gap-2"><div><h5 className="text-sm font-bold">{card.serviceCategory.replaceAll('_', ' ')} · {card.serviceId || 'All services'} · ₹{(card.rate ?? (card.minimumRate === card.maximumRate ? card.minimumRate : null)) != null ? card.rate ?? card.minimumRate : 'Single rate required — legacy range'/{card.unit.replaceAll('_', ' ')}</h5><p className="text-xs text-slate-400">{[card.tehsil, card.city, card.district, card.state].filter(Boolean).join(' · ')}</p></div><span className={card.approvalStatus === 'approved' ? 'rounded-full bg-emerald-950 px-2 py-1 text-xs text-emerald-300' : 'rounded-full bg-amber-950 px-2 py-1 text-xs text-amber-300'}>{card.approvalStatus}</span></div>
           <p className="text-xs text-slate-400">Source: {card.sourceName} · Effective {card.effectiveFrom}{card.effectiveTo ? ' to ' + card.effectiveTo : ''}</p>
           <div className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-800 p-2">
-            <label className="min-w-36 flex-1"><span className={labelClass}>Admin rate decrease (%)</span><input aria-label={'Rate decrease percentage for ' + card.serviceCategory} type="number" min="-100" max="0" step="0.1" className={inputClass} value={adjustmentInputs[card.id] ?? String(card.percentageAdjustment ?? 0)} onChange={e => setAdjustmentInputs(p => ({ ...p, [card.id]: e.target.value }))} /></label>
+            <label className="min-w-36 flex-1"><span className={labelClass}>Admin rate change (%)</span><input aria-label={'Rate decrease percentage for ' + card.serviceCategory} type="number" min="-100" max="500" step="0.1" className={inputClass} value={adjustmentInputs[card.id] ?? String(card.percentageAdjustment ?? 0)} onChange={e => setAdjustmentInputs(p => ({ ...p, [card.id]: e.target.value }))} /></label>
             <button type="button" disabled={loading || !authorized} onClick={() => void applyPercentageAdjustment(card)} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold disabled:opacity-50">Apply %</button>
-            <p className="w-full text-xs text-slate-400">Customer / partner rate after {Math.abs(card.percentageAdjustment ?? 0)}% decrease: ₹{(card.minimumRate * (1 + (card.percentageAdjustment ?? 0) / 100)).toFixed(2)}–₹{(card.maximumRate * (1 + (card.percentageAdjustment ?? 0) / 100)).toFixed(2)}/{card.unit.replaceAll('_', ' ')}</p>
+            <p className="w-full text-xs text-slate-400">Customer / partner single rate after {card.percentageAdjustment ?? 0}% change: {((card.rate ?? (card.minimumRate === card.maximumRate ? card.minimumRate : null)) == null) ? 'Set one fixed rate in Edit rate before publishing.' : '₹' + ((card.rate ?? card.minimumRate) * (1 + (card.percentageAdjustment ?? 0) / 100)).toFixed(2) + '/' + card.unit.replaceAll('_', ' ')}</p>
           </div>
           <p className="text-xs text-slate-500">{card.notes}</p>
           <div className="flex flex-wrap gap-2"><button onClick={() => startEditing(card)} className="rounded-lg border border-blue-700 px-3 py-1.5 text-xs text-blue-300">Edit rate</button>{card.approvalStatus === 'draft' && <button onClick={() => void changeStatus(card, 'approved')} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold">Approve</button>}{card.approvalStatus !== 'retired' && <button onClick={() => void changeStatus(card, 'retired')} className="rounded-lg border border-rose-800 px-3 py-1.5 text-xs text-rose-300">Retire</button>}</div>
