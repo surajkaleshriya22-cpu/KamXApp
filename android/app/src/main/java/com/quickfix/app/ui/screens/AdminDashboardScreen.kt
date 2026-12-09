@@ -1203,6 +1203,19 @@ fun FirestoreTab(status: String, onSync: () -> Unit) {
                 ) {
                     Text("Ping Firestore Realtime Listener")
                 }
+
+                // The previous screen accepted the sync status but never displayed it,
+                // making a working ping look like a dead button.
+                if (status.isNotBlank()) {
+                    Text(
+                        text = status,
+                        fontSize = 12.sp,
+                        color = if (status.contains("failed", ignoreCase = true)) Color(0xFFDC2626)
+                            else if (status.contains("reachable", ignoreCase = true)) Color(0xFF059669)
+                            else TextSecondary,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                    )
+                }
             }
         }
     }
