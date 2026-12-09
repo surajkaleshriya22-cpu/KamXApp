@@ -1896,6 +1896,58 @@ app.post('/api/partners/bookings/:bookingId/accept', authenticateFirebaseUser, a
 });
 
 
+// The assigned Channel Partner explicitly marks travel; only the assigned owner can transition this state.
+app.post('/api/partners/bookings/:bookingId/en-route', authenticateFirebaseUser, async (req: Request, res: Response) => {
+  try {
+    if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure booking service is unavailable.' });
+    const identity = (req as AuthenticatedRequest).firebaseUser!;
+    const bookingId = String(req.params.bookingId || '');
+    if (!/^[A-Za-z0-9_-]{1,150}$/.test(bookingId)) {
+      return res.status(400).json({ success: false, error: 'Booking ID is invalid.' });
+    }
+    const db = getFirestore(firebaseAdminApp);
+    const bookingRef = db.collection('bookings').doc(bookingId);
+    const auditRef = db.collection('partner_job_audit_logs').doc();
+    let alreadyEnRoute = false;
+    await db.runTransaction(async transaction => {
+      const bookingSnap = await transaction.get(bookingRef);
+      if (!bookingSnap.exists) throw new Error('BOOKING_NOT_FOUND');
+      const booking = bookingSnap.data()!;
+      if (booking.technicianUid !== identity.uid) throw new Error('NOT_ASSIGNED_PARTNER');
+      if (booking.status === 'technician_en_route') {
+        alreadyEnRoute = true;
+        return;
+      }
+      if (booking.status !== 'assigned') throw new Error('INVALID_BOOKING_STATE');
+      transaction.update(bookingRef, {
+        status: 'technician_en_route',
+        partnerEnRouteAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      transaction.create(auditRef, {
+        action: 'partner_marked_en_route',
+        bookingId,
+        partnerUid: identity.uid,
+        createdAt: FieldValue.serverTimestamp()
+      });
+    });
+    return res.json({
+      success: true,
+      bookingId,
+      status: 'technician_en_route',
+      alreadyEnRoute,
+      message: alreadyEnRoute ? 'आप पहले से ग्राहक के पते की ओर जा रहे हैं।' : 'आपका रास्ते में होना ग्राहक को दिखाया जा रहा है।'
+    });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : '';
+    if (code === 'BOOKING_NOT_FOUND') return res.status(404).json({ success: false, error: 'Booking was not found.' });
+    if (code === 'NOT_ASSIGNED_PARTNER') return res.status(403).json({ success: false, error: 'Only the assigned Channel Partner can update this booking.' });
+    if (code === 'INVALID_BOOKING_STATE') return res.status(409).json({ success: false, error: 'Only an assigned booking can be marked en route.' });
+    console.error('Partner en-route transition failed:', error);
+    return res.status(500).json({ success: false, error: 'Travel status could not be updated securely.' });
+  }
+});
+
 // Update every active booking for a partner in bounded Firestore batches.
 // Each batch stays below Firestore's 500-write limit, and document-ID cursors
 // ensure bookings beyond the first page are not silently skipped.
