@@ -160,6 +160,17 @@ fun ServiceBookingScreen(
         }
     }
 
+    // If the customer has already granted location permission, capture a fresh
+    // service pin as soon as the booking screen opens. Booking still requires
+    // the customer to review the pin before submission.
+    LaunchedEffect(Unit) {
+        val fineGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if ((fineGranted || coarseGranted) && customerLatitude == null && customerLongitude == null) {
+            requestCurrentLocation()
+        }
+    }
+
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -253,7 +264,17 @@ fun ServiceBookingScreen(
                             } else if (paymentMethod != "cash" && customerQuote?.quoteAvailable != true) {
                                 bookingError = if (isEnglish) "Online payment is available after an approved local rate is published. Choose Cash to send a booking request now." else "ऑनलाइन भुगतान मंजूर स्थानीय रेट प्रकाशित होने के बाद उपलब्ध होगा। अभी बुकिंग अनुरोध भेजने के लिए Cash चुनें।"
                             } else if (customerLatitude == null || customerLongitude == null) {
-                                bookingError = if (isEnglish) "Please share your current GPS location so KamXApp can find an eligible nearby Channel Partner." else "नज़दीकी सही Channel Partner खोजने के लिए कृपया अपनी वर्तमान GPS लोकेशन साझा करें।"
+                                bookingError = if (isEnglish) "Getting your GPS location first. Please confirm the pin, then tap Book again." else "पहले आपकी GPS लोकेशन ली जा रही है। पिन की पुष्टि करके फिर बुकिंग दबाएँ।"
+                                val fineGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                val coarseGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                if (fineGranted || coarseGranted) {
+                                    requestCurrentLocation()
+                                } else {
+                                    locationPermissionLauncher.launch(arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                    ))
+                                }
                             } else if (address.isBlank()) {
                                 bookingError = if (isEnglish) "Please enter the complete address." else "कृपया पूरा पता लिखें।"
                             } else if (state.isBlank() || district.isBlank() || tehsil.isBlank()) {
