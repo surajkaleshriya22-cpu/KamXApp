@@ -593,23 +593,12 @@ fun BookingsTab(
                 (booking.lineItems.isEmpty() || booking.lineItems.all {
                     it.lineTotalMinimum > 0.0 && it.lineTotalMaximum >= it.lineTotalMinimum
                 })
+            // Do not infer a city mismatch by searching free-text address strings or
+            // comparing a city (e.g. Rau) with its parent district (Indore).
+            // Dispatch still validates the structured service area and live GPS on the server.
             val displayAddress = booking.customerAddress.trim()
-            val addressLower = displayAddress.lowercase()
-            val cityLower = booking.city.trim().lowercase()
-            val districtLower = booking.district.trim().lowercase()
-            val canonicalDistrictCity = districtLower.removeSuffix(" division").trim()
-            val districtConflict = districtLower.isNotBlank() && cityLower.isNotBlank() &&
-                canonicalDistrictCity.isNotBlank() &&
-                (districtLower.contains("indore") || districtLower.contains("bhopal")) &&
-                cityLower != canonicalDistrictCity && !districtLower.startsWith("$cityLower ")
-            val addressConflict = cityLower.isNotBlank() && addressLower.isNotBlank() &&
-                !addressLower.contains(cityLower) &&
-                listOf("indore", "bhopal", "bengaluru", "bangalore", "delhi", "mumbai", "pune", "jaipur")
-                    .any { addressLower.contains(it) && it != cityLower }
-            val hasConflictingCity = districtConflict || addressConflict
-            val displayServiceArea = if (hasConflictingCity) "" else
-                listOf(booking.city, booking.tehsil, booking.district, booking.state, booking.pincode)
-                    .filter { it.isNotBlank() }.distinct().joinToString(", ")
+            val displayServiceArea = listOf(booking.city, booking.tehsil, booking.district, booking.state, booking.pincode)
+                .filter { it.isNotBlank() }.distinct().joinToString(", ")
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardBg),
                 shape = RoundedCornerShape(10.dp),
@@ -660,15 +649,8 @@ fun BookingsTab(
                         },
                         fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DeepBlue
                     )
-                    if (displayAddress.isNotBlank() && !hasConflictingCity) {
+                    if (displayAddress.isNotBlank()) {
                         Text("Address: $displayAddress", fontSize = 11.sp, color = TextSecondary)
-                    } else if (hasConflictingCity) {
-                        Text(
-                            if (isEnglish) "Address and selected service city do not match. Verify the customer address before dispatch." else "पते और चुने गए सेवा-शहर में मेल नहीं है। पार्टनर भेजने से पहले ग्राहक का पता सत्यापित करें।",
-                            fontSize = 11.sp,
-                            color = Color(0xFFB45309),
-                            fontWeight = FontWeight.SemiBold
-                        )
                     }
                     if (displayServiceArea.isNotBlank()) Text("Service area: $displayServiceArea", fontSize = 11.sp, color = TextSecondary)
                     if (booking.scheduledDate.isNotBlank() || booking.scheduledTimeSlot.isNotBlank()) Text("Schedule: ${booking.scheduledDate} ${booking.scheduledTimeSlot}", fontSize = 11.sp, color = TextSecondary)
