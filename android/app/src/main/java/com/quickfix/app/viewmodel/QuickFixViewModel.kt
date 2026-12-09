@@ -167,8 +167,10 @@ class QuickFixViewModel : ViewModel() {
                 val token = firebaseUser.getIdToken(true).await()
                 val isAdmin = token.claims["admin"] == true
                 val ownProfile = firestore.collection("users").document(firebaseUser.uid).get().await()
-                val ownRole = ownProfile.getString("role")
+                val ownRole = ownProfile.getString("role")?.uppercase().orEmpty()
                 val isTechnician = ownRole == "CHANNEL_PARTNER" || ownRole == "TECHNICIAN"
+                // Keep directory errors visible even when the booking listener emits later.
+                var adminDirectoryLoadError: String? = null
                 val bookingQuery = when {
                     isAdmin -> firestore.collection("bookings")
                     isTechnician -> firestore.collection("bookings").whereEqualTo("technicianUid", firebaseUser.uid)
@@ -247,7 +249,13 @@ class QuickFixViewModel : ViewModel() {
                             reviewAdminReply = (data["review"] as? Map<*, *>)?.get("adminReply") as? String ?: ""
                         )
                     } ?: emptyList()
-                    _firestoreSyncStatus.value = "Bookings loaded from Firestore."
+                    if (isAdmin) {
+                        val directoryStatus = adminDirectoryLoadError?.let { " Admin directory error: $it" }
+                            ?: " Customers: ${_customers.value.size}; Channel Partners: ${_technicians.value.size}."
+                        _firestoreSyncStatus.value = "Bookings loaded: ${_bookings.value.size}.$directoryStatus"
+                    } else {
+                        _firestoreSyncStatus.value = "Bookings loaded from Firestore."
+                    }
                 }
 
                 if (isAdmin) {
@@ -287,25 +295,31 @@ class QuickFixViewModel : ViewModel() {
                     }
                     usersListener = firestore.collection("users").addSnapshotListener { snapshot, error ->
                         if (error != null) {
-                            _firestoreSyncStatus.value = "User list load failed: " + (error.localizedMessage ?: "permission/network error")
+                            adminDirectoryLoadError = error.localizedMessage ?: "permission/network error"
+                            _firestoreSyncStatus.value = "Admin directory load failed: $adminDirectoryLoadError"
                             return@addSnapshotListener
                         }
+                        adminDirectoryLoadError = null
                         val users = snapshot?.documents?.mapNotNull { document ->
                             val data = document.data ?: return@mapNotNull null
-                            val rawRole = data["role"] as? String ?: ""
-                            val roleMemberships = (data["roles"] as? List<*>)?.filterIsInstance<String>()?.toSet().orEmpty()
+                            val rawRole = (data["role"] as? String)?.trim()?.uppercase().orEmpty()
+                            val roleMemberships = ((data["roles"] as? List<*>)?.filterIsInstance<String>() ?: emptyList())
+                                .map { it.trim().uppercase() }.filter { it.isNotBlank() }.toSet() + rawRole
                             val role = when {
-                                rawRole == "CHANNEL_PARTNER" || roleMemberships.contains("CHANNEL_PARTNER") -> UserRole.CHANNEL_PARTNER
-                                rawRole == "TECHNICIAN" || roleMemberships.contains("TECHNICIAN") -> UserRole.TECHNICIAN
-                                rawRole == "CUSTOMER" || roleMemberships.contains("CUSTOMER") -> UserRole.CUSTOMER
+                                roleMemberships.contains("CHANNEL_PARTNER") -> UserRole.CHANNEL_PARTNER
+                                roleMemberships.contains("TECHNICIAN") -> UserRole.TECHNICIAN
+                                roleMemberships.contains("CUSTOMER") -> UserRole.CUSTOMER
                                 else -> return@mapNotNull null
                             }
                             User(
                                 uid = document.id,
+                                quickFixId = (data["customerQuickFixId"] as? String)
+                                    ?: (data["quickFixId"] as? String) ?: "",
                                 phoneNumber = data["phoneNumber"] as? String ?: "",
                                 displayName = data["displayName"] as? String ?: "",
                                 email = data["email"] as? String ?: "",
                                 role = role,
+                                roles = roleMemberships.filter { it.isNotBlank() }.sorted(),
                                 address = data["address"] as? String ?: "",
                                 city = data["city"] as? String ?: "",
                                 pincode = data["pincode"] as? String ?: "",
@@ -326,8 +340,17 @@ class QuickFixViewModel : ViewModel() {
                                 upiId = data["upiId"] as? String ?: ""
                             )
                         } ?: emptyList()
-                        _customers.value = users.filter { it.role == UserRole.CUSTOMER }
-                        _technicians.value = users.filter { it.role == UserRole.CHANNEL_PARTNER || it.role == UserRole.TECHNICIAN }
+                        // A single account can have both Customer and Channel Partner access.
+                        // Count it in both directories instead of dropping its customer membership.
+                        _customers.value = users.filter { user ->
+                            user.roles.any { it.equals("CUSTOMER", ignoreCase = true) } || user.role == UserRole.CUSTOMER
+                        }
+                        _technicians.value = users.filter { user ->
+                            user.roles.any { it.equals("CHANNEL_PARTNER", ignoreCase = true) || it.equals("TECHNICIAN", ignoreCase = true) } ||
+                                user.role == UserRole.CHANNEL_PARTNER || user.role == UserRole.TECHNICIAN
+                        }
+                        _firestoreSyncStatus.value =
+                            "Admin directory loaded: ${_customers.value.size} customers, ${_technicians.value.size} Channel Partners; ${_bookings.value.size} bookings."
                     }
                 }
                 _firestoreSyncStatus.value = if (isAdmin) {
