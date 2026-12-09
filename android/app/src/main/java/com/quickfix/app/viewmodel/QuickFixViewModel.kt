@@ -254,7 +254,8 @@ class QuickFixViewModel : ViewModel() {
                             ?: " Customers: ${_customers.value.size}; Channel Partners: ${_technicians.value.size}."
                         _firestoreSyncStatus.value = "Bookings loaded: ${_bookings.value.size}.$directoryStatus"
                     } else {
-                        _firestoreSyncStatus.value = "Bookings loaded from Firestore."
+                        _firestoreSyncStatus.value =
+                            "Admin access not detected (admin claim missing). Showing only this account's bookings; customer and marketplace totals are not available."
                     }
                 }
 
