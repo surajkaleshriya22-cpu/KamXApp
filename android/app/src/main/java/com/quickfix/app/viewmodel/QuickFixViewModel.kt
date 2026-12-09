@@ -741,6 +741,52 @@ class QuickFixViewModel : ViewModel() {
         }
     }
 
+    fun markJobEnRoute(bookingId: String, onResult: (Boolean, String) -> Unit = { _, _ -> }) {
+        val user = auth.currentUser
+        if (user == null) {
+            onResult(false, "पहले sign in करें.")
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                val token = user.getIdToken(true).await().token
+                    ?: throw SecurityException("Secure sign-in token unavailable.")
+                withContext(Dispatchers.IO) {
+                    val encodedId = java.net.URLEncoder.encode(bookingId, "UTF-8")
+                    val connection = java.net.URL("${ApiConfig.BASE_URL}/api/partners/bookings/$encodedId/en-route")
+                        .openConnection() as java.net.HttpURLConnection
+                    try {
+                        connection.requestMethod = "POST"
+                        connection.connectTimeout = 15000
+                        connection.readTimeout = 20000
+                        connection.doOutput = true
+                        connection.setRequestProperty("Authorization", "Bearer $token")
+                        connection.setRequestProperty("Content-Type", "application/json")
+                        connection.outputStream.use { it.write("{}" .toByteArray(Charsets.UTF_8)) }
+                        val status = connection.responseCode
+                        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        val json = org.json.JSONObject(body)
+                        if (status !in 200..299 || !json.optBoolean("success")) {
+                            error(json.optString("error").ifBlank { "Travel status update failed (HTTP $status)." })
+                        }
+                        json.optString("message").ifBlank { "आपका रास्ते में होना ग्राहक को दिखाया जा रहा है।" }
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+            }.onSuccess { message ->
+                _firestoreSyncStatus.value = message
+                refreshPartnerJobs()
+                onResult(true, message)
+            }.onFailure { error ->
+                val message = error.localizedMessage ?: "Travel status update failed securely."
+                _firestoreSyncStatus.value = message
+                onResult(false, message)
+            }
+        }
+    }
+
     fun updateBookingStatus(bookingId: String, newStatus: String) {
         _firestoreSyncStatus.value = "Booking status not changed: trusted server workflow is not configured."
     }
