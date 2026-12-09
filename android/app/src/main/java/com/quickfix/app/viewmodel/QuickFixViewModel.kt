@@ -41,8 +41,8 @@ data class AdminRateCard(
     val serviceCategory: String,
     val serviceId: String,
     val unit: String,
-    val minimumRate: Double,
-    val maximumRate: Double,
+    val rate: Double,
+    val rate: Double,
     val minimumCharge: Double,
     val baseFee: Double,
     val percentageAdjustment: Double,
@@ -316,6 +316,7 @@ class QuickFixViewModel : ViewModel() {
                                 serviceCategory = data["serviceCategory"] as? String ?: "",
                                 serviceId = data["serviceId"] as? String ?: "",
                                 unit = data["unit"] as? String ?: "",
+                                rate = (data["rate"] as? Number)?.toDouble() ?: run { val oldMin = (data["minimumRate"] as? Number)?.toDouble() ?: 0.0; val oldMax = (data["maximumRate"] as? Number)?.toDouble() ?: 0.0; if (oldMin == oldMax) oldMin else 0.0 },
                                 minimumRate = (data["minimumRate"] as? Number)?.toDouble() ?: 0.0,
                                 maximumRate = (data["maximumRate"] as? Number)?.toDouble() ?: 0.0,
                                 minimumCharge = (data["minimumCharge"] as? Number)?.toDouble() ?: 0.0,
@@ -490,11 +491,10 @@ class QuickFixViewModel : ViewModel() {
         val validUnits = setOf("per_visit", "per_point", "per_piece", "per_hour", "per_day", "per_sqft", "per_kg", "per_km", "per_trip", "per_job", "quote")
         if (state.isBlank() || district.isBlank() || city.isBlank() || tehsil.isBlank() ||
             service == null || draft.unit !in validUnits ||
-            !draft.minimumRate.isFinite() || !draft.maximumRate.isFinite() ||
-            draft.minimumRate <= 0.0 || draft.maximumRate < draft.minimumRate ||
+            !draft.rate.isFinite() || draft.rate <= 0.0 ||
             !draft.minimumCharge.isFinite() || draft.minimumCharge < 0.0 ||
             !draft.baseFee.isFinite() || draft.baseFee < 0.0) {
-            _rateCardActionStatus.value = "Enter a valid service, full location and positive rate range."
+            _rateCardActionStatus.value = "Enter a valid service, full location and one positive fixed rate."
             return
         }
         viewModelScope.launch {
@@ -511,8 +511,9 @@ class QuickFixViewModel : ViewModel() {
                         "serviceCategory" to service.category,
                         "serviceId" to service.id,
                         "unit" to draft.unit,
-                        "minimumRate" to draft.minimumRate,
-                        "maximumRate" to draft.maximumRate,
+                        "rate" to draft.rate,
+                        "minimumRate" to draft.rate,
+                        "maximumRate" to draft.rate,
                         "minimumCharge" to draft.minimumCharge,
                         "baseFee" to draft.baseFee,
                         "percentageAdjustment" to 0.0,
@@ -572,8 +573,8 @@ class QuickFixViewModel : ViewModel() {
 
     fun applyRateCardAdjustment(rateCardId: String, percentageText: String) {
         val percent = percentageText.trim().toDoubleOrNull()
-        if (percent == null || !percent.isFinite() || percent < -100.0 || percent > 0.0) {
-            _rateCardActionStatus.value = "Rate decrease must be between 0% and 100%."
+        if (percent == null || !percent.isFinite() || percent < -100.0 || percent > 500.0) {
+            _rateCardActionStatus.value = "Percentage change must be between -100% and +500%."
             return
         }
         val user = auth.currentUser ?: run {
@@ -594,7 +595,7 @@ class QuickFixViewModel : ViewModel() {
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
-                "${kotlin.math.abs(percent).toInt()}% rate decrease saved. New quotes use the reduced rate; existing bookings stay unchanged."
+                "${kotlin.math.abs(percent).toInt()}% rate ${if (percent < 0) "decrease" else if (percent > 0) "increase" else "reset"} saved. New quotes use the adjusted fixed rate; existing bookings stay unchanged."
             }.onSuccess { _rateCardActionStatus.value = it }
              .onFailure { _rateCardActionStatus.value = it.localizedMessage ?: "Rate adjustment failed." }
         }
