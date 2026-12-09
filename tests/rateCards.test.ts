@@ -150,4 +150,18 @@ test('booking price snapshot is copied and stays unchanged when Admin rate data 
   assert.equal(snapshot.lineItems[1].lineTotalMaximum, 150);
 });
 
-test('single fixed rate applies positive increases and negative decreases to the same amount', () => {\n  const increased = calculateRateQuote({ unit: 'per_job', rate: 200, minimumRate: 200, maximumRate: 200, minimumCharge: 0, materialsIncluded: false, percentageAdjustment: 10 }, 2);\n  assert.equal(increased.rate, 220);\n  assert.equal(increased.rateMaximum, 220);\n  assert.equal(increased.totalMinimum, 440);\n  const decreased = calculateRateQuote({ unit: 'per_job', rate: 200, minimumRate: 200, maximumRate: 200, minimumCharge: 0, materialsIncluded: false, percentageAdjustment: -10 }, 1);\n  assert.equal(decreased.rate, 180);\n  assert.equal(decreased.totalMaximum, 180);\n});\n\ntest('legacy cards with a true min/max range cannot be quoted until Admin sets one fixed rate', () => {\n  const legacyRange = { ...baseCard, rate: undefined, minimumRate: 150, maximumRate: 200 };\n  assert.equal(resolveLocationRateCard([legacyRange], { state: 'Madhya Pradesh', district: 'Indore', city: 'Indore' }, 'electrician', 'elec-fan', 'per_hour', '2026-11-18'), null);\n  assert.throws(() => calculateRateQuote(legacyRange, 1), /one fixed rate/);\n});\n
+test('single fixed rate applies positive increases and negative decreases to the same amount', () => {
+  const increased = calculateRateQuote({ unit: 'per_job', rate: 200, minimumRate: 200, maximumRate: 200, minimumCharge: 0, materialsIncluded: false, percentageAdjustment: 10 }, 2);
+  assert.equal(increased.rate, 220);
+  assert.equal(increased.rateMaximum, 220);
+  assert.equal(increased.totalMinimum, 440);
+  const decreased = calculateRateQuote({ unit: 'per_job', rate: 200, minimumRate: 200, maximumRate: 200, minimumCharge: 0, materialsIncluded: false, percentageAdjustment: -10 }, 1);
+  assert.equal(decreased.rate, 180);
+  assert.equal(decreased.totalMaximum, 180);
+});
+
+test('legacy cards with a true min/max range cannot be quoted until Admin sets one fixed rate', () => {
+  const legacyRange = { ...baseCard, rate: undefined, minimumRate: 150, maximumRate: 200 };
+  assert.equal(resolveLocationRateCard([legacyRange], { state: 'Madhya Pradesh', district: 'Indore', city: 'Indore' }, 'electrician', 'elec-fan', 'per_hour', '2026-11-18'), null);
+  assert.throws(() => calculateRateQuote(legacyRange, 1), /one fixed rate/);
+});
