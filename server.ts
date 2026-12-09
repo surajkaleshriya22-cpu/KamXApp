@@ -3741,7 +3741,7 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
         await db.collection('rate_cards').add({
           state: 'Madhya Pradesh', district: 'Indore', city: null, tehsil: null,
           serviceCategory: service.category, serviceId: service.id, unit, currency: 'INR',
-          minimumRate: raw, maximumRate: raw, minimumCharge: raw, baseFee: 0, materialsIncluded: false,
+          rate: raw, minimumRate: raw, maximumRate: raw, minimumCharge: raw, baseFee: 0, materialsIncluded: false,
           approvalStatus: 'draft', effectiveFrom, effectiveTo: null,
           sourceName: 'Existing KamXApp catalogue starting price — Admin review required', sourceUrl: null,
           sourceCheckedAt: new Date().toISOString(),
