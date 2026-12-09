@@ -600,7 +600,9 @@ fun BookingsTab(
             // comparing a city (e.g. Rau) with its parent district (Indore).
             // Dispatch still validates the structured service area and live GPS on the server.
             val displayAddress = booking.customerAddress.trim()
-            val displayServiceArea = listOf(booking.city, booking.tehsil, booking.district, booking.state, booking.pincode)
+            // Structured service-area fields are authoritative. Do not display a stale
+            // profile city (for example Bengaluru) beside an Indore-area booking.
+            val displayServiceArea = listOf(booking.tehsil, booking.district, booking.state, booking.pincode)
                 .filter { it.isNotBlank() }.distinct().joinToString(", ")
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardBg),
