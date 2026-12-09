@@ -1119,7 +1119,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
         error: 'An approved fixed rate is not published for this service and location. Please book again after Admin publishes the rate.',
         pricingStatus: 'rate_required',
         quoteAvailable: false,
-        lineItems: priceSnapshotSafeLineItems(lineItems)
+        lineItems
       });
     }
     // Persist a booking-owned copy so later Admin rate edits cannot reprice this order.
