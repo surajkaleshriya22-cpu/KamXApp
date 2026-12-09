@@ -1512,27 +1512,56 @@ fun RatesTab(
                             Text(if (isEnglish) "Approve and publish rate" else "रेट मंजूर करके प्रकाशित करें")
                         }
                     } else if (card.approvalStatus == "approved") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedTextField(
-                                value = adjustment,
-                                onValueChange = { adjustment = it },
-                                label = { Text(if (isEnglish) "Rate change % (-13 decrease, +13 increase)" else "रेट बदलाव % (-13 घटाएँ, +13 बढ़ाएँ)") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Button(onClick = { onApplyAdjustment(card.id, adjustment) }, enabled = card.rate > 0.0 && card.approvalStatus == "approved") {
-                                Text(if (isEnglish) "Apply" else "लागू")
-                            }
-                        }
-                        if (card.rate > 0.0) Text(
-                            (if (isEnglish) "New single rate: " else "बदला हुआ एक रेट: ") + "₹" + String.format(java.util.Locale.US, "%.2f", card.rate * (1.0 + (adjustment.toDoubleOrNull() ?: 0.0) / 100.0)),
+                        Text(
+                            if (isEnglish) "Choose the direction clearly, then apply the percentage:" else "पहले साफ़ चुनें कि रेट घटाना है या बढ़ाना, फिर प्रतिशत लागू करें:",
                             fontSize = 11.sp, color = TextSecondary
                         )
+                        OutlinedTextField(
+                            value = adjustment,
+                            onValueChange = { raw -> adjustment = raw.filter { it.isDigit() || it == '.' }.take(6) },
+                            label = { Text(if (isEnglish) "Percentage amount (e.g. 13)" else "कितने प्रतिशत? (जैसे 13)") },
+                            suffix = { Text("%") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        val changeAmount = adjustment.toDoubleOrNull()
+                        val validDecrease = changeAmount != null && changeAmount in 0.0..100.0
+                        val validIncrease = changeAmount != null && changeAmount in 0.0..500.0
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { onApplyAdjustment(card.id, "-${adjustment}") },
+                                enabled = card.rate > 0.0 && validDecrease,
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDC2626))
+                            ) {
+                                Icon(Icons.Default.ArrowDownward, contentDescription = null)
+                                Spacer(Modifier.width(4.dp))
+                                Text(if (isEnglish) "Decrease rate" else "रेट घटाएँ")
+                            }
+                            Button(
+                                onClick = { onApplyAdjustment(card.id, "+${adjustment}") },
+                                enabled = card.rate > 0.0 && validIncrease,
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669))
+                            ) {
+                                Icon(Icons.Default.ArrowUpward, contentDescription = null)
+                                Spacer(Modifier.width(4.dp))
+                                Text(if (isEnglish) "Increase rate" else "रेट बढ़ाएँ")
+                            }
+                        }
+                        if (card.rate > 0.0 && changeAmount != null) {
+                            val decreasePreview = card.rate * (1.0 - changeAmount.coerceIn(0.0, 100.0) / 100.0)
+                            val increasePreview = card.rate * (1.0 + changeAmount.coerceIn(0.0, 500.0) / 100.0)
+                            Text(
+                                (if (isEnglish) "After decrease: " else "घटाने पर: ") + "₹" + String.format(java.util.Locale.US, "%.2f", decreasePreview) +
+                                    (if (isEnglish) "   |   After increase: " else "   |   बढ़ाने पर: ") + "₹" + String.format(java.util.Locale.US, "%.2f", increasePreview),
+                                fontSize = 11.sp, color = TextSecondary
+                            )
+                        }
                         OutlinedButton(
                             onClick = { onRetire(card.id) },
                             modifier = Modifier.fillMaxWidth()
