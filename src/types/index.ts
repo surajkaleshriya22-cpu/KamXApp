@@ -305,8 +305,7 @@ export interface AuthSession {
 }
 
 export const AUTHORIZED_ADMIN_EMAILS = [
-  'surajkaleshriya22@gmail.com', // Primary Owner & Super Administrator
-  'ops.admin@quickfix.in'         // Existing HQ Central Operations account
+  'surajkaleshriya22@gmail.com' // Primary Owner & Super Administrator
 ] as const;
 
 export const isAuthorizedAdminEmail = (email: string): boolean => {
