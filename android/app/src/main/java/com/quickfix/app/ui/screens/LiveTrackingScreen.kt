@@ -429,7 +429,7 @@ fun LiveTrackingScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
                             ) {
-                                Text(if (paymentInProgress) "भुगतान शुरू हो रहा है..." else if (isEnglish) "Pay completed service — $paymentMethodLabel" else "काम पूरा हुआ — $paymentMethodLabel से भुगतान करें")
+                                Text(if (paymentInProgress) "भुगतान शुरू हो रहा है..." else "काम पूरा हुआ — $paymentMethodLabel से भुगतान करें")
                             }
                             paymentMessage?.let { Text(it, fontSize = 11.sp, color = if (booking.paymentStatus == "paid") Color(0xFF15803D) else TextSecondary) }
                         } else {
