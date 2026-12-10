@@ -238,6 +238,8 @@ fun ServiceBookingScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -736,70 +738,7 @@ fun ServiceBookingScreen(
                 }
             }
 
-            // KamXApp Admin Escrow Buyer Protection Badge
-            Surface(
-                color = Color(0xFFEFF6FF),
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFBFDBFE)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
-                    Icon(
-                        Icons.Default.Security,
-                        contentDescription = if (isEnglish) "Payment protection" else "भुगतान सुरक्षा",
-                        tint = BrandBlue,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "सुरक्षित बुकिंग अनुरोध",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                color = TextPrimary
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Surface(
-                                color = BrandBlue,
-                                shape = RoundedCornerShape(4.dp)
-                            ) {
-                                Text(
-                                    "भुगतान का तरीका आपके चयन के अनुसार",
-                                    color = Color.White,
-                                    fontSize = 8.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            if (isEnglish) "Cash is paid after service completion. If you choose UPI, card or Net Banking, KamXApp creates a server-side Razorpay order and marks the booking paid only after server verification." else "Cash चुनने पर सेवा पूरी होने के बाद भुगतान करें। UPI, कार्ड या नेट बैंकिंग चुनने पर KamXApp सर्वर Razorpay ऑर्डर बनाता है और सर्वर से पुष्टि होने के बाद ही बुकिंग को Paid करता है।",
-                            fontSize = 11.sp,
-                            color = Color(0xFF1E40AF),
-                            lineHeight = 15.sp
-                        )
-                    }
-                }
-            }
 
-            // Truthful pricing notice: server uses approved local rates only.
-            Surface(
-                color = Color(0xFFEFF6FF),
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFBFDBFE)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (isEnglish) "Price details" else "कीमत की जानकारी", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
-                    Text(
-                        "इस स्क्रीन पर कोई अनुमानित रकम नहीं ली जाती। जहाँ तय रेट उपलब्ध होंगे, उनका उपयोग होगा। अन्यथा काम शुरू होने से पहले पार्टनर कीमत बताएगा। अभी भुगतान नहीं लिया जाएगा।",
-                        fontSize = 12.sp,
-                        color = TextSecondary,
-                        lineHeight = 17.sp
-                    )
-                }
-            }
         }
     }
 }
