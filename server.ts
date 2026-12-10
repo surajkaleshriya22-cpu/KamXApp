@@ -1113,17 +1113,10 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       };
     });
     const allLinesPriced = lineItems.every(line => line.pricingStatus === 'priced_from_published_rate');
-    // Never create or dispatch a new service booking without a currently approved
-    // location + category rate. The customer must review the published quote first.
-    if (!allLinesPriced) {
-      return res.status(409).json({
-        success: false,
-        error: 'An approved fixed rate is not published for this service and location. Please book again after Admin publishes the rate.',
-        pricingStatus: 'rate_required',
-        quoteAvailable: false,
-        lineItems
-      });
-    }
+    // A missing approved local rate must not block the customer's service request.
+    // Keep the booking explicitly quote-required with zero payable amount; the
+    // Channel Partner can inspect the work and the customer must accept the final
+    // quote before any payment collection is enabled.
     // Persist a booking-owned copy so later Admin rate edits cannot reprice this order.
     const priceSnapshot = createBookingPriceSnapshot(lineItems);
     const totalMinimum = priceSnapshot.totalMinimum;
