@@ -1052,7 +1052,8 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     const resolvedLines: Array<{ service: (typeof INITIAL_SERVICES)[number]; quantity: number; billing: ReturnType<typeof getBillingProfile> }> = requestedLines.map((line: any) => {
       const service = INITIAL_SERVICES.find((item) => item.id === line.serviceId);
       if (!service) throw new Error('INVALID_BOOKING_SERVICE');
-      return { service, quantity: Number(line.quantity), billing: getBillingProfile(service) };
+      const profile = getBillingProfile(service);
+      return { service, quantity: Number(line.quantity), billing: { ...profile, unit: profile.unit === 'quote' ? 'per_job' : profile.unit } };
     });
     const approvedRateSnapshot = await db.collection('rate_cards').where('approvalStatus', '==', 'approved').limit(500).get();
     const approvedCards = approvedRateSnapshot.docs.map(item => ({ id: item.id, ...item.data() } as LocationRateCard));
