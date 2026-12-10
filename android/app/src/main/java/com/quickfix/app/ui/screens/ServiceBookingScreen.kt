@@ -149,7 +149,7 @@ fun ServiceBookingScreen(
                         place.adminArea?.takeIf { it.isNotBlank() }?.let { state = it }
                         place.subAdminArea?.takeIf { it.isNotBlank() }?.let { district = it }
                         place.locality?.takeIf { it.isNotBlank() }?.let { viewModel.setCity(it) }
-                        locationMessage = "पता भर दिया गया। Tehsil/Taluka सही है या नहीं, कृपया जाँचकर भरें।"
+                        locationMessage = "GPS से राज्य और जिला भरे गए हैं। तहसील GPS से स्पष्ट न मिले तो इसे खाली छोड़ सकते हैं।"
                     }
                 }
             } catch (cancelled: CancellationException) {
