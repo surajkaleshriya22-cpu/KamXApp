@@ -364,9 +364,9 @@ fun LiveTrackingScreen(
                             val onlinePaymentSelected = selectedPaymentMethod in setOf("upi", "card", "netbanking")
                             val paymentMethodLabel = when (selectedPaymentMethod) {
                                 "upi" -> "UPI"
-                                "card" -> if (isEnglish) "Card" else "कार्ड"
-                                "netbanking" -> if (isEnglish) "Net Banking" else "नेट बैंकिंग"
-                                else -> if (isEnglish) "Cash" else "नकद"
+                                "card" -> "Card / कार्ड"
+                                "netbanking" -> "Net Banking / नेट बैंकिंग"
+                                else -> "Cash / नकद"
                             }
                             Text(
                                 if (onlinePaymentSelected) {
