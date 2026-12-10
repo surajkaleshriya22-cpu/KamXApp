@@ -263,8 +263,6 @@ fun ServiceBookingScreen(
                                 bookingError = if (isEnglish) "Please choose today or a future date." else "कृपया आज या आगे की सही तारीख चुनें।"
                             } else if (!isValidQuantity) {
                                 bookingError = if (isEnglish) "Please enter a quantity greater than 0." else "कृपया मात्रा 0 से अधिक लिखें।"
-                            } else if (paymentMethod != "cash" && customerQuote?.quoteAvailable != true) {
-                                bookingError = if (isEnglish) "Online payment is available after an approved local rate is published. Choose Cash to send a booking request now." else "ऑनलाइन भुगतान मंजूर स्थानीय रेट प्रकाशित होने के बाद उपलब्ध होगा। अभी बुकिंग अनुरोध भेजने के लिए Cash चुनें।"
                             } else if (customerLatitude == null || customerLongitude == null) {
                                 bookingError = if (isEnglish) "Getting your GPS location first. Please confirm the pin, then tap Book again." else "पहले आपकी GPS लोकेशन ली जा रही है। पिन की पुष्टि करके फिर बुकिंग दबाएँ।"
                                 val fineGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -302,7 +300,7 @@ fun ServiceBookingScreen(
                                             quantity = quantityValue!!,
                                             customerLatitude = customerLatitude,
                                             customerLongitude = customerLongitude,
-                                            paymentMethod = paymentMethod,
+                                            paymentMethod = "cash",
                                             priceConsentAccepted = false,
                                             acceptedQuoteMinimum = customerQuote?.minimum ?: 0.0,
                                             acceptedQuoteMaximum = customerQuote?.maximum ?: 0.0
@@ -374,7 +372,7 @@ fun ServiceBookingScreen(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
-                            if (isBooking) "बुकिंग भेज रहे हैं..." else if (paymentMethod != "cash") { if (pendingBookingId != null) "Online भुगतान दोबारा करें →" else "बुक करें और Online भुगतान करें →" } else "Cash बुकिंग अनुरोध भेजें →",
+                            if (isBooking) "बुकिंग भेज रहे हैं..." else if (paymentMethod != "cash") { if (pendingBookingId != null) "Online भुगतान दोबारा करें →" else "बुक करें और Online भुगतान करें →" } else "बुकिंग अनुरोध भेजें →",
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -654,14 +652,7 @@ fun ServiceBookingScreen(
                             Text(if (isEnglish) "Materials are not included. The customer must supply all required materials." else "सामग्री सेवा शुल्क में शामिल नहीं है। सभी आवश्यक सामग्री ग्राहक को स्वयं देनी होगी।", color = TextSecondary, fontSize = 11.sp)
                             if (q.rateSourceName.isNotBlank()) Text("${if (isEnglish) "Rate source" else "रेट स्रोत"}: ${q.rateSourceName}", color = TextSecondary, fontSize = 10.sp)
                         }
-                        customerQuote != null -> Text(if (isEnglish) "No approved local rate is published yet. You can still send a Cash request; the Channel Partner must confirm the price with you before starting work." else "अभी मंजूर स्थानीय रेट प्रकाशित नहीं है। आप Cash अनुरोध भेज सकते हैं; काम शुरू करने से पहले Channel Partner आपसे कीमत की पुष्टि करेगा।", color = Color(0xFFB45309), fontSize = 12.sp)
                         else -> Text(if (isEnglish) "Enter state and district to check the approved local rate. Tehsil is optional." else "मंजूर स्थानीय रेट देखने के लिए राज्य और जिला भरें। तहसील भरना वैकल्पिक है।", color = TextSecondary, fontSize = 12.sp)
-                    }
-                    if (customerQuote?.quoteAvailable != true) {
-                        Text(
-                            if (isEnglish) "You can send a Cash booking request without a published rate. The Channel Partner must inspect the work and confirm the price before starting. No online payment will be taken until an approved rate is available." else "रेट प्रकाशित न होने पर भी आप Cash बुकिंग अनुरोध भेज सकते हैं। काम शुरू करने से पहले Channel Partner निरीक्षण करके कीमत बताएगा। मंजूर रेट आने तक ऑनलाइन भुगतान नहीं लिया जाएगा।",
-                            color = TextSecondary, fontSize = 11.sp, lineHeight = 16.sp
-                        )
                     }
                 }
             }
@@ -684,57 +675,19 @@ fun ServiceBookingScreen(
                 }
             }
 
-            // Customer can choose UPI or cash. UPI is captured only against an
-            // approved server-side rate card and marked paid only after verification.
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardBg),
                 shape = RoundedCornerShape(14.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (isEnglish) "5. Payment method" else "5. भुगतान का तरीका", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = pendingBookingId == null) { paymentMethod = "cash" },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = paymentMethod == "cash",
-                            onClick = { if (pendingBookingId == null) paymentMethod = "cash" },
-                            enabled = pendingBookingId == null
-                        )
-                        Column {
-                            Text(if (isEnglish) "Cash after service completion" else "सेवा पूरी होने के बाद नकद (Cash)", fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                            Text(if (isEnglish) "Pay directly after the work is completed." else "काम पूरा होने के बाद सीधे भुगतान करें।", fontSize = 11.sp, color = TextSecondary)
-                        }
-                    }
-                    listOf(
-                        "upi" to "UPI (GPay, PhonePe, Paytm, BHIM)"
-                    ).forEach { (method, title) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = pendingBookingId == null && customerQuote?.quoteAvailable == true) { paymentMethod = method },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = paymentMethod == method,
-                                onClick = { if (pendingBookingId == null && customerQuote?.quoteAvailable == true) paymentMethod = method },
-                                enabled = pendingBookingId == null && customerQuote?.quoteAvailable == true
-                            )
-                            Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(if (isEnglish) "5. Payment after service" else "5. काम पूरा होने के बाद भुगतान", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
                     Text(
-                        if (isEnglish) "UPI is available only after an approved local rate confirms the amount. Without a rate, you can still send a Cash booking request." else "UPI तभी उपलब्ध होगा जब मंजूर स्थानीय रेट बुकिंग की कीमत तय करे। रेट न होने पर Cash से अनुरोध भेज सकते हैं।",
-                        fontSize = 11.sp,
+                        if (isEnglish) "No payment is due while booking. Pay only after the service is completed and the final bill is shown." else "बुकिंग करते समय कोई भुगतान नहीं करना है। काम पूरा होने और अंतिम बिल दिखने के बाद ही भुगतान करें।",
+                        fontSize = 12.sp,
                         color = TextSecondary
                     )
-                    if (pendingBookingId != null && paymentMethod == "upi") {
-                        Text(if (isEnglish) "Booking saved. Retry online payment without creating another booking." else "बुकिंग सेव है। दोबारा online भुगतान करें—नई बुकिंग नहीं बनेगी।", fontSize = 11.sp, color = BrandBlue)
-                    }
                 }
             }
 
