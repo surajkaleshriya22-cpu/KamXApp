@@ -149,7 +149,7 @@ fun ServiceBookingScreen(
                         place.adminArea?.takeIf { it.isNotBlank() }?.let { state = it }
                         place.subAdminArea?.takeIf { it.isNotBlank() }?.let { district = it }
                         place.locality?.takeIf { it.isNotBlank() }?.let { viewModel.setCity(it) }
-                        locationMessage = "पता भर दिया गया। Tehsil/Taluka सही है या नहीं, कृपया जाँचकर भरें।"
+                        locationMessage = "GPS से राज्य और जिला भरे गए हैं। तहसील GPS से स्पष्ट न मिले तो इसे खाली छोड़ सकते हैं।"
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -277,8 +277,8 @@ fun ServiceBookingScreen(
                                 }
                             } else if (address.isBlank()) {
                                 bookingError = if (isEnglish) "Please enter the complete address." else "कृपया पूरा पता लिखें।"
-                            } else if (state.isBlank() || district.isBlank() || tehsil.isBlank()) {
-                                bookingError = if (isEnglish) "Please enter state, district and tehsil." else "कृपया राज्य, जिला और तहसील भरें।"
+                            } else if (state.isBlank() || district.isBlank()) {
+                                bookingError = if (isEnglish) "Please confirm the state and district. Tehsil is optional when GPS cannot verify it." else "कृपया राज्य और जिला भरें। GPS से सही तहसील न मिले तो उसे खाली छोड़ सकते हैं।"
                             } else {
                                 isBooking = true
                                 bookingError = null
