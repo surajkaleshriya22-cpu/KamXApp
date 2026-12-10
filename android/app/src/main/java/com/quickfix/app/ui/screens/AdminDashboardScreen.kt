@@ -1444,7 +1444,8 @@ fun RatesTab(
             }
         }
         items(rateCards, key = { it.id }) { card ->
-            var adjustment by remember(card.id) { mutableStateOf(card.percentageAdjustment.toString()) }
+            // Re-seed the editor whenever the Firestore listener reports a newly saved adjustment.
+            var adjustment by remember(card.id, card.percentageAdjustment) { mutableStateOf(card.percentageAdjustment.toString()) }
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardBg),
                 border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
