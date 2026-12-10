@@ -10,6 +10,7 @@ import {
   Wrench
 } from 'lucide-react';
 import { Booking, BookingStatus } from '../../types';
+import { auth } from '../../lib/firebase';
 import { NearbyStoresModal } from './NearbyStoresModal';
 import { LiveLocationPanel } from '../maps/LiveLocationPanel';
 
@@ -21,6 +22,66 @@ interface LiveTrackingSheetProps {
 
 export const LiveTrackingSheet: React.FC<LiveTrackingSheetProps> = ({ booking, onBack, onOpenReview }) => {
   const [showNearbyStores, setShowNearbyStores] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
+  const [paymentMessage, setPaymentMessage] = useState('');
+
+  const handlePayAfterService = async () => {
+    if (isPaying || booking.status !== 'completed' || booking.paymentStatus !== 'pending') return;
+    if (!['upi', 'card', 'netbanking'].includes(booking.paymentMethod)) {
+      setPaymentMessage('Cash payment apne Channel Partner ko kaam poora hone ke baad karein.');
+      return;
+    }
+    const user = auth.currentUser;
+    if (!user) { setPaymentMessage('Payment ke liye customer account mein dobara sign in karein.'); return; }
+    setIsPaying(true);
+    setPaymentMessage('Secure payment taiyar ho raha hai…');
+    try {
+      const token = await user.getIdToken();
+      const orderResponse = await fetch('/api/payments/razorpay/orders', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ bookingId: booking.id })
+      });
+      const order = await orderResponse.json().catch(() => ({}));
+      if (!orderResponse.ok || !order.success || !order.orderId || !order.keyId) throw new Error(order.error || 'Online payment abhi uplabdh nahi hai.');
+      if (!(window as any).Razorpay) {
+        await new Promise<void>((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          script.async = true;
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error('Secure payment window load nahi ho paya.'));
+          document.body.appendChild(script);
+        });
+      }
+      const Checkout = (window as any).Razorpay;
+      if (!Checkout) throw new Error('Secure payment window uplabdh nahi hai.');
+      await new Promise<void>((resolve, reject) => {
+        const checkout = new Checkout({
+          key: order.keyId, amount: order.amount, currency: 'INR', order_id: order.orderId,
+          name: 'KamXApp', description: `Completed service ${booking.id}`,
+          method: { upi: booking.paymentMethod === 'upi', card: booking.paymentMethod === 'card', netbanking: booking.paymentMethod === 'netbanking', wallet: false },
+          handler: async (response: any) => {
+            try {
+              const verifyResponse = await fetch('/api/payments/razorpay/verify', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ bookingId: booking.id, orderId: response.razorpay_order_id, paymentId: response.razorpay_payment_id, signature: response.razorpay_signature })
+              });
+              const verification = await verifyResponse.json().catch(() => ({}));
+              if (!verifyResponse.ok || !verification.success || verification.paymentStatus !== 'paid') throw new Error(verification.error || 'Payment verify nahi ho paya.');
+              setPaymentMessage('Payment safalta se verify ho gaya. Status refresh ho raha hai.');
+              resolve();
+            } catch (error) { reject(error); }
+          },
+          modal: { ondismiss: () => reject(new Error('Payment window band hui. Booking unpaid hi rahegi.')) },
+          theme: { color: '#2563eb' }
+        });
+        checkout.on('payment.failed', (event: any) => reject(new Error(event?.error?.description || 'Payment fail hua. Booking unpaid rahegi.')));
+        checkout.open();
+      });
+    } catch (error) {
+      setPaymentMessage(error instanceof Error ? error.message : 'Payment abhi poora nahi ho paya.');
+    } finally { setIsPaying(false); }
+  };
 
   const steps: { key: BookingStatus; label: string; desc: string }[] = [
     { key: 'requested', label: 'Booking Placed', desc: 'Order received and logged in dispatch system' },
@@ -191,6 +252,16 @@ export const LiveTrackingSheet: React.FC<LiveTrackingSheetProps> = ({ booking, o
             <p className="text-xs text-slate-700">
               The booking is marked completed. Please contact KamXApp support if you need help with this service.
             </p>
+            {booking.paymentStatus === 'pending' && ['upi', 'card', 'netbanking'].includes(booking.paymentMethod) && (
+              <button type="button" onClick={() => void handlePayAfterService()} disabled={isPaying}
+                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold">
+                {isPaying ? 'Payment processing…' : 'Pay Securely Now — After Service'}
+              </button>
+            )}
+            {booking.paymentStatus === 'pending' && booking.paymentMethod === 'cash' && (
+              <p className="rounded-xl bg-white border border-emerald-200 p-3 text-xs text-slate-700">Cash payment kaam poora hone ke baad Channel Partner ko karein.</p>
+            )}
+            {paymentMessage && <p className="text-xs text-slate-700" role="status">{paymentMessage}</p>}
 
             {booking.review ? (
               <div className="bg-white p-3 rounded-xl border border-emerald-200 text-xs">
@@ -248,7 +319,7 @@ export const LiveTrackingSheet: React.FC<LiveTrackingSheetProps> = ({ booking, o
               <span className="font-mono">₹{booking.taxes}</span>
             </div>
             <div className="pt-2 border-t border-slate-100 flex justify-between font-bold text-slate-900 text-sm">
-              <span>Total Paid</span>
+              <span>{booking.paymentStatus === 'paid' ? 'Total Paid' : 'Total Amount Due'}</span>
               <span className="font-mono text-blue-700">₹{booking.totalAmount}</span>
             </div>
           </div>
