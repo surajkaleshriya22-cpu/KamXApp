@@ -315,8 +315,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, initialRole = 'cu
             <button
               type="button"
               onClick={() => {
-                setSelectedRoleTab('admin');
+                // Admin authentication must use the dedicated Firebase + custom-claim screen.
                 setFormError('');
+                setActiveRole('admin');
+                onClose();
               }}
               className={`flex-1 py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 ${
                 selectedRoleTab === 'admin'
