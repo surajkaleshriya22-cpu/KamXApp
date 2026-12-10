@@ -27,7 +27,7 @@ interface AdminLoginScreenProps {
 export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp }) => {
   const { authenticateVerifiedAdmin, setActiveRole } = useQuickFix();
 
-  const [adminEmail, setAdminEmail] = useState('');
+  const [adminEmail, setAdminEmail] = useState('surajkaleshriya22@gmail.com');
   const [adminPassword, setAdminPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -174,10 +174,6 @@ export const AdminLoginScreen: React.FC<AdminLoginScreenProps> = ({ onBackToApp 
             <div className="flex items-center justify-between">
               <span className="text-white font-semibold">1. surajkaleshriya22@gmail.com</span>
               <span className="text-[9px] bg-blue-900 text-blue-200 px-1.5 py-0.2 rounded">Primary Owner</span>
-            </div>
-            <div className="flex items-center justify-between text-slate-400">
-              <span>2. Existing HQ Central Operations account</span>
-              <span className="text-[9px] bg-slate-800 text-slate-300 px-1.5 py-0.2 rounded">HQ Operations</span>
             </div>
           </div>
         </div>
