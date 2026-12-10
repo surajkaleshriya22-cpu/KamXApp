@@ -1,5 +1,5 @@
 import React from 'react';
-import { Code2, Flame, Lock, LogIn } from 'lucide-react';
+import { Code2, Flame, Lock } from 'lucide-react';
 import { useQuickFix } from '../context/QuickFixContext';
 
 interface AndroidFrameProps {
