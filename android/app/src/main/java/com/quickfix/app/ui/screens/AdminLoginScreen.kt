@@ -41,7 +41,7 @@ fun AdminLoginScreen(
     val authState by authViewModel.authState.collectAsState()
     val isEnglish = LocalQuickFixLanguage.current.value == "en"
 
-    var email by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("surajkaleshriya22@gmail.com") }
     var password by remember { mutableStateOf("") }
     var localError by remember { mutableStateOf<String?>(null) }
 
@@ -171,7 +171,6 @@ fun AdminLoginScreen(
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("1. surajkaleshriya22@gmail.com (Primary Super Admin Owner)", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
-                            Text("2. Existing HQ Central Operations account", color = Color(0xFF94A3B8), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                         }
                     }
                 }
