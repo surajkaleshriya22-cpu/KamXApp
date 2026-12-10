@@ -123,7 +123,7 @@ export const AdminRateCardsSection: React.FC = () => {
       };
       if (editingCardId) {
         await adminRequest('/api/admin/rate-cards/' + encodeURIComponent(editingCardId), 'PATCH', { action: 'edit', ...payload });
-        setMessage('Rate card updated and approved. New rates apply to future bookings; existing booking snapshots remain unchanged.');
+        setMessage('Rate card changes saved as DRAFT. Review the fixed amount and source, then approve it to publish for new bookings.');
         setEditingCardId(null);
       } else {
         await adminRequest('/api/admin/rate-cards', 'POST', { action: 'create_draft', ...payload });
@@ -230,7 +230,7 @@ export const AdminRateCardsSection: React.FC = () => {
         <label><span className={labelClass}>Effective to (optional)</span><input type="date" className={inputClass} value={form.effectiveTo} onChange={e => setForm(p => ({ ...p, effectiveTo: e.target.value }))} /></label>
         <div className="md:col-span-2 rounded-lg border border-amber-800 bg-amber-950/30 p-3 text-xs text-amber-200"><strong>Material policy:</strong> Materials are not included in the service rate. The customer must supply all required materials.</div>
         <label className="md:col-span-2"><span className={labelClass}>Notes / exclusions / evidence details</span><textarea className={inputClass} rows={2} value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} /></label>
-        <div className="md:col-span-2 flex flex-wrap items-center gap-2"><button disabled={loading} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold disabled:opacity-50">{editingCardId ? 'Save approved item rate changes' : 'Save as draft for review'}</button>{editingCardId && <button type="button" onClick={() => { setEditingCardId(null); setForm(blank); }} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Cancel edit</button>}<button type="button" onClick={() => void loadCards()} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Refresh</button></div>
+        <div className="md:col-span-2 flex flex-wrap items-center gap-2"><button disabled={loading} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold disabled:opacity-50">{editingCardId ? 'Save changes as draft' : 'Save as draft for review'}</button>{editingCardId && <button type="button" onClick={() => { setEditingCardId(null); setForm(blank); }} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Cancel edit</button>}<button type="button" onClick={() => void loadCards()} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Refresh</button></div>
       </form>
 
       {message && <p role="status" className="rounded-lg border border-emerald-800 bg-emerald-950/30 p-3 text-xs text-emerald-300">{message}</p>}
