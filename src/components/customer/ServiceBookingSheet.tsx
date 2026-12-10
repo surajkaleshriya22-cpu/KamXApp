@@ -173,8 +173,8 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
 
 
   const fetchRateQuote = async () => {
-    if (!currentCity.trim() || !stateName.trim() || !districtName.trim() || !tehsilName.trim() || basketServices.length !== basketLines.length) {
-      setQuoteMessage('Total calculate karne ke liye City, State, District, Tehsil aur har work item select karein.');
+    if (!currentCity.trim() || !stateName.trim() || !districtName.trim() || basketServices.length !== basketLines.length) {
+      setQuoteMessage('Total calculate karne ke liye City, State, District aur har work item select karein. Tehsil na mile to khaali chhod sakte hain.');
       return;
     }
     if (basketLines.some(line => !Number.isFinite(Number(line.quantity)) || Number(line.quantity) <= 0 || Number(line.quantity) > 100000)) {
@@ -315,8 +315,8 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
 
   const handleConfirm = async () => {
     if (isSubmitting) return;
-    if (!currentCity.trim() || !stateName.trim() || !districtName.trim() || !tehsilName.trim() || basketServices.length === 0 || basketServices.some(line => !Number.isFinite(Number(line.quantity)) || Number(line.quantity) <= 0)) {
-      window.alert('Booking ke liye City, State, District, Tehsil aur quantity bharein.');
+    if (!currentCity.trim() || !stateName.trim() || !districtName.trim() || basketServices.length === 0 || basketServices.some(line => !Number.isFinite(Number(line.quantity)) || Number(line.quantity) <= 0)) {
+      window.alert('Booking ke liye City, State, District aur quantity bharein. Tehsil optional hai.');
       return;
     }
     if (!customerLocation) {

@@ -1004,7 +1004,8 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       typeof customerLocation.longitude === 'number' && Number.isFinite(customerLocation.longitude) &&
       customerLocation.longitude >= -180 && customerLocation.longitude <= 180;
     const validServiceArea = serviceArea !== null && typeof serviceArea === 'object' && !Array.isArray(serviceArea) &&
-      ['state', 'district', 'tehsil'].every((key) => typeof serviceArea[key] === 'string' && serviceArea[key].trim().length > 0 && serviceArea[key].trim().length <= 100) &&
+      ['state', 'district'].every((key) => typeof serviceArea[key] === 'string' && serviceArea[key].trim().length > 0 && serviceArea[key].trim().length <= 100) &&
+      (serviceArea.tehsil === undefined || (typeof serviceArea.tehsil === 'string' && serviceArea.tehsil.trim().length <= 100)) &&
       ['stateCode', 'districtCode', 'tehsilCode'].every((key) => serviceArea[key] === undefined || (typeof serviceArea[key] === 'string' && serviceArea[key].trim().length <= 30)) &&
       (['stateCode', 'districtCode', 'tehsilCode'].every((key) => typeof serviceArea[key] === 'string' && serviceArea[key].trim().length > 0) ||
        ['stateCode', 'districtCode', 'tehsilCode'].every((key) => serviceArea[key] === undefined));
@@ -1014,7 +1015,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     const invalidFields: string[] = [];
     if (!validCustomerLocation) invalidFields.push('customerLocation');
     if (city !== undefined && (typeof city !== 'string' || city.trim().length > 100)) invalidFields.push('city');
-    if (!validServiceArea) invalidFields.push('serviceArea (state, district, tehsil)');
+    if (!validServiceArea) invalidFields.push('serviceArea (state, district; tehsil optional)');
     if (!validLines) invalidFields.push('lineItems (service and quantity)');
     if (typeof scheduledDate !== 'string' || !isValidBookingDate(scheduledDate)) invalidFields.push('scheduledDate');
     if (typeof scheduledTimeSlot !== 'string' || !/^[\p{L}\p{N}\s:().,+-]{1,80}$/u.test(scheduledTimeSlot)) invalidFields.push('scheduledTimeSlot');
@@ -1051,7 +1052,8 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     const resolvedLines: Array<{ service: (typeof INITIAL_SERVICES)[number]; quantity: number; billing: ReturnType<typeof getBillingProfile> }> = requestedLines.map((line: any) => {
       const service = INITIAL_SERVICES.find((item) => item.id === line.serviceId);
       if (!service) throw new Error('INVALID_BOOKING_SERVICE');
-      return { service, quantity: Number(line.quantity), billing: getBillingProfile(service) };
+      const profile = getBillingProfile(service);
+      return { service, quantity: Number(line.quantity), billing: { ...profile, unit: profile.unit === 'quote' ? 'per_job' : profile.unit } };
     });
     const approvedRateSnapshot = await db.collection('rate_cards').where('approvalStatus', '==', 'approved').limit(500).get();
     const approvedCards = approvedRateSnapshot.docs.map(item => ({ id: item.id, ...item.data() } as LocationRateCard));
@@ -1082,7 +1084,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
         card.serviceCategory === service.category && card.unit === billing.unit);
       const card = resolveLocationRateCard(
         matchingCards,
-        { state: serviceArea.state, district: serviceArea.district, city: bookingCity, tehsil: serviceArea.tehsil },
+        { state: serviceArea.state, district: serviceArea.district, city: bookingCity, tehsil: typeof serviceArea.tehsil === 'string' ? serviceArea.tehsil : '' },
         service.category, service.id, billing.unit, scheduledDate
       );
       const quote = card ? calculateRateQuote(card, quantity) : null;
@@ -3792,10 +3794,12 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
       const { state, district, city, tehsil, serviceCategory, serviceId, unit, rate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
       const fixedRate = Number(rate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
       const validUnits = ['per_visit','per_point','per_piece','per_hour','per_day','per_sqft','per_kg','per_km','per_trip','per_job','quote'];
-      const serviceExists = INITIAL_SERVICES.some((item) => item.id === serviceId && item.category === serviceCategory);
+      const selectedService = INITIAL_SERVICES.find((item) => item.id === serviceId && item.category === serviceCategory);
+      const serviceExists = Boolean(selectedService);
+      const expectedUnit = selectedService ? (getBillingProfile(selectedService).unit === 'quote' ? 'per_job' : getBillingProfile(selectedService).unit) : null;
       if (typeof state !== 'string' || !state.trim() || typeof district !== 'string' || !district.trim() ||
           typeof serviceCategory !== 'string' || !serviceCategory.trim() || typeof serviceId !== 'string' || !serviceId.trim() ||
-          !serviceExists || !validUnits.includes(unit) ||
+          !serviceExists || !validUnits.includes(unit) || unit !== expectedUnit ||
           ![fixedRate,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || fixedRate <= 0 ||
           typeof effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) ||
           (effectiveTo && (typeof effectiveTo !== 'string' || effectiveTo < effectiveFrom)) ||
@@ -3865,9 +3869,24 @@ app.patch('/api/admin/rate-cards/:rateCardId', authenticateFirebaseUser, require
       await ref.update({ percentageAdjustment: percent, adjustmentUpdatedBy: identity.uid, adjustmentUpdatedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     } else if (body.action === 'status') {
       if (!['approved', 'retired'].includes(body.status)) return res.status(400).json({ success: false, error: 'Rate status is invalid.' });
+      if (body.status === 'approved') {
+        const card = snapshot.data() ?? {};
+        const service = INITIAL_SERVICES.find((item) => item.id === card.serviceId && item.category === card.serviceCategory);
+        const fixedRate = Number(card.rate ?? (Number(card.minimumRate) === Number(card.maximumRate) ? card.minimumRate : NaN));
+        const validUnits: BillingUnit[] = ['per_visit','per_point','per_piece','per_hour','per_day','per_sqft','per_kg','per_km','per_trip','per_job','quote'];
+        if (!service || !validUnits.includes(card.unit) || (getBillingProfile(service).unit === 'quote' ? 'per_job' : getBillingProfile(service).unit) !== card.unit ||
+            !String(card.state || '').trim() || !String(card.district || '').trim() ||
+            !Number.isFinite(fixedRate) || fixedRate <= 0 || !String(card.sourceName || '').trim() ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(String(card.effectiveFrom || '')) ||
+            (card.effectiveTo && String(card.effectiveTo) < String(card.effectiveFrom))) {
+          return res.status(409).json({ success: false, error: 'This rate card is incomplete or does not match the catalogue billing unit. Edit and correct it before approval.' });
+        }
+      }
       await ref.update({ approvalStatus: body.status, ...(body.status === 'approved' ? { approvedBy: identity.uid, approvedAt: FieldValue.serverTimestamp() } : { retiredAt: FieldValue.serverTimestamp() }), updatedBy: identity.uid, updatedAt: FieldValue.serverTimestamp() });
     } else if (body.action === 'edit') {
       const fixedRate = Number(body.rate), charge = Number(body.minimumCharge), fee = Number(body.baseFee || 0);
+      const editedService = INITIAL_SERVICES.find((item) => item.id === body.serviceId && item.category === body.serviceCategory);
+      if (!editedService || (getBillingProfile(editedService).unit === 'quote' ? 'per_job' : getBillingProfile(editedService).unit) !== body.unit) return res.status(400).json({ success: false, error: 'Selected work item and billing unit do not match the catalogue.' });
       if (![fixedRate,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || fixedRate <= 0 ||
           typeof body.effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.effectiveFrom) ||
           typeof body.state !== 'string' || !body.state.trim() || typeof body.district !== 'string' || !body.district.trim() ||
@@ -3879,7 +3898,7 @@ app.patch('/api/admin/rate-cards/:rateCardId', authenticateFirebaseUser, require
         effectiveFrom: body.effectiveFrom, effectiveTo: body.effectiveTo || null,
         sourceName: body.sourceName.trim(), sourceUrl: body.sourceUrl || null,
         notes: typeof body.notes === 'string' ? body.notes.trim().slice(0, 2000) : '',
-        approvalStatus: 'approved', approvedBy: identity.uid, approvedAt: FieldValue.serverTimestamp(),
+        approvalStatus: 'draft', approvedBy: FieldValue.delete(), approvedAt: FieldValue.delete(),
         updatedBy: identity.uid, updatedAt: FieldValue.serverTimestamp()
       });
     } else return res.status(400).json({ success: false, error: 'Rate-card action is invalid.' });
