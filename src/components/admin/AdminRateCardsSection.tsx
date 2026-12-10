@@ -76,6 +76,20 @@ export const AdminRateCardsSection: React.FC = () => {
     }
   };
 
+  const prepareMcbIndoreDraft = async () => {
+    setMessage('');
+    setError('');
+    try {
+      const result = await adminRequest('/api/admin/rate-cards', 'POST', { action: 'prepare_mcb_indore_draft' });
+      if (result.status === 'created') setMessage('MCB Indore draft created at ₹' + result.rate + ' / visit. This is only the old catalogue reference, NOT an approved customer rate. Admin must verify/edit the amount and approve it.');
+      else if (result.status === 'retired') setMessage('MCB Indore rate card is retired. Review the saved card before creating or approving a replacement.');
+      else setMessage('MCB Indore rate card already exists (' + result.approvalStatus + '). It was not overwritten. Find “MCB Tripping & Short Circuit Fix” in Saved rate cards, edit the actual rate if needed, then approve only after verification.');
+      await loadCards();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'MCB Indore draft could not be prepared.');
+    }
+  };
+
   // Create item-specific draft cards only where an existing catalogue price exists.
   // No category fallback is invented and no draft is published automatically.
   const seedCompleteNumericCatalogue = async () => {
@@ -186,6 +200,10 @@ export const AdminRateCardsSection: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-800 bg-blue-950/20 p-4">
         <div><h4 className="text-sm font-bold">Fix existing Indore locality rates</h4><p className="mt-1 text-xs text-slate-400">Apply existing approved Indore city rates across Indore district without changing any prices.</p></div>
         <button type="button" disabled={loading || !authorized} onClick={() => void normalizeIndoreRateScope()} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Fix Indore rate coverage</button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-700 bg-amber-950/30 p-4">
+        <div><h4 className="text-sm font-bold">MCB Tripping &amp; Short Circuit Fix — Indore</h4><p className="mt-1 text-xs text-slate-300">Prepare or locate this exact work item's rate card. The ₹349 catalogue amount is only a draft reference; it is never auto-approved or shown as the customer's approved rate.</p></div>
+        <button type="button" disabled={loading || !authorized} onClick={() => void prepareMcbIndoreDraft()} className="rounded-lg bg-amber-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Prepare / find MCB draft</button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-800 bg-amber-950/20 p-4">
         <div><h4 className="text-sm font-bold">Prepare item-wise rate drafts</h4><p className="mt-1 text-xs text-slate-400">Creates drafts only from existing catalogue prices. No guessed category rates are added, no existing cards are overwritten, and nothing is published until Admin reviews and approves each work item.</p></div>

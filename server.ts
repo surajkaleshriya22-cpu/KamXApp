@@ -3721,6 +3721,39 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
       }
       return res.json({ success: true, updated, message: 'Existing approved Indore rates now apply across Indore district; all numeric rates were preserved.' });
     }
+    if (body.action === 'prepare_mcb_indore_draft') {
+      const service = INITIAL_SERVICES.find((item) => item.id === 'elec-mcb' && item.category === 'electrician');
+      if (!service) return res.status(500).json({ success: false, error: 'MCB catalogue work item is missing.' });
+      const raw = Number(service.startingPrice);
+      if (!Number.isFinite(raw) || raw <= 0) return res.status(409).json({ success: false, error: 'MCB catalogue reference price is unavailable; enter a verified rate manually.' });
+      const unit = getBillingProfile(service).unit;
+      const snapshot = await db.collection('rate_cards').limit(2000).get();
+      const prior = snapshot.docs.find((item) => {
+        const card = item.data();
+        return String(card.state || '').trim().toLowerCase() === 'madhya pradesh' &&
+          String(card.district || '').trim().toLowerCase() === 'indore' &&
+          String(card.serviceCategory || '').trim().toLowerCase() === 'electrician' &&
+          String(card.serviceId || '').trim().toLowerCase() === 'elec-mcb';
+      });
+      if (prior) {
+        const card = prior.data();
+        return res.json({ success: true, status: card.approvalStatus === 'retired' ? 'retired' : 'exists', id: prior.id, approvalStatus: card.approvalStatus || 'unknown' });
+      }
+      const now = new Date();
+      const effectiveFrom = now.toISOString().slice(0, 10);
+      const ref = await db.collection('rate_cards').add({
+        state: 'Madhya Pradesh', district: 'Indore', city: null, tehsil: null,
+        serviceCategory: 'electrician', serviceId: 'elec-mcb', unit, currency: 'INR',
+        rate: raw, minimumRate: raw, maximumRate: raw, minimumCharge: raw, baseFee: 0, materialsIncluded: false,
+        approvalStatus: 'draft', effectiveFrom, effectiveTo: null,
+        sourceName: 'Existing KamXApp catalogue starting price — Admin review required', sourceUrl: null,
+        sourceCheckedAt: now.toISOString(),
+        notes: 'Draft reference only. Verify the actual item-wise customer rate and supporting source before approval. ₹' + raw + ' catalogue starting price is NOT an approved/published customer tariff.',
+        createdBy: identity.uid, createdAt: FieldValue.serverTimestamp(),
+        updatedBy: identity.uid, updatedAt: FieldValue.serverTimestamp()
+      });
+      return res.status(201).json({ success: true, status: 'created', id: ref.id, approvalStatus: 'draft', rate: raw, unit });
+    }
     if (body.action === 'seed_indore') {
       const snapshot = await db.collection('rate_cards').limit(2000).get();
       const existing = new Map<string, QueryDocumentSnapshot>();
