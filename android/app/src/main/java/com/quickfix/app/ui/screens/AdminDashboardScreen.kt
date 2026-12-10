@@ -1481,12 +1481,31 @@ fun RatesTab(
                     val locality = listOf(card.tehsil, card.city, card.district, card.state)
                         .filter { it.isNotBlank() }.distinct().joinToString(", ")
                     Text(locality, fontSize = 11.sp, color = TextSecondary)
-                    Text(
-                        if (card.rate > 0.0) "₹${String.format(java.util.Locale.US, "%.2f", card.rate)} / ${card.unit}" else "पुराना रेट रेंज है — Edit करके एक तय रेट भरें",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = BrandBlue
-                    )
+                    val appliedPercent = card.percentageAdjustment.coerceIn(-100.0, 500.0)
+                    val effectiveRate = card.rate * (1.0 + appliedPercent / 100.0)
+                    if (card.rate > 0.0) {
+                        Text(
+                            (if (isEnglish) "Base rate: " else "मूल रेट: ") + "₹" + String.format(java.util.Locale.US, "%.2f", card.rate) + " / ${card.unit}",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                        Text(
+                            (if (isEnglish) "Current applied rate: " else "अभी लागू रेट: ") + "₹" + String.format(java.util.Locale.US, "%.2f", effectiveRate) + " / ${card.unit}",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = BrandBlue
+                        )
+                        val changeAmount = effectiveRate - card.rate
+                        Text(
+                            (if (isEnglish) "Saved adjustment: " else "सेव किया बदलाव: ") +
+                                (if (appliedPercent > 0) "+" else "") + String.format(java.util.Locale.US, "%.1f", appliedPercent) + "% (" +
+                                (if (changeAmount > 0) "+" else "") + "₹" + String.format(java.util.Locale.US, "%.2f", changeAmount) + ")",
+                            fontSize = 11.sp,
+                            color = if (appliedPercent < 0) Color(0xFFDC2626) else if (appliedPercent > 0) Color(0xFF059669) else TextSecondary
+                        )
+                    } else {
+                        Text("पुराना रेट रेंज है — Edit करके एक तय रेट भरें", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                    }
                     Text(
                         if (isEnglish) "Minimum charge ₹${card.minimumCharge.toInt()} • Base fee ₹${card.baseFee.toInt()}" else "न्यूनतम शुल्क ₹${card.minimumCharge.toInt()} • बेस फीस ₹${card.baseFee.toInt()}",
                         fontSize = 10.sp,
