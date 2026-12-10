@@ -33,11 +33,11 @@ export const AndroidFrame: React.FC<AndroidFrameProps> = ({ children }) => {
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 px-3 py-2 shadow-sm backdrop-blur-md sm:px-5">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-700 text-sm font-extrabold text-white shadow-sm">K</div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-extrabold tracking-tight text-slate-900">KamXApp</div>
-              <div className="hidden text-[10px] text-slate-500 sm:block">हर काम का एक समाधान</div>
-            </div>
+            <img
+              src="/brand/kamxapp-logo.svg"
+              alt="KamXApp — हर काम का एक समाधान"
+              className="h-10 w-auto max-w-[176px] shrink-0 object-contain"
+            />
           </div>
 
           <nav aria-label={language === 'hi' ? 'ऐप सेक्शन' : 'App sections'} className="order-3 flex w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 sm:order-none sm:w-auto">
