@@ -5,7 +5,7 @@ import { INITIAL_SERVICES } from '../../data/mockData';
 import type { BillingUnit } from '../../data/pricing';
 import type { LocationRateCard, RateApprovalStatus } from '../../data/rateCards';
 
-const units: BillingUnit[] = ['per_visit', 'per_point', 'per_piece', 'per_hour', 'per_day', 'per_sqft', 'per_kg', 'per_km', 'per_trip', 'per_job', 'quote'];
+const units: BillingUnit[] = ['per_visit', 'per_point', 'per_piece', 'per_hour', 'per_day', 'per_sqft', 'per_kg', 'per_km', 'per_trip', 'per_job'];
 const categories = Array.from(new Set(INITIAL_SERVICES.map(item => item.category))).sort();
 
 const blank = {
@@ -145,7 +145,7 @@ export const AdminRateCardsSection: React.FC = () => {
       tehsil: card.tehsil || '',
       serviceCategory: card.serviceCategory,
       serviceId: card.serviceId || '',
-      unit: card.unit,
+      unit: card.unit === 'quote' ? 'per_job' : card.unit,
       rate: String(card.rate ?? (card.minimumRate === card.maximumRate ? card.minimumRate : '')),
       minimumCharge: String(card.minimumCharge),
       baseFee: String(card.baseFee || 0),
@@ -220,7 +220,7 @@ export const AdminRateCardsSection: React.FC = () => {
         <label><span className={labelClass}>Specific work item (required for customer booking)</span><select className={inputClass} value={form.serviceId} onChange={e => {
           const serviceId = e.target.value;
           const selected = INITIAL_SERVICES.find(item => item.id === serviceId);
-          setForm(p => ({ ...p, serviceId, ...(selected ? { unit: getBillingProfile(selected).unit } : {}) }));
+          setForm(p => ({ ...p, serviceId, ...(selected ? { unit: getBillingProfile(selected).unit === 'quote' ? 'per_job' : getBillingProfile(selected).unit } : {}) }));
         }}><option value="">Select a work item</option>{INITIAL_SERVICES.filter(item => item.category === form.serviceCategory).map(item => <option key={item.id} value={item.id}>{item.title} · {item.hindiTitle || ''}</option>)}</select></label>
         <label><span className={labelClass}>Billing unit</span><select className={inputClass} value={form.unit} onChange={e => setForm(p => ({ ...p, unit: e.target.value as BillingUnit }))}>{units.map(u => <option key={u} value={u}>{u.replaceAll('_', ' ')}</option>)}</select></label>
         {([
