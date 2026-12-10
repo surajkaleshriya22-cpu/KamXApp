@@ -25,6 +25,7 @@ export const AdminRateCardsSection: React.FC = () => {
   const [cards, setCards] = useState<LocationRateCard[]>([]);
   const [adjustmentInputs, setAdjustmentInputs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [savingCardId, setSavingCardId] = useState<string | null>(null);
   const [authorized, setAuthorized] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -147,13 +148,18 @@ export const AdminRateCardsSection: React.FC = () => {
 
   const applyPercentageAdjustment = async (card: LocationRateCard) => {
     setMessage(''); setError('');
+    setSavingCardId(card.id);
     try {
       const percent = Number(adjustmentInputs[card.id] ?? String(card.percentageAdjustment ?? 0));
       if (!Number.isFinite(percent) || percent < -100 || percent > 500) throw new Error('Percentage change must be between -100% (decrease) and +500% (increase).');
+      const oldRate = card.rate ?? (card.minimumRate === card.maximumRate ? card.minimumRate : null);
+      if (oldRate == null || !Number.isFinite(oldRate) || oldRate <= 0) throw new Error('Edit this card and enter one fixed rate before adjusting it.');
+      const newRate = Math.round(oldRate * (1 + percent / 100) * 100) / 100;
       await adminRequest('/api/admin/rate-cards/' + encodeURIComponent(card.id), 'PATCH', { action: 'adjustment', percentageAdjustment: percent });
-      setMessage(Math.abs(percent) + '% rate ' + (percent < 0 ? 'decrease' : percent > 0 ? 'increase' : 'reset') + ' saved for future customer quotes and partner job rates.');
       await loadCards();
+      setMessage('Saved successfully: ₹' + oldRate.toFixed(2) + ' → ₹' + newRate.toFixed(2) + ' (' + (percent > 0 ? '+' : '') + percent + '%). This applies to new quotes; existing bookings are unchanged.');
     } catch (e) { setError(e instanceof Error ? e.message : 'Percentage adjustment could not be saved.'); }
+    finally { setSavingCardId(null); }
   };
 
   const changeStatus = async (card: LocationRateCard, status: RateApprovalStatus) => {
@@ -219,8 +225,8 @@ export const AdminRateCardsSection: React.FC = () => {
           <p className="text-xs text-slate-400">Source: {card.sourceName} · Effective {card.effectiveFrom}{card.effectiveTo ? ' to ' + card.effectiveTo : ''}</p>
           <div className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-800 p-2">
             <label className="min-w-36 flex-1"><span className={labelClass}>Admin rate change (%)</span><input aria-label={'Rate percentage change for ' + card.serviceCategory} type="number" min="-100" max="500" step="0.1" className={inputClass} value={adjustmentInputs[card.id] ?? String(card.percentageAdjustment ?? 0)} onChange={e => setAdjustmentInputs(p => ({ ...p, [card.id]: e.target.value }))} /></label>
-            <button type="button" disabled={loading || !authorized} onClick={() => void applyPercentageAdjustment(card)} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold disabled:opacity-50">Apply %</button>
-            <p className="w-full text-xs text-slate-400">Customer / partner single rate after {card.percentageAdjustment ?? 0}% change: {((card.rate ?? (card.minimumRate === card.maximumRate ? card.minimumRate : null)) == null) ? 'Set one fixed rate in Edit rate before publishing.' : '₹' + ((card.rate ?? card.minimumRate) * (1 + (card.percentageAdjustment ?? 0) / 100)).toFixed(2) + '/' + card.unit.replaceAll('_', ' ')}</p>
+            <button type="button" disabled={loading || !authorized || savingCardId === card.id} onClick={() => void applyPercentageAdjustment(card)} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold disabled:opacity-50">{savingCardId === card.id ? 'Saving…' : 'Save rate change'}</button>
+            <p className="w-full text-xs text-slate-400">{((card.rate ?? (card.minimumRate === card.maximumRate ? card.minimumRate : null)) == null) ? 'Set one fixed rate in Edit rate before publishing.' : 'Current base rate: ₹' + (card.rate ?? card.minimumRate).toFixed(2) + ' → customer / partner rate: ₹' + ((card.rate ?? card.minimumRate) * (1 + (Number(adjustmentInputs[card.id] ?? card.percentageAdjustment ?? 0) / 100))).toFixed(2) + ' per ' + card.unit.replaceAll('_', ' ')}</p>
           </div>
           <p className="text-xs text-slate-500">{card.notes}</p>
           <div className="flex flex-wrap gap-2"><button onClick={() => startEditing(card)} className="rounded-lg border border-blue-700 px-3 py-1.5 text-xs text-blue-300">Edit rate</button>{card.approvalStatus === 'draft' && <button onClick={() => void changeStatus(card, 'approved')} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold">Approve</button>}{card.approvalStatus !== 'retired' && <button onClick={() => void changeStatus(card, 'retired')} className="rounded-lg border border-rose-800 px-3 py-1.5 text-xs text-rose-300">Retire</button>}</div>
