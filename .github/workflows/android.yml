@@ -31,7 +31,7 @@ on:
       - "src/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -274,6 +274,24 @@ jobs:
             exit 1
           fi
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk"
+
+      - name: Publish direct APK download on GitHub Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find android/app/build/outputs/apk/release -name '*.apk' -print -quit)"
+          if [ -z "$apk" ]; then
+            echo "::error::Release APK not found for publishing"
+            exit 1
+          fi
+          tag="kamxapp-android-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" "$apk" \
+            --title "KamXApp Android APK ${GITHUB_RUN_NUMBER}" \
+            --notes "Signed KamXApp Android release APK. Built from commit ${GITHUB_SHA} and signature-verified in GitHub Actions."
+          echo "Direct APK URL: https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/$(basename "$apk")"
 
       - name: Upload Play Store release APK
         if: github.event_name != 'pull_request'
