@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Send, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ChevronDown, Send, ShieldCheck } from 'lucide-react';
 import { auth } from '../../lib/firebase';
 import { useQuickFix } from '../../context/QuickFixContext';
 
@@ -26,6 +26,7 @@ type ComplaintBooking = {
 
 export const CustomerComplaintPanel: React.FC = () => {
   const { currentUser } = useQuickFix();
+  const [isOpen, setIsOpen] = useState(false);
   const [bookingId, setBookingId] = useState('');
   const [bookings, setBookings] = useState<ComplaintBooking[]>([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
@@ -73,11 +74,13 @@ export const CustomerComplaintPanel: React.FC = () => {
     }
   };
 
+  // Keep the main dashboard clear; fetch complaint data only when the user opens this panel.
   useEffect(() => {
+    if (!isOpen) return;
     setError('');
     void loadBookings();
     void loadCases().catch(() => setError('शिकायत इतिहास अभी उपलब्ध नहीं है।'));
-  }, [currentUser?.uid, currentUser?.role]);
+  }, [isOpen, currentUser?.uid, currentUser?.role]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -101,25 +104,41 @@ export const CustomerComplaintPanel: React.FC = () => {
     finally { setBusy(false); }
   };
 
-  return <section className="bg-white border border-amber-200 rounded-2xl p-4 space-y-3">
-    <div className="flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-amber-600"/><div><h3 className="font-bold text-sm text-slate-900">Customer & Partner Safety / शिकायत सहायता</h3><p className="text-xs text-slate-500">Payment, abuse, harassment या service dispute की रिपोर्ट करें</p></div></div>
-    <form onSubmit={submit} className="space-y-2">
-      <label className="block text-xs font-semibold text-slate-700">अपनी बुकिंग चुनें / Select your booking</label>
-      <select required value={bookingId} onChange={e=>setBookingId(e.target.value)} disabled={bookingsLoading || bookings.length===0} className="w-full border rounded-xl px-3 py-2 text-sm disabled:bg-slate-100">
-        <option value="">{bookingsLoading ? 'बुकिंग लोड हो रही है…' : bookings.length ? 'बुकिंग चुनें' : 'आपकी कोई बुकिंग उपलब्ध नहीं है'}</option>
-        {bookings.map(item=><option key={item.id} value={item.id}>{item.serviceTitle} · {item.scheduledDate || 'तारीख नहीं'} {item.scheduledTimeSlot || ''} · {item.status} · #{item.id.slice(0,8)}</option>)}
-      </select>
-      <label className="block text-xs font-semibold text-slate-700">Complaint type / शिकायत का कारण</label>
-      <select value={category} onChange={e=>setCategory(e.target.value)} className="w-full border rounded-xl px-3 py-2 text-sm">{categories.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
-      <label className="block text-xs font-semibold text-slate-700">Details / पूरी जानकारी (10–3000 अक्षर)</label>
-      <textarea required minLength={10} maxLength={3000} rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="क्या हुआ, कब हुआ और किस तरह की मदद चाहिए?" className="w-full border rounded-xl px-3 py-2 text-sm"/>
-      <button disabled={busy || bookingsLoading || !bookingId} className="w-full rounded-xl bg-blue-700 text-white py-2.5 text-sm font-bold disabled:opacity-50"><Send className="inline w-4 h-4 mr-1"/>{busy?'Submitting…':'Submit complaint / शिकायत दर्ज करें'}</button>
-    </form>
-    {message && <p role="status" className="text-xs text-emerald-700">{message}</p>}
-    {error && <p role="alert" className="text-xs text-red-600 flex gap-1"><AlertCircle className="w-4 h-4 shrink-0"/>{error}</p>}
-    <div className="border-t pt-3 space-y-2"><h4 className="font-bold text-xs text-slate-800">Your complaints / आपकी शिकायतें</h4>
-      {cases.length===0 ? <p className="text-xs text-slate-500">अभी कोई शिकायत दर्ज नहीं है।</p> : cases.map(item=><div key={item.id} className="rounded-lg bg-slate-50 p-2 text-xs"><div className="flex justify-between gap-2"><b>#{item.id}</b><span className="font-semibold text-blue-700">{item.status}</span></div><p className="text-slate-600 mt-1">Booking: {item.bookingId} · {item.category}</p>{item.adminNote && <p className="mt-1">Admin note: {item.adminNote}</p>}</div>)}
-    </div>
-    <p className="text-[10px] text-slate-500">सिर्फ booking से जुड़े ग्राहक या Channel Partner ही शिकायत दर्ज कर सकते हैं। हर शिकायत की निष्पक्ष समीक्षा होगी; केवल शिकायत के आधार पर स्वतः दंड नहीं लगेगा।</p>
+  return <section className="bg-white border border-amber-200 rounded-2xl overflow-hidden">
+    <button
+      type="button"
+      aria-expanded={isOpen}
+      onClick={() => setIsOpen(open => !open)}
+      className="w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-amber-50 transition-colors"
+    >
+      <span className="flex items-center gap-2 min-w-0">
+        <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0"/>
+        <span className="min-w-0">
+          <span className="block font-bold text-sm text-slate-900">Customer & Partner Safety / शिकायत सहायता</span>
+          <span className="block text-xs text-slate-500">Payment, abuse, harassment या service dispute की रिपोर्ट करें</span>
+        </span>
+      </span>
+      <ChevronDown className={`w-5 h-5 text-slate-500 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}/>
+    </button>
+    {isOpen && <div className="p-4 pt-1 space-y-3 border-t border-amber-100">
+      <form onSubmit={submit} className="space-y-2">
+        <label className="block text-xs font-semibold text-slate-700">अपनी बुकिंग चुनें / Select your booking</label>
+        <select required value={bookingId} onChange={e=>setBookingId(e.target.value)} disabled={bookingsLoading || bookings.length===0} className="w-full border rounded-xl px-3 py-2 text-sm disabled:bg-slate-100">
+          <option value="">{bookingsLoading ? 'बुकिंग लोड हो रही है…' : bookings.length ? 'बुकिंग चुनें' : 'आपकी कोई बुकिंग उपलब्ध नहीं है'}</option>
+          {bookings.map(item=><option key={item.id} value={item.id}>{item.serviceTitle} · {item.scheduledDate || 'तारीख नहीं'} {item.scheduledTimeSlot || ''} · {item.status} · #{item.id.slice(0,8)}</option>)}
+        </select>
+        <label className="block text-xs font-semibold text-slate-700">Complaint type / शिकायत का कारण</label>
+        <select value={category} onChange={e=>setCategory(e.target.value)} className="w-full border rounded-xl px-3 py-2 text-sm">{categories.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
+        <label className="block text-xs font-semibold text-slate-700">Details / पूरी जानकारी (10–3000 अक्षर)</label>
+        <textarea required minLength={10} maxLength={3000} rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="क्या हुआ, कब हुआ और किस तरह की मदद चाहिए?" className="w-full border rounded-xl px-3 py-2 text-sm"/>
+        <button disabled={busy || bookingsLoading || !bookingId} className="w-full rounded-xl bg-blue-700 text-white py-2.5 text-sm font-bold disabled:opacity-50"><Send className="inline w-4 h-4 mr-1"/>{busy?'Submitting…':'Submit complaint / शिकायत दर्ज करें'}</button>
+      </form>
+      {message && <p role="status" className="text-xs text-emerald-700">{message}</p>}
+      {error && <p role="alert" className="text-xs text-red-600 flex gap-1"><AlertCircle className="w-4 h-4 shrink-0"/>{error}</p>}
+      <div className="border-t pt-3 space-y-2"><h4 className="font-bold text-xs text-slate-800">Your complaints / आपकी शिकायतें</h4>
+        {cases.length===0 ? <p className="text-xs text-slate-500">अभी कोई शिकायत दर्ज नहीं है।</p> : cases.map(item=><div key={item.id} className="rounded-lg bg-slate-50 p-2 text-xs"><div className="flex justify-between gap-2"><b>#{item.id}</b><span className="font-semibold text-blue-700">{item.status}</span></div><p className="text-slate-600 mt-1">Booking: {item.bookingId} · {item.category}</p>{item.adminNote && <p className="mt-1">Admin note: {item.adminNote}</p>}</div>)}
+      </div>
+      <p className="text-[10px] text-slate-500">सिर्फ booking से जुड़े ग्राहक या Channel Partner ही शिकायत दर्ज कर सकते हैं। हर शिकायत की निष्पक्ष समीक्षा होगी; केवल शिकायत के आधार पर स्वतः दंड नहीं लगेगा।</p>
+    </div>}
   </section>;
 };
