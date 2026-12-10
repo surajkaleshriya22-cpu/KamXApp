@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { X, Calendar, Clock, MapPin, CheckCircle2, Shield, IndianRupee, AlertCircle, ArrowRight, Mic, MicOff, Loader2, Sparkles } from 'lucide-react';
-import { ServiceItem, PaymentMethod } from '../../types';
+import { X, Calendar, Clock, MapPin, CheckCircle2, Shield, AlertCircle, ArrowRight, Mic, MicOff, Loader2, Sparkles } from 'lucide-react';
+import { ServiceItem } from '../../types';
 import { useQuickFix } from '../../context/QuickFixContext';
 import { PlaceAutocompleteInput } from '../maps/PlaceAutocompleteInput';
 import { getIndiaBookingDate } from '../../utils/bookingDate';
@@ -26,7 +26,6 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
   const [quoteMessage, setQuoteMessage] = useState('');
   const [isLoadingQuote, setIsLoadingQuote] = useState(false);
   const [pendingBookingId, setPendingBookingId] = useState<string | null>(null);
-  const [paymentMessage, setPaymentMessage] = useState('');
   const [customerLocation, setCustomerLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locationStatus, setLocationStatus] = useState('');
 
@@ -49,7 +48,6 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
   const [customAddress, setCustomAddress] = useState('');
   const [isEditingAddress, setIsEditingAddress] = useState(!savedCityAddress);
   const [notes, setNotes] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
 
   const [isRecordingNote, setIsRecordingNote] = useState(false);
   const [isTranscribingNote, setIsTranscribingNote] = useState(false);
@@ -230,89 +228,6 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
     }
   };
 
-  const openRazorpayCheckout = async (bookingId: string, selectedMethod: 'upi' | 'card' | 'netbanking'): Promise<{ paid: boolean; message: string }> => {
-    const user = auth.currentUser;
-    if (!user) return { paid: false, message: 'Please sign in again before payment.' };
-    const token = await user.getIdToken();
-    const orderResponse = await fetch('/api/payments/razorpay/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ bookingId })
-    });
-    const order = await orderResponse.json().catch(() => ({}));
-    if (!orderResponse.ok || !order.success || !order.orderId || !order.keyId) {
-      return { paid: false, message: order.error || 'Online payment is not available right now. Your booking remains unpaid.' };
-    }
-
-    const RazorpayCheckout = (window as any).Razorpay;
-    if (!RazorpayCheckout) {
-      await new Promise<void>((resolve, reject) => {
-        const existing = document.querySelector('script[data-quickfix-razorpay="true"]') as HTMLScriptElement | null;
-        if (existing) {
-          existing.addEventListener('load', () => resolve(), { once: true });
-          existing.addEventListener('error', () => reject(new Error('Razorpay checkout could not load.')), { once: true });
-          if ((window as any).Razorpay) resolve();
-          return;
-        }
-        const script = document.createElement('script');
-        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-        script.async = true;
-        script.dataset.quickfixRazorpay = 'true';
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Razorpay checkout could not load.'));
-        document.body.appendChild(script);
-      });
-    }
-    const Checkout = (window as any).Razorpay;
-    if (!Checkout) return { paid: false, message: 'Secure payment window could not be opened.' };
-
-    return new Promise((resolve) => {
-      let settled = false;
-      const finish = (result: { paid: boolean; message: string }) => {
-        if (settled) return;
-        settled = true;
-        resolve(result);
-      };
-      const checkout = new Checkout({
-        key: order.keyId,
-        amount: order.amount,
-        currency: 'INR',
-        name: 'KamXApp',
-        description: `Service booking ${bookingId}`,
-        order_id: order.orderId,
-        method: { upi: selectedMethod === 'upi', card: selectedMethod === 'card', netbanking: selectedMethod === 'netbanking', wallet: false },
-        handler: async (response: any) => {
-          try {
-            const verifyResponse = await fetch('/api/payments/razorpay/verify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-              body: JSON.stringify({
-                bookingId,
-                orderId: response.razorpay_order_id,
-                paymentId: response.razorpay_payment_id,
-                signature: response.razorpay_signature
-              })
-            });
-            const verification = await verifyResponse.json().catch(() => ({}));
-            if (!verifyResponse.ok || !verification.success || verification.paymentStatus !== 'paid') {
-              finish({ paid: false, message: verification.error || 'Payment could not be verified. Do not retry until your bank/payment app confirms the result.' });
-              return;
-            }
-            finish({ paid: true, message: `${selectedMethod.toUpperCase()} payment verified successfully.` });
-          } catch {
-            finish({ paid: false, message: 'Payment verification is temporarily unavailable. Your payment status will remain unconfirmed until the server verifies it.' });
-          }
-        },
-        modal: { ondismiss: () => finish({ paid: false, message: 'Payment window closed. Your booking is saved and remains unpaid until verification.' }) },
-        theme: { color: '#2563eb' }
-      });
-      checkout.on('payment.failed', (event: any) => {
-        finish({ paid: false, message: event?.error?.description || 'UPI payment failed. Your booking remains unpaid.' });
-      });
-      checkout.open();
-    });
-  };
-
   const handleConfirm = async () => {
     if (isSubmitting) return;
     if (!currentCity.trim() || !stateName.trim() || !districtName.trim() || !tehsilName.trim() || basketServices.length === 0 || basketServices.some(line => !Number.isFinite(Number(line.quantity)) || Number(line.quantity) <= 0)) {
@@ -340,7 +255,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
           scheduledTimeSlot: selectedSlot,
           address: selectedAddress,
           notes,
-          paymentMethod,
+          paymentMethod: 'cash',
           serviceArea: { state: stateName.trim(), district: districtName.trim(), tehsil: tehsilName.trim() },
           quantity: Number(basketLines[0]?.quantity || 1),
           lineItems: basketServices.map(line => ({ serviceId: line.serviceId, quantity: Number(line.quantity) })),
@@ -354,25 +269,11 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
         setPendingBookingId(bookingId);
       }
 
-      if (rateQuote?.allPriced && (paymentMethod === 'upi' || paymentMethod === 'card' || paymentMethod === 'netbanking')) {
-        setPaymentMessage(`Secure ${paymentMethod.toUpperCase()} checkout khol rahe hain…`);
-        const payment = await openRazorpayCheckout(bookingId, paymentMethod);
-        setPaymentMessage(payment.message);
-        if (!payment.paid) {
-          window.alert(`${payment.message} Booking ID: ${bookingId}`);
-          return;
-        }
-        window.alert(`Payment verified. KamXApp booking confirmed. Booking ID: ${bookingId}`);
-      } else if (!rateQuote?.allPriced) {
-        window.alert(`Booking request successfully save ho gayi. Request ID: ${bookingId}. Final price Channel Partner ke inspection/confirmation ke baad aapki sahmati se tay hogi. Abhi koi payment nahi li gayi.`);
-      } else {
-        window.alert(`Booking request successfully save ho gayi. Request ID: ${bookingId}. Payment service ke baad cash mein hogi.`);
-      }
+      window.alert(`Booking request successfully save ho gayi. Request ID: ${bookingId}. Kaam poora hone aur final bill dikhne ke baad hi payment karein. Abhi koi payment nahi li gayi.`);
       onSuccess(bookingId);
     } catch (error: any) {
-      const message = error?.message || 'Secure checkout could not be opened.';
-      setPaymentMessage(message);
-      window.alert(`${message} Booking unpaid rahegi. Koi successful payment tabhi mani jayegi jab server verify kare. ${pendingBookingId ? `Booking ID: ${pendingBookingId}` : ''}`);
+      const message = error?.message || 'Booking request save nahi ho payi. Please retry.';
+      window.alert(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -590,42 +491,10 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
             </div>
           </div>
 
-          {/* Payment Method Selector */}
-          <div>
-            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-2 flex items-center gap-1.5">
-              <IndianRupee className="w-3.5 h-3.5 text-blue-600" /> Payment Option
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {([
-                { value: 'upi' as const, title: 'UPI', detail: rateQuote?.allPriced ? 'GPay, PhonePe, Paytm, BHIM' : 'Final price confirm hone ke baad' },
-                { value: 'card' as const, title: 'Debit / Credit Card', detail: rateQuote?.allPriced ? 'Visa, Mastercard, RuPay' : 'Final price confirm hone ke baad' },
-                { value: 'netbanking' as const, title: 'Net Banking', detail: rateQuote?.allPriced ? 'Supported banks' : 'Final price confirm hone ke baad' },
-                { value: 'cash' as const, title: 'Cash After Service', detail: 'Pay directly once satisfied' }
-              ]).map(option => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setPaymentMethod(option.value)}
-                  disabled={option.value !== 'cash' && !rateQuote?.allPriced}
-                  className={`p-3 rounded-xl border text-left transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-                    paymentMethod === option.value
-                      ? 'border-blue-600 bg-blue-50/70 text-blue-900 font-semibold shadow-xs'
-                      : 'border-slate-200 hover:border-slate-300 bg-white'
-                  }`}
-                >
-                  <div className="text-xs font-bold">{option.title}</div>
-                  <p className="text-[11px] text-slate-500 mt-0.5 font-normal">{option.detail}</p>
-                </button>
-              ))}
-            </div>
-
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-start gap-2.5">
-              <Shield className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
-              <p className="text-[10px] text-blue-900 leading-relaxed">
-                UPI payment opens through Razorpay Test Mode when the server is configured. KamXApp marks payment paid only after server-side signature and gateway verification. Gateway payment is not escrow or partner payout.
-              </p>
-            </div>
-            {paymentMessage && <p className="text-xs text-slate-700" role="status">{paymentMessage}</p>}
+          {/* Payment is collected only after the service is completed. */}
+          <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 space-y-1.5">
+            <div className="text-xs font-bold text-blue-900">Payment after service / काम पूरा होने के बाद भुगतान</div>
+            <p className="text-[11px] text-blue-900 leading-relaxed">बुकिंग भेजते समय कोई UPI, कार्ड या एडवांस भुगतान नहीं लिया जाएगा। Channel Partner काम पूरा करेगा और अंतिम बिल दिखाएगा; उसके बाद ही ग्राहक भुगतान करेगा।</p>
           </div>
 
           {/* Server-approved local quote; no mock starting price is presented as payable. */}
