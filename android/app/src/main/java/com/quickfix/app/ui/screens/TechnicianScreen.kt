@@ -439,7 +439,6 @@ fun TechnicianScreen(
                     }
                 }
             }
-            EmergencyContactsSection(isEnglish = isEnglish)
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(14.dp),
