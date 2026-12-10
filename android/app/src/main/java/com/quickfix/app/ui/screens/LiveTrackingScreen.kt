@@ -369,11 +369,8 @@ fun LiveTrackingScreen(
                                 else -> "Cash / नकद"
                             }
                             Text(
-                                if (onlinePaymentSelected) {
-                                    if (isEnglish) "Service completed. Pay the final bill using $paymentMethodLabel now. No payment was taken at booking." else "काम पूरा हो चुका है। अब अंतिम बिल का भुगतान $paymentMethodLabel से करें। बुकिंग के समय कोई पैसा नहीं लिया गया।"
-                                } else {
-                                    if (isEnglish) "Service completed. Please pay the Channel Partner in cash. No payment was taken at booking." else "काम पूरा हो चुका है। कृपया Channel Partner को नकद भुगतान करें। बुकिंग के समय कोई पैसा नहीं लिया गया।"
-                                },
+                                if (onlinePaymentSelected) "काम पूरा हो चुका है। अब अंतिम बिल का भुगतान $paymentMethodLabel से करें। बुकिंग के समय कोई पैसा नहीं लिया गया।"
+                                else "काम पूरा हो चुका है। कृपया Channel Partner को नकद भुगतान करें। बुकिंग के समय कोई पैसा नहीं लिया गया।",
                                 fontSize = 11.sp,
                                 color = TextSecondary
                             )
