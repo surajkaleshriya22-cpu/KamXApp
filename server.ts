@@ -3795,7 +3795,7 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
       const validUnits = ['per_visit','per_point','per_piece','per_hour','per_day','per_sqft','per_kg','per_km','per_trip','per_job','quote'];
       const selectedService = INITIAL_SERVICES.find((item) => item.id === serviceId && item.category === serviceCategory);
       const serviceExists = Boolean(selectedService);
-      const expectedUnit = selectedService ? getBillingProfile(selectedService).unit : null;
+      const expectedUnit = selectedService ? (getBillingProfile(selectedService).unit === 'quote' ? 'per_job' : getBillingProfile(selectedService).unit) : null;
       if (typeof state !== 'string' || !state.trim() || typeof district !== 'string' || !district.trim() ||
           typeof serviceCategory !== 'string' || !serviceCategory.trim() || typeof serviceId !== 'string' || !serviceId.trim() ||
           !serviceExists || !validUnits.includes(unit) || unit !== expectedUnit ||
@@ -3873,10 +3873,10 @@ app.patch('/api/admin/rate-cards/:rateCardId', authenticateFirebaseUser, require
         const service = INITIAL_SERVICES.find((item) => item.id === card.serviceId && item.category === card.serviceCategory);
         const fixedRate = Number(card.rate ?? (Number(card.minimumRate) === Number(card.maximumRate) ? card.minimumRate : NaN));
         const validUnits: BillingUnit[] = ['per_visit','per_point','per_piece','per_hour','per_day','per_sqft','per_kg','per_km','per_trip','per_job','quote'];
-        if (!service || !validUnits.includes(card.unit) || getBillingProfile(service).unit !== card.unit ||
+        if (!service || !validUnits.includes(card.unit) || (getBillingProfile(service).unit === 'quote' ? 'per_job' : getBillingProfile(service).unit) !== card.unit ||
             !String(card.state || '').trim() || !String(card.district || '').trim() ||
             !Number.isFinite(fixedRate) || fixedRate <= 0 || !String(card.sourceName || '').trim() ||
-            !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(card.effectiveFrom || '')) ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(String(card.effectiveFrom || '')) ||
             (card.effectiveTo && String(card.effectiveTo) < String(card.effectiveFrom))) {
           return res.status(409).json({ success: false, error: 'This rate card is incomplete or does not match the catalogue billing unit. Edit and correct it before approval.' });
         }
@@ -3885,7 +3885,7 @@ app.patch('/api/admin/rate-cards/:rateCardId', authenticateFirebaseUser, require
     } else if (body.action === 'edit') {
       const fixedRate = Number(body.rate), charge = Number(body.minimumCharge), fee = Number(body.baseFee || 0);
       const editedService = INITIAL_SERVICES.find((item) => item.id === body.serviceId && item.category === body.serviceCategory);
-      if (!editedService || getBillingProfile(editedService).unit !== body.unit) return res.status(400).json({ success: false, error: 'Selected work item and billing unit do not match the catalogue.' });
+      if (!editedService || (getBillingProfile(editedService).unit === 'quote' ? 'per_job' : getBillingProfile(editedService).unit) !== body.unit) return res.status(400).json({ success: false, error: 'Selected work item and billing unit do not match the catalogue.' });
       if (![fixedRate,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || fixedRate <= 0 ||
           typeof body.effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.effectiveFrom) ||
           typeof body.state !== 'string' || !body.state.trim() || typeof body.district !== 'string' || !body.district.trim() ||
