@@ -92,6 +92,7 @@ fun ServiceBookingScreen(
     var customerQuote by remember { mutableStateOf<com.kamxapp.app.viewmodel.CustomerBookingQuote?>(null) }
     var quoteLoading by remember { mutableStateOf(false) }
         var quoteError by remember { mutableStateOf<String?>(null) }
+    var paymentMethod by remember { mutableStateOf("cash") }
     var pendingBookingId by remember { mutableStateOf<String?>(null) }
     var locationMessage by remember { mutableStateOf<String?>(null) }
     var customerLatitude by remember { mutableStateOf<Double?>(null) }
@@ -286,7 +287,7 @@ fun ServiceBookingScreen(
                                             quantity = quantityValue!!,
                                             customerLatitude = customerLatitude,
                                             customerLongitude = customerLongitude,
-                                            paymentMethod = "cash",
+                                            paymentMethod = paymentMethod,
                                             priceConsentAccepted = false,
                                             acceptedQuoteMinimum = customerQuote?.minimum ?: 0.0,
                                             acceptedQuoteMaximum = customerQuote?.maximum ?: 0.0
@@ -627,6 +628,35 @@ fun ServiceBookingScreen(
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
+                    Text(
+                        if (isEnglish) "Choose how you prefer to pay after the work is completed." else "काम पूरा होने के बाद आप किस तरीके से भुगतान करना चाहेंगे?",
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = paymentMethod == "cash",
+                            onClick = { paymentMethod = "cash" },
+                            label = { Text(if (isEnglish) "Cash" else "नकद") }
+                        )
+                        FilterChip(
+                            selected = paymentMethod == "upi",
+                            onClick = { paymentMethod = "upi" },
+                            label = { Text("UPI") }
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = paymentMethod == "card",
+                            onClick = { paymentMethod = "card" },
+                            label = { Text(if (isEnglish) "Card" else "कार्ड") }
+                        )
+                        FilterChip(
+                            selected = paymentMethod == "netbanking",
+                            onClick = { paymentMethod = "netbanking" },
+                            label = { Text(if (isEnglish) "Net Banking" else "नेट बैंकिंग") }
+                        )
+                    }
                 }
             }
 
