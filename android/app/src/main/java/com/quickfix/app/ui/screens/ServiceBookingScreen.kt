@@ -12,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.*
-import androidx.lifecycle.lifecycleScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,8 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.kamxapp.app.viewmodel.QuickFixViewModel
-import com.razorpay.Checkout
-import org.json.JSONObject
 
 private val BrandBlue = Color(0xFF2563EB)
 private val DeepNavy = Color(0xFF0F172A)
@@ -98,7 +95,6 @@ fun ServiceBookingScreen(
     var customerQuote by remember { mutableStateOf<com.kamxapp.app.viewmodel.CustomerBookingQuote?>(null) }
     var quoteLoading by remember { mutableStateOf(false) }
         var quoteError by remember { mutableStateOf<String?>(null) }
-    var paymentMethod by remember { mutableStateOf("cash") }
     var pendingBookingId by remember { mutableStateOf<String?>(null) }
     var locationMessage by remember { mutableStateOf<String?>(null) }
     var customerLatitude by remember { mutableStateOf<Double?>(null) }
@@ -304,12 +300,10 @@ fun ServiceBookingScreen(
                                             popUpTo("customer_home")
                                         }
                                     } catch (error: Exception) {
-                                        waitingForPayment = false
-                                        CustomerBookingPaymentResult.callback = null
                                         bookingError = error.localizedMessage
                                             ?: "Booking could not be saved. Please sign in and try again."
                                     } finally {
-                                        if (!waitingForPayment) isBooking = false
+                                        isBooking = false
                                     }
                                 }
                             }
@@ -320,7 +314,7 @@ fun ServiceBookingScreen(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
-                            if (isBooking) "बुकिंग भेज रहे हैं..." else if (paymentMethod != "cash") { if (pendingBookingId != null) "Online भुगतान दोबारा करें →" else "बुक करें और Online भुगतान करें →" } else "बुकिंग अनुरोध भेजें →",
+                            if (isBooking) "बुकिंग भेज रहे हैं..." else "बुकिंग अनुरोध भेजें →",
                             fontWeight = FontWeight.Bold
                         )
                     }
