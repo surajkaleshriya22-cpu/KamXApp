@@ -1525,45 +1525,55 @@ fun RatesTab(
                     if (card.notes.isNotBlank()) Text(card.notes, fontSize = 10.sp, color = TextSecondary)
                     if (card.approvalStatus != "retired") {
                         Text(
-                            if (isEnglish) "Enter a signed percentage: + increases, - decreases." else "प्रतिशत लिखें: + से रेट बढ़ेगा, − से रेट घटेगा।",
-                            fontSize = 11.sp, color = TextSecondary
+                            if (isEnglish) "Change the rate easily:" else "रेट आसानी से बदलें:",
+                            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary
                         )
                         OutlinedTextField(
                             value = adjustment,
-                            onValueChange = { raw ->
-                                val cleaned = raw.filterIndexed { index, char ->
-                                    char.isDigit() || char == '.' || (char == '-' && index == 0)
-                                }.take(8)
-                                adjustment = cleaned
-                            },
-                            label = { Text(if (isEnglish) "Change % (e.g. 13 or -10)" else "कितना बदलाव? (जैसे 13 या -10)") },
+                            onValueChange = { raw -> adjustment = raw.filter { it.isDigit() || it == '.' }.take(6) },
+                            label = { Text(if (isEnglish) "Enter percentage (e.g. 10)" else "कितने प्रतिशत? (जैसे 10)") },
                             suffix = { Text("%") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                         val changeAmount = adjustment.toDoubleOrNull()
-                        val validAdjustment = changeAmount != null && changeAmount.isFinite() && changeAmount in -100.0..500.0
-                        if (card.rate > 0.0 && validAdjustment) {
-                            val previewRate = card.rate * (1.0 + changeAmount!! / 100.0)
+                        val validDecrease = changeAmount != null && changeAmount.isFinite() && changeAmount in 0.0..100.0
+                        val validIncrease = changeAmount != null && changeAmount.isFinite() && changeAmount in 0.0..500.0
+                        if (card.rate > 0.0 && changeAmount != null) {
+                            val decreasePreview = card.rate * (1.0 - changeAmount.coerceIn(0.0, 100.0) / 100.0)
+                            val increasePreview = card.rate * (1.0 + changeAmount.coerceIn(0.0, 500.0) / 100.0)
                             Text(
-                                (if (isEnglish) "Preview after save: " else "सेव करने पर नया रेट: ") +
-                                    "₹" + String.format(java.util.Locale.US, "%.2f", previewRate) + " / ${card.unit}",
-                                fontSize = 13.sp, fontWeight = FontWeight.Bold, color = BrandBlue
+                                (if (isEnglish) "After decrease: " else "घटाने पर: ") + "₹" + String.format(java.util.Locale.US, "%.2f", decreasePreview) +
+                                    "   |   " + (if (isEnglish) "After increase: " else "बढ़ाने पर: ") + "₹" + String.format(java.util.Locale.US, "%.2f", increasePreview),
+                                fontSize = 11.sp, color = BrandBlue
                             )
                         } else if (card.rate <= 0.0) {
                             Text(
-                                if (isEnglish) "Edit this legacy range and save one fixed rate before applying a percentage." else "प्रतिशत बदलने से पहले Edit में एक तय रेट सेव करें।",
+                                if (isEnglish) "Edit and save one fixed rate first." else "पहले Edit में एक तय रेट सेव करें।",
                                 fontSize = 10.sp, color = Color(0xFFB45309)
                             )
                         }
-                        Button(
-                            onClick = { onApplyAdjustment(card.id, adjustment) },
-                            enabled = card.rate > 0.0 && validAdjustment,
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(if (isEnglish) "Apply percentage" else "प्रतिशत लागू करें")
+                            OutlinedButton(
+                                onClick = { onApplyAdjustment(card.id, "-${adjustment}") },
+                                enabled = card.rate > 0.0 && validDecrease,
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDC2626))
+                            ) {
+                                Text(if (isEnglish) "Decrease" else "घटाएँ")
+                            }
+                            Button(
+                                onClick = { onApplyAdjustment(card.id, adjustment) },
+                                enabled = card.rate > 0.0 && validIncrease,
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669))
+                            ) {
+                                Text(if (isEnglish) "Increase" else "बढ़ाएँ")
+                            }
                         }
                     }
                     if (card.approvalStatus == "draft") {
