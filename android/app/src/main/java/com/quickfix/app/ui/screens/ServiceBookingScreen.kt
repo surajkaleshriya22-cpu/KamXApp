@@ -277,8 +277,8 @@ fun ServiceBookingScreen(
                                 }
                             } else if (address.isBlank()) {
                                 bookingError = if (isEnglish) "Please enter the complete address." else "कृपया पूरा पता लिखें।"
-                            } else if (state.isBlank() || district.isBlank() || tehsil.isBlank()) {
-                                bookingError = if (isEnglish) "Please enter state, district and tehsil." else "कृपया राज्य, जिला और तहसील भरें।"
+                            } else if (state.isBlank() || district.isBlank()) {
+                                bookingError = if (isEnglish) "Please confirm the state and district. Tehsil is optional when GPS cannot verify it." else "कृपया राज्य और जिला भरें। GPS से सही तहसील न मिले तो उसे खाली छोड़ सकते हैं।"
                             } else {
                                 isBooking = true
                                 bookingError = null
