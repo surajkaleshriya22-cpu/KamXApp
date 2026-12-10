@@ -1004,7 +1004,8 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       typeof customerLocation.longitude === 'number' && Number.isFinite(customerLocation.longitude) &&
       customerLocation.longitude >= -180 && customerLocation.longitude <= 180;
     const validServiceArea = serviceArea !== null && typeof serviceArea === 'object' && !Array.isArray(serviceArea) &&
-      ['state', 'district', 'tehsil'].every((key) => typeof serviceArea[key] === 'string' && serviceArea[key].trim().length > 0 && serviceArea[key].trim().length <= 100) &&
+      ['state', 'district'].every((key) => typeof serviceArea[key] === 'string' && serviceArea[key].trim().length > 0 && serviceArea[key].trim().length <= 100) &&
+      (serviceArea.tehsil === undefined || (typeof serviceArea.tehsil === 'string' && serviceArea.tehsil.trim().length <= 100)) &&
       ['stateCode', 'districtCode', 'tehsilCode'].every((key) => serviceArea[key] === undefined || (typeof serviceArea[key] === 'string' && serviceArea[key].trim().length <= 30)) &&
       (['stateCode', 'districtCode', 'tehsilCode'].every((key) => typeof serviceArea[key] === 'string' && serviceArea[key].trim().length > 0) ||
        ['stateCode', 'districtCode', 'tehsilCode'].every((key) => serviceArea[key] === undefined));
@@ -1014,7 +1015,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     const invalidFields: string[] = [];
     if (!validCustomerLocation) invalidFields.push('customerLocation');
     if (city !== undefined && (typeof city !== 'string' || city.trim().length > 100)) invalidFields.push('city');
-    if (!validServiceArea) invalidFields.push('serviceArea (state, district, tehsil)');
+    if (!validServiceArea) invalidFields.push('serviceArea (state and district required; tehsil optional)');
     if (!validLines) invalidFields.push('lineItems (service and quantity)');
     if (typeof scheduledDate !== 'string' || !isValidBookingDate(scheduledDate)) invalidFields.push('scheduledDate');
     if (typeof scheduledTimeSlot !== 'string' || !/^[\p{L}\p{N}\s:().,+-]{1,80}$/u.test(scheduledTimeSlot)) invalidFields.push('scheduledTimeSlot');
@@ -1151,7 +1152,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       scheduledTimeSlot,
       city: bookingCity,
       pincode: String(profile.pincode || '').slice(0, 12),
-      serviceArea: { state: serviceArea.state.trim(), district: serviceArea.district.trim(), tehsil: serviceArea.tehsil.trim(), stateKey: serviceAreaKey(serviceArea.state), districtKey: serviceAreaKey(serviceArea.district) },
+      serviceArea: { state: serviceArea.state.trim(), district: serviceArea.district.trim(), tehsil: typeof serviceArea.tehsil === 'string' ? serviceArea.tehsil.trim() : '', stateKey: serviceAreaKey(serviceArea.state), districtKey: serviceAreaKey(serviceArea.district) },
       ...(customerLocation ? { customerLocation: { latitude: customerLocation.latitude, longitude: customerLocation.longitude, capturedAt: FieldValue.serverTimestamp() } } : {}),
       quantity: primary.quantity,
       billingUnit: primary.billing.unit,
