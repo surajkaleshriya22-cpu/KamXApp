@@ -11,6 +11,14 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import com.razorpay.Checkout
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +41,12 @@ private val CardBg = Color(0xFFFFFFFF)
 private val TextPrimary = Color(0xFF0F172A)
 private val TextSecondary = Color(0xFF64748B)
 
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LiveTrackingScreen(
@@ -45,6 +59,8 @@ fun LiveTrackingScreen(
     val customerStartOtps by viewModel.customerStartOtps.collectAsState()
     val partnerLiveLocations by viewModel.partnerLiveLocations.collectAsState()
     val booking = bookings.find { it.id == bookingId }
+    var paymentInProgress by remember(bookingId) { mutableStateOf(false) }
+    var paymentMessage by remember(bookingId) { mutableStateOf<String?>(null) }
     val partnerAssigned = booking != null && (booking.technicianUid.isNotBlank() || !booking.technicianName.isNullOrBlank() || booking.status in listOf("assigned", "technician_en_route", "in_progress", "completed"))
     LaunchedEffect(booking?.id, booking?.status) {
         if (booking != null && booking.status in listOf("assigned", "technician_en_route")) viewModel.loadCustomerStartOtp(booking.id)
@@ -340,13 +356,83 @@ fun LiveTrackingScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("View service address on map")
                         }
-                        Text(
-                            if (booking.paymentStatus == "paid") "Payment confirmed: ₹${booking.totalAmount}"
-                            else "Payment is not collected in this tracking screen. Final amount must be confirmed before service.",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = TextSecondary
-                        )
+                        if (booking.status == "completed" && booking.paymentStatus != "paid" && booking.totalAmount > 0) {
+                            Divider(color = Color(0xFFE2E8F0))
+                            Text("अंतिम बिल / Final bill", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
+                            Text("₹${booking.totalAmount}", fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, color = BrandBlue)
+                            Text(
+                                "काम पूरा हो चुका है। अब आप UPI से भुगतान कर सकते हैं, या Channel Partner को Cash दे सकते हैं। बुकिंग के समय कोई भुगतान नहीं लिया गया।",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                            Button(
+                                onClick = {
+                                    if (paymentInProgress) return@Button
+                                    val activity = context.findActivity()
+                                    val lifecycleOwner = activity as? LifecycleOwner
+                                    if (activity == null || lifecycleOwner == null) {
+                                        paymentMessage = "भुगतान स्क्रीन नहीं खुल सकी। कृपया ऐप दोबारा खोलें।"
+                                        return@Button
+                                    }
+                                    paymentInProgress = true
+                                    paymentMessage = null
+                                    lifecycleOwner.lifecycleScope.launch {
+                                        try {
+                                            val order = createCustomerBookingPaymentOrder(booking.id)
+                                            val options = JSONObject().apply {
+                                                put("name", "KamXApp")
+                                                put("description", "Completed service payment")
+                                                put("order_id", order.orderId)
+                                                put("currency", order.currency)
+                                                put("amount", order.amountPaise)
+                                                put("method", JSONObject().put("upi", 1).put("card", 0).put("netbanking", 0).put("wallet", 0))
+                                                put("theme", JSONObject().put("color", "#2563EB"))
+                                                put("prefill", JSONObject())
+                                                put("notes", JSONObject().put("bookingId", booking.id))
+                                            }
+                                            val checkout = Checkout()
+                                            checkout.setKeyID(order.keyId)
+                                            CustomerBookingPaymentResult.callback = { paymentId, paidOrderId, signature, failure ->
+                                                lifecycleOwner.lifecycleScope.launch {
+                                                    try {
+                                                        if (failure != null || paymentId.isNullOrBlank() || paidOrderId != order.orderId || signature.isNullOrBlank()) {
+                                                            paymentMessage = failure ?: "भुगतान की पुष्टि नहीं मिली। बुकिंग unpaid रहेगी।"
+                                                        } else {
+                                                            verifyCustomerBookingPayment(booking.id, paidOrderId, paymentId, signature)
+                                                            paymentMessage = "भुगतान सर्वर से सत्यापित हो गया।"
+                                                        }
+                                                    } catch (error: Exception) {
+                                                        paymentMessage = error.localizedMessage ?: "भुगतान सत्यापित नहीं हो सका।"
+                                                    } finally {
+                                                        paymentInProgress = false
+                                                    }
+                                                }
+                                            }
+                                            checkout.open(activity, options)
+                                        } catch (error: Exception) {
+                                            CustomerBookingPaymentResult.callback = null
+                                            paymentMessage = error.localizedMessage ?: "भुगतान शुरू नहीं हो सका।"
+                                            paymentInProgress = false
+                                        }
+                                    }
+                                },
+                                enabled = !paymentInProgress,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
+                            ) {
+                                Text(if (paymentInProgress) "भुगतान शुरू हो रहा है..." else "काम पूरा हुआ — UPI से भुगतान करें")
+                            }
+                            paymentMessage?.let { Text(it, fontSize = 11.sp, color = if (booking.paymentStatus == "paid") Color(0xFF15803D) else TextSecondary) }
+                        } else {
+                            Text(
+                                if (booking.paymentStatus == "paid") "Payment confirmed: ₹${booking.totalAmount}"
+                                else if (booking.status == "completed") "काम पूरा हुआ। अंतिम बिल उपलब्ध नहीं है; Admin से संपर्क करें।"
+                                else "काम पूरा होने के बाद ही भुगतान होगा। अभी कोई भुगतान नहीं करना है।",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextSecondary
+                            )
+                        }
                     }
                 }
 
