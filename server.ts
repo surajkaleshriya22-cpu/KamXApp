@@ -1270,7 +1270,8 @@ app.post('/api/payments/razorpay/orders', authenticateFirebaseUser, async (req: 
     if (!snap.exists) return res.status(404).json({success:false,error:'Booking not found.'});
     const b = snap.data()!;
     if (b.customerUid !== uid) return res.status(403).json({success:false,error:'Booking ownership check failed.'});
-    if (!['upi', 'card', 'netbanking'].includes(b.paymentMethod) || b.status !== 'requested' || b.paymentStatus !== 'pending') return res.status(409).json({success:false,error:'Booking is not eligible for online payment.'});
+    if (b.status !== 'completed' || b.paymentStatus !== 'pending') return res.status(409).json({success:false,error:'Payment is available only after the service is completed and while the booking remains unpaid.'});
+    if (!['cash', 'upi', 'card', 'netbanking'].includes(b.paymentMethod)) return res.status(409).json({success:false,error:'Booking payment record is invalid.'});
     if (b.pricingStatus !== 'estimated_from_approved_rate_card' || !b.rateCardId) return res.status(409).json({success:false,error:'Payment requires an approved local rate card.'});
     const rupees = Number(b.totalAmount), paise = Math.round(rupees * 100);
     if (!Number.isFinite(rupees) || paise < 100 || paise > 100000000 || Math.abs(paise / 100 - rupees) > 0.000001) return res.status(409).json({success:false,error:'Approved booking amount is invalid.'});
@@ -1322,16 +1323,17 @@ app.post('/api/payments/razorpay/verify', authenticateFirebaseUser, async (req: 
     const db=getFirestore(firebaseAdminApp), ref=db.collection('bookings').doc(bookingId), snap=await ref.get();
     if (!snap.exists || snap.data()?.customerUid!==uid) return res.status(404).json({success:false,error:'Booking not found.'});
     const b=snap.data()!;
+    if (b.status !== 'completed') return res.status(409).json({success:false,error:'Payment can be verified only after service completion.'});
     if (b.paymentOrderId!==orderId || b.paymentProvider!=='razorpay' || b.paymentOrderCurrency!=='INR') return res.status(409).json({success:false,error:'Order does not match booking.'});
     const response=await razorpayFetch('https://api.razorpay.com/v1/payments/'+encodeURIComponent(paymentId),cfg);
     const p=await response.json().catch(()=>({})) as any;
     if (!response.ok || p.order_id!==orderId || p.status!=='captured' || p.currency!=='INR' || p.amount!==b.paymentOrderAmount) return res.status(409).json({success:false,error:'Gateway has not confirmed the exact captured amount.'});
     await db.runTransaction(async tx=>{
       const fresh=await tx.get(ref);
-      if (!fresh.exists || fresh.data()?.customerUid!==uid || fresh.data()?.paymentOrderId!==orderId) throw new Error('BOOKING_CHANGED');
+      if (!fresh.exists || fresh.data()?.customerUid!==uid || fresh.data()?.status!=='completed' || fresh.data()?.paymentOrderId!==orderId) throw new Error('BOOKING_CHANGED');
       if (isConflictingPaidPayment(fresh.data()?.paymentStatus, fresh.data()?.paymentId, paymentId)) throw new Error('BOOKING_PAYMENT_CONFLICT');
       if (fresh.data()?.paymentStatus==='paid') return;
-      tx.update(ref,{paymentStatus:'paid',escrowStatus:'not_funded',paymentId,paymentCapturedAt:FieldValue.serverTimestamp(),paymentUpdatedAt:FieldValue.serverTimestamp()});
+      tx.update(ref,{paymentStatus:'paid',paymentMethod:'upi',escrowStatus:'not_funded',paymentId,paymentCapturedAt:FieldValue.serverTimestamp(),paymentUpdatedAt:FieldValue.serverTimestamp()});
     });
     return res.json({success:true,paymentStatus:'paid'});
   } catch(e) {
