@@ -12,14 +12,10 @@ import androidx.compose.material3.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.*
-import androidx.lifecycle.lifecycleScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.webkit.WebView
@@ -43,20 +39,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.kamxapp.app.viewmodel.QuickFixViewModel
-import com.razorpay.Checkout
-import org.json.JSONObject
 
 private val BrandBlue = Color(0xFF2563EB)
 private val DeepNavy = Color(0xFF0F172A)
 private val CardBg = Color(0xFFFFFFFF)
 private val TextPrimary = Color(0xFF0F172A)
 private val TextSecondary = Color(0xFF64748B)
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -283,7 +271,6 @@ fun ServiceBookingScreen(
                                 isBooking = true
                                 bookingError = null
                                 scope.launch {
-                                    var waitingForPayment = false
                                     try {
                                         val bookingId = pendingBookingId ?: viewModel.createBooking(
                                             serviceId = service.id,
@@ -300,68 +287,21 @@ fun ServiceBookingScreen(
                                             quantity = quantityValue!!,
                                             customerLatitude = customerLatitude,
                                             customerLongitude = customerLongitude,
-                                            paymentMethod = "cash",
+                                            paymentMethod = paymentMethod,
                                             priceConsentAccepted = false,
                                             acceptedQuoteMinimum = customerQuote?.minimum ?: 0.0,
                                             acceptedQuoteMaximum = customerQuote?.maximum ?: 0.0
                                         ).id.also { pendingBookingId = it }
-                                        if (paymentMethod == "cash") {
-                                            navController.navigate("live_tracking/$bookingId") {
-                                                popUpTo("customer_home")
-                                            }
-                                        } else {
-                                            val order = createCustomerBookingPaymentOrder(bookingId)
-                                            val activity = context.findActivity()
-                                                ?: throw IllegalStateException("Payment screen could not be opened. Please reopen KamXApp.")
-                                            val lifecycleOwner = activity as? androidx.lifecycle.LifecycleOwner
-                                                ?: throw IllegalStateException("Payment screen lifecycle is unavailable. Please reopen KamXApp.")
-                                            val options = JSONObject().apply {
-                                                put("name", "KamXApp")
-                                                put("description", "Service booking payment")
-                                                put("order_id", order.orderId)
-                                                put("currency", order.currency)
-                                                put("amount", order.amountPaise)
-                                                put("method", JSONObject().put("upi", if (paymentMethod == "upi") 1 else 0).put("card", if (paymentMethod == "card") 1 else 0).put("netbanking", if (paymentMethod == "netbanking") 1 else 0).put("wallet", 0))
-                                                put("theme", JSONObject().put("color", "#2563EB"))
-                                                put("prefill", JSONObject())
-                                                put("notes", JSONObject().put("bookingId", bookingId))
-                                            }
-                                            val checkout = Checkout()
-                                            checkout.setKeyID(order.keyId)
-                                            CustomerBookingPaymentResult.callback = { paymentId, paidOrderId, signature, failure ->
-                                                lifecycleOwner.lifecycleScope.launch {
-                                                    try {
-                                                        if (failure != null || paymentId.isNullOrBlank() || paidOrderId != order.orderId || signature.isNullOrBlank()) {
-                                                            bookingError = failure ?: "Online payment response incomplete. Booking remains unpaid."
-                                                        } else {
-                                                            verifyCustomerBookingPayment(bookingId, paidOrderId, paymentId, signature)
-                                                            navController.navigate("live_tracking/$bookingId") {
-                                                                popUpTo("customer_home")
-                                                            }
-                                                        }
-                                                    } catch (verifyError: Exception) {
-                                                        bookingError = verifyError.localizedMessage
-                                                            ?: "Payment verification pending. Booking remains unpaid until server confirms it."
-                                                    } finally {
-                                                        isBooking = false
-                                                    }
-                                                }
-                                            }
-                                            waitingForPayment = true
-                                            checkout.open(activity, options)
-                                            return@launch
+                                        // Booking only creates a service request. No payment order or checkout
+                                        // may be opened until the service is completed and the final bill is confirmed.
+                                        navController.navigate("live_tracking/$bookingId") {
+                                            popUpTo("customer_home")
                                         }
-                                    } catch (cancelled: CancellationException) {
-                                        waitingForPayment = false
-                                        CustomerBookingPaymentResult.callback = null
-                                        throw cancelled
                                     } catch (error: Exception) {
-                                        waitingForPayment = false
-                                        CustomerBookingPaymentResult.callback = null
                                         bookingError = error.localizedMessage
                                             ?: "Booking could not be saved. Please sign in and try again."
                                     } finally {
-                                        if (!waitingForPayment) isBooking = false
+                                        isBooking = false
                                     }
                                 }
                             }
@@ -372,7 +312,7 @@ fun ServiceBookingScreen(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
-                            if (isBooking) "बुकिंग भेज रहे हैं..." else if (paymentMethod != "cash") { if (pendingBookingId != null) "Online भुगतान दोबारा करें →" else "बुक करें और Online भुगतान करें →" } else "बुकिंग अनुरोध भेजें →",
+                            if (isBooking) "बुकिंग भेज रहे हैं..." else "बुकिंग अनुरोध भेजें →",
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -688,6 +628,35 @@ fun ServiceBookingScreen(
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
+                    Text(
+                        if (isEnglish) "Choose how you prefer to pay after the work is completed." else "काम पूरा होने के बाद आप किस तरीके से भुगतान करना चाहेंगे?",
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = paymentMethod == "cash",
+                            onClick = { paymentMethod = "cash" },
+                            label = { Text(if (isEnglish) "Cash" else "नकद") }
+                        )
+                        FilterChip(
+                            selected = paymentMethod == "upi",
+                            onClick = { paymentMethod = "upi" },
+                            label = { Text("UPI") }
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = paymentMethod == "card",
+                            onClick = { paymentMethod = "card" },
+                            label = { Text(if (isEnglish) "Card" else "कार्ड") }
+                        )
+                        FilterChip(
+                            selected = paymentMethod == "netbanking",
+                            onClick = { paymentMethod = "netbanking" },
+                            label = { Text(if (isEnglish) "Net Banking" else "नेट बैंकिंग") }
+                        )
+                    }
                 }
             }
 
