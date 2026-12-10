@@ -360,12 +360,24 @@ fun LiveTrackingScreen(
                             Divider(color = Color(0xFFE2E8F0))
                             Text("अंतिम बिल / Final bill", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
                             Text("₹${booking.totalAmount}", fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, color = BrandBlue)
+                            val selectedPaymentMethod = booking.paymentMethod.trim().lowercase().ifBlank { "cash" }
+                            val onlinePaymentSelected = selectedPaymentMethod in setOf("upi", "card", "netbanking")
+                            val paymentMethodLabel = when (selectedPaymentMethod) {
+                                "upi" -> "UPI"
+                                "card" -> if (isEnglish) "Card" else "कार्ड"
+                                "netbanking" -> if (isEnglish) "Net Banking" else "नेट बैंकिंग"
+                                else -> if (isEnglish) "Cash" else "नकद"
+                            }
                             Text(
-                                "काम पूरा हो चुका है। अब आप UPI से भुगतान कर सकते हैं, या Channel Partner को Cash दे सकते हैं। बुकिंग के समय कोई भुगतान नहीं लिया गया।",
+                                if (onlinePaymentSelected) {
+                                    if (isEnglish) "Service completed. Pay the final bill using $paymentMethodLabel now. No payment was taken at booking." else "काम पूरा हो चुका है। अब अंतिम बिल का भुगतान $paymentMethodLabel से करें। बुकिंग के समय कोई पैसा नहीं लिया गया।"
+                                } else {
+                                    if (isEnglish) "Service completed. Please pay the Channel Partner in cash. No payment was taken at booking." else "काम पूरा हो चुका है। कृपया Channel Partner को नकद भुगतान करें। बुकिंग के समय कोई पैसा नहीं लिया गया।"
+                                },
                                 fontSize = 11.sp,
                                 color = TextSecondary
                             )
-                            Button(
+                            if (onlinePaymentSelected) Button(
                                 onClick = {
                                     if (paymentInProgress) return@Button
                                     val activity = context.findActivity()
@@ -385,7 +397,7 @@ fun LiveTrackingScreen(
                                                 put("order_id", order.orderId)
                                                 put("currency", order.currency)
                                                 put("amount", order.amountPaise)
-                                                put("method", JSONObject().put("upi", 1).put("card", 0).put("netbanking", 0).put("wallet", 0))
+                                                put("method", JSONObject().put("upi", if (selectedPaymentMethod == "upi") 1 else 0).put("card", if (selectedPaymentMethod == "card") 1 else 0).put("netbanking", if (selectedPaymentMethod == "netbanking") 1 else 0).put("wallet", 0))
                                                 put("theme", JSONObject().put("color", "#2563EB"))
                                                 put("prefill", JSONObject())
                                                 put("notes", JSONObject().put("bookingId", booking.id))
@@ -420,7 +432,7 @@ fun LiveTrackingScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
                             ) {
-                                Text(if (paymentInProgress) "भुगतान शुरू हो रहा है..." else "काम पूरा हुआ — UPI से भुगतान करें")
+                                Text(if (paymentInProgress) "भुगतान शुरू हो रहा है..." else if (isEnglish) "Pay completed service — $paymentMethodLabel" else "काम पूरा हुआ — $paymentMethodLabel से भुगतान करें")
                             }
                             paymentMessage?.let { Text(it, fontSize = 11.sp, color = if (booking.paymentStatus == "paid") Color(0xFF15803D) else TextSecondary) }
                         } else {
