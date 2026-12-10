@@ -596,7 +596,8 @@ class QuickFixViewModel : ViewModel() {
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
-                "${kotlin.math.abs(percent).toInt()}% rate ${if (percent < 0) "decrease" else if (percent > 0) "increase" else "reset"} saved. New quotes use the adjusted fixed rate; existing bookings stay unchanged."
+                val effectiveRate = card.rate * (1.0 + percent / 100.0)
+                "${if (percent < 0) "Rate decreased" else if (percent > 0) "Rate increased" else "Rate reset"} and saved in Firestore. Base: ₹${"%.2f".format(java.util.Locale.US, card.rate)}; applied rate: ₹${"%.2f".format(java.util.Locale.US, effectiveRate)} (${if (percent > 0) "+" else ""}${"%.1f".format(java.util.Locale.US, percent)}%). New quotes use this rate; existing bookings stay unchanged."
             }.onSuccess { _rateCardActionStatus.value = it }
              .onFailure { _rateCardActionStatus.value = it.localizedMessage ?: "Rate adjustment failed." }
         }
