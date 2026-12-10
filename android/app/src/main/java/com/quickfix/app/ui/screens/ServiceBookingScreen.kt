@@ -52,12 +52,6 @@ private val CardBg = Color(0xFFFFFFFF)
 private val TextPrimary = Color(0xFF0F172A)
 private val TextSecondary = Color(0xFF64748B)
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ServiceBookingScreen(
@@ -283,7 +277,6 @@ fun ServiceBookingScreen(
                                 isBooking = true
                                 bookingError = null
                                 scope.launch {
-                                    var waitingForPayment = false
                                     try {
                                         val bookingId = pendingBookingId ?: viewModel.createBooking(
                                             serviceId = service.id,
@@ -305,56 +298,11 @@ fun ServiceBookingScreen(
                                             acceptedQuoteMinimum = customerQuote?.minimum ?: 0.0,
                                             acceptedQuoteMaximum = customerQuote?.maximum ?: 0.0
                                         ).id.also { pendingBookingId = it }
-                                        if (paymentMethod == "cash") {
-                                            navController.navigate("live_tracking/$bookingId") {
-                                                popUpTo("customer_home")
-                                            }
-                                        } else {
-                                            val order = createCustomerBookingPaymentOrder(bookingId)
-                                            val activity = context.findActivity()
-                                                ?: throw IllegalStateException("Payment screen could not be opened. Please reopen KamXApp.")
-                                            val lifecycleOwner = activity as? androidx.lifecycle.LifecycleOwner
-                                                ?: throw IllegalStateException("Payment screen lifecycle is unavailable. Please reopen KamXApp.")
-                                            val options = JSONObject().apply {
-                                                put("name", "KamXApp")
-                                                put("description", "Service booking payment")
-                                                put("order_id", order.orderId)
-                                                put("currency", order.currency)
-                                                put("amount", order.amountPaise)
-                                                put("method", JSONObject().put("upi", if (paymentMethod == "upi") 1 else 0).put("card", if (paymentMethod == "card") 1 else 0).put("netbanking", if (paymentMethod == "netbanking") 1 else 0).put("wallet", 0))
-                                                put("theme", JSONObject().put("color", "#2563EB"))
-                                                put("prefill", JSONObject())
-                                                put("notes", JSONObject().put("bookingId", bookingId))
-                                            }
-                                            val checkout = Checkout()
-                                            checkout.setKeyID(order.keyId)
-                                            CustomerBookingPaymentResult.callback = { paymentId, paidOrderId, signature, failure ->
-                                                lifecycleOwner.lifecycleScope.launch {
-                                                    try {
-                                                        if (failure != null || paymentId.isNullOrBlank() || paidOrderId != order.orderId || signature.isNullOrBlank()) {
-                                                            bookingError = failure ?: "Online payment response incomplete. Booking remains unpaid."
-                                                        } else {
-                                                            verifyCustomerBookingPayment(bookingId, paidOrderId, paymentId, signature)
-                                                            navController.navigate("live_tracking/$bookingId") {
-                                                                popUpTo("customer_home")
-                                                            }
-                                                        }
-                                                    } catch (verifyError: Exception) {
-                                                        bookingError = verifyError.localizedMessage
-                                                            ?: "Payment verification pending. Booking remains unpaid until server confirms it."
-                                                    } finally {
-                                                        isBooking = false
-                                                    }
-                                                }
-                                            }
-                                            waitingForPayment = true
-                                            checkout.open(activity, options)
-                                            return@launch
+                                        // Booking only creates a service request. No payment order or checkout
+                                        // may be opened until the service is completed and the final bill is confirmed.
+                                        navController.navigate("live_tracking/$bookingId") {
+                                            popUpTo("customer_home")
                                         }
-                                    } catch (cancelled: CancellationException) {
-                                        waitingForPayment = false
-                                        CustomerBookingPaymentResult.callback = null
-                                        throw cancelled
                                     } catch (error: Exception) {
                                         waitingForPayment = false
                                         CustomerBookingPaymentResult.callback = null
