@@ -1,30 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Wifi,
-  Signal,
-  Battery,
-  Smartphone,
-  Maximize2,
-  Code2,
-  Flame,
-  User,
-  Shield,
-  Wrench,
-  LogIn,
-  Lock
-} from 'lucide-react';
+import React from 'react';
+import { Code2, Flame, Lock, LogIn } from 'lucide-react';
 import { useQuickFix } from '../context/QuickFixContext';
 
 interface AndroidFrameProps {
   children: React.ReactNode;
 }
 
+/**
+ * Production web shell: render the same role experience as a full responsive app,
+ * not inside a decorative phone mockup or developer simulator frame.
+ */
 export const AndroidFrame: React.FC<AndroidFrameProps> = ({ children }) => {
   const {
     language,
     setLanguage,
-    viewMode,
-    setViewMode,
     activeRole,
     setActiveRole,
     setShowCodeInspector,
@@ -35,202 +24,113 @@ export const AndroidFrame: React.FC<AndroidFrameProps> = ({ children }) => {
     isAuthenticated
   } = useQuickFix();
 
-  const [currentTime, setCurrentTime] = useState('09:41');
-
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      const hours = now.getHours().toString().padStart(2, '0');
-      const minutes = now.getMinutes().toString().padStart(2, '0');
-      setCurrentTime(`${hours}:${minutes}`);
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
   const handleRoleSwitch = (role: 'customer' | 'technician' | 'admin') => {
-    // If switching to admin or partner, and current user has a different role, we can allow preview or open auth
     setActiveRole(role);
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col font-sans">
-      {/* Top Universal Control Bar */}
-      <header className="bg-slate-950 border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-50">
-        <div className="flex items-center gap-3">
-          <img src="/brand/kamxapp-logo.svg" alt="KamXApp — हर काम का एक समाधान" className="h-11 w-auto max-w-[190px] rounded-sm bg-white object-contain" />
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-white tracking-tight text-sm">Make Life Easy with KamXApp</span>
-              <span className="text-[11px] text-orange-300 font-medium">India</span>
-              <span className="text-[10px] bg-blue-950 text-blue-300 border border-blue-800 px-1.5 py-0.2 rounded font-mono hidden md:inline">
-                Firebase Auth & Firestore
-              </span>
+    <div className="min-h-screen min-h-[100dvh] bg-slate-50 text-slate-900 flex flex-col font-sans">
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 px-3 py-2 shadow-sm backdrop-blur-md sm:px-5">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-700 text-sm font-extrabold text-white shadow-sm">K</div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-extrabold tracking-tight text-slate-900">KamXApp</div>
+              <div className="hidden text-[10px] text-slate-500 sm:block">हर काम का एक समाधान</div>
             </div>
-            <p className="text-[11px] text-slate-400 hidden sm:block">{language === 'hi' ? 'घरेलू सेवा मार्केटप्लेस' : 'Home Service Marketplace'} · MVVM Jetpack Compose</p>
           </div>
-        </div>
 
-        {/* Dashboard Switcher Pill Bar */}
-        <div className="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
-          <button
-            onClick={() => handleRoleSwitch('customer')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
-              activeRole === 'customer'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            {language === 'hi' ? 'ग्राहक ऐप' : 'Customer App'}
-          </button>
-          <button
-            onClick={() => handleRoleSwitch('technician')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
-              activeRole === 'technician'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            {language === 'hi' ? 'चैनल पार्टनर' : 'Channel Partner'}
-          </button>
-          <button
-            onClick={() => handleRoleSwitch('admin')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 ${
-              activeRole === 'admin'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Lock className="w-3 h-3 text-amber-400" />
-            <span>{currentUser?.role === 'admin' ? (language === 'hi' ? 'एडमिन डैशबोर्ड' : 'Admin Dashboard') : (language === 'hi' ? 'एडमिन लॉगिन' : 'Admin HQ Lock')}</span>
-          </button>
-        </div>
+          <nav aria-label={language === 'hi' ? 'ऐप सेक्शन' : 'App sections'} className="order-3 flex w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 sm:order-none sm:w-auto">
+            <button
+              type="button"
+              onClick={() => handleRoleSwitch('customer')}
+              aria-current={activeRole === 'customer' ? 'page' : undefined}
+              className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:px-4 ${activeRole === 'customer' ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900'}`}
+            >
+              {language === 'hi' ? 'ग्राहक' : 'Customer'}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleSwitch('technician')}
+              aria-current={activeRole === 'technician' ? 'page' : undefined}
+              className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:px-4 ${activeRole === 'technician' ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900'}`}
+            >
+              {language === 'hi' ? 'चैनल पार्टनर' : 'Channel Partner'}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleSwitch('admin')}
+              aria-current={activeRole === 'admin' ? 'page' : undefined}
+              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:px-4 ${activeRole === 'admin' ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900'}`}
+            >
+              <Lock className="h-3 w-3" />
+              {currentUser?.role === 'admin'
+                ? (language === 'hi' ? 'एडमिन HQ' : 'Admin HQ')
+                : (language === 'hi' ? 'एडमिन' : 'Admin')}
+            </button>
+          </nav>
 
-        {/* One language switch for every web-app role and screen */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setLanguage(language === "hi" ? "en" : "hi")}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
-            aria-label={language === "hi" ? "Switch app to English" : "ऐप की भाषा हिंदी करें"}
-          >
-            {language === "hi" ? "हिंदी" : "English"}
-          </button>
-          {/* User Account / Auth Button */}
-          {isAuthenticated && currentUser ? (
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:ml-0 sm:gap-2">
             <button
-              onClick={() => setShowProfileDrawer(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 rounded-lg transition-colors"
-              title={language === 'hi' ? 'प्रोफ़ाइल और पते देखें' : 'View Profile and Addresses'}
+              type="button"
+              onClick={() => setLanguage(language === 'hi' ? 'en' : 'hi')}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              aria-label={language === 'hi' ? 'Switch app to English' : 'ऐप की भाषा हिंदी करें'}
             >
-              <div className="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center font-bold">
-                {currentUser.displayName.charAt(0)}
-              </div>
-              <span className="max-w-[90px] truncate hidden sm:inline">{currentUser.displayName.split(' ')[0]}</span>
-              <span className="text-[9px] bg-slate-800 text-slate-400 px-1 py-0.2 rounded uppercase">
-                {currentUser.role}
-              </span>
+              {language === 'hi' ? 'हिंदी' : 'English'}
             </button>
-          ) : (
-            <button
-              onClick={() => setShowAuthModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors shadow-xs"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>{language === 'hi' ? 'लॉगिन / रजिस्टर' : 'Sign In / Up'}</span>
-            </button>
+
+            {isAuthenticated && currentUser ? (
+              <button
+                type="button"
+                onClick={() => setShowProfileDrawer(true)}
+                className="flex max-w-[145px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                title={language === 'hi' ? 'प्रोफ़ाइल देखें' : 'View profile'}
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-700 text-[10px] font-bold text-white">
+                  {currentUser.displayName.charAt(0)}
+                </span>
+                <span className="truncate">{currentUser.displayName.split(' ')[0]}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(true)}
+                className="flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-800"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>{language === 'hi' ? 'लॉगिन' : 'Sign in'}</span>
+              </button>
+            )}
+          </div>
+
+          {import.meta.env.DEV && (
+            <div className="order-4 flex w-full items-center justify-end gap-2 border-t border-slate-100 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowFirebaseConfig(true)}
+                className="flex items-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-semibold text-amber-700 hover:bg-amber-50"
+              >
+                <Flame className="h-3.5 w-3.5" />
+                Firebase Setup
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCodeInspector(true)}
+                className="flex items-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50"
+              >
+                <Code2 className="h-3.5 w-3.5" />
+                Kotlin / Compose
+              </button>
+            </div>
           )}
-
-          {/* Firebase Guide Button */}
-          <button
-            onClick={() => setShowFirebaseConfig(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-950/80 text-amber-300 border border-amber-700/60 rounded-lg hover:bg-amber-900 transition-colors shadow-sm"
-            title={language === 'hi' ? 'Firebase कॉन्फ़िगरेशन और Firestore नियम देखें' : 'View Firebase Configuration, SHA-1 & Firestore Rules'}
-          >
-            <Flame className="w-3.5 h-3.5 fill-current" />
-            <span className="hidden md:inline">{language === 'hi' ? 'Firebase सेटअप' : 'Firebase Setup'}</span>
-          </button>
-
-          {/* Kotlin Code Button */}
-          <button
-            onClick={() => setShowCodeInspector(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-950 text-emerald-300 border border-emerald-700/60 rounded-lg hover:bg-emerald-900 transition-colors shadow-sm"
-            title={language === 'hi' ? 'Android सोर्स फ़ाइलें देखें' : 'Inspect Kotlin & Jetpack Compose Android Source Files'}
-          >
-            <Code2 className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Kotlin / Compose</span>
-            <span className="md:hidden">Kotlin</span>
-          </button>
-
-          {/* View mode toggle */}
-          <div className="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800">
-            <button
-              onClick={() => setViewMode('phone')}
-              className={`p-1.5 rounded-md transition-colors ${
-                viewMode === 'phone' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-              }`}
-              title={language === 'hi' ? 'मोबाइल दृश्य' : 'Android Phone Mockup View (Pixel 8)'}
-            >
-              <Smartphone className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setViewMode('fullscreen')}
-              className={`p-1.5 rounded-md transition-colors ${
-                viewMode === 'fullscreen' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-              }`}
-              title={language === 'hi' ? 'वेब / टैबलेट दृश्य' : 'Responsive Web / Tablet View'}
-            >
-              <Maximize2 className="w-4 h-4" />
-            </button>
-          </div>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="flex-1 flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden">
-        {viewMode === 'phone' ? (
-          /* Phone Mockup Frame */
-          <div className="relative w-full max-w-[412px] h-[860px] max-h-[calc(100vh-80px)] bg-slate-950 rounded-[44px] p-3 shadow-2xl ring-1 ring-white/10 shadow-blue-900/20 flex flex-col transition-all duration-300">
-            {/* Phone Outer Edge & Buttons */}
-            <div className="absolute -left-[5px] top-28 w-[3px] h-12 bg-slate-700 rounded-l-sm" />
-            <div className="absolute -left-[5px] top-44 w-[3px] h-20 bg-slate-700 rounded-l-sm" />
-            <div className="absolute -right-[5px] top-36 w-[3px] h-14 bg-slate-700 rounded-r-sm" />
-
-            {/* Screen Inner Bezel */}
-            <div className="relative flex-1 bg-white text-slate-900 rounded-[34px] overflow-hidden flex flex-col shadow-inner">
-              {/* Android Status Bar */}
-              <div className="h-7 bg-white text-slate-900 px-5 flex items-center justify-between text-xs font-semibold select-none z-30 shrink-0 border-b border-slate-100">
-                <span>{currentTime}</span>
-                {/* Punch Hole Camera */}
-                <div className="w-3.5 h-3.5 bg-black rounded-full shadow-inner" />
-                <div className="flex items-center gap-1.5 text-slate-700">
-                  <Signal className="w-3 h-3" />
-                  <Wifi className="w-3 h-3" />
-                  <span className="text-[10px] font-mono">98%</span>
-                  <Battery className="w-3.5 h-3.5" />
-                </div>
-              </div>
-
-              {/* Active Screen Content */}
-              <div className="flex-1 overflow-y-auto relative flex flex-col bg-slate-50">
-                {children}
-              </div>
-
-              {/* Android Gesture Bar */}
-              <div className="h-4 bg-white flex items-center justify-center shrink-0 z-20">
-                <div className="w-32 h-1 bg-slate-300 rounded-full" />
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* Responsive Fullscreen / Tablet Container */
-          <div className="w-full max-w-6xl h-full max-h-[calc(100vh-80px)] bg-white text-slate-900 rounded-2xl shadow-xl overflow-hidden flex flex-col">
-            <div className="flex-1 overflow-y-auto bg-slate-50">
-              {children}
-            </div>
-          </div>
-        )}
+      <main className="flex min-h-0 flex-1 flex-col">
+        <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col bg-white shadow-sm sm:border-x sm:border-slate-100">
+          {children}
+        </div>
       </main>
     </div>
   );
