@@ -51,6 +51,7 @@ fun CustomerHomeScreen(
     var sosStatus by remember { mutableStateOf("") }
     val currentCity by viewModel.currentCity.collectAsState()
     val services by viewModel.services.collectAsState()
+    val publishedRateCards by viewModel.publishedRateCards.collectAsState()
     val bookings by viewModel.bookings.collectAsState()
     val customerStartOtps by viewModel.customerStartOtps.collectAsState()
     val customerStartOtpStatus by viewModel.customerStartOtpStatus.collectAsState()
@@ -130,6 +131,29 @@ fun CustomerHomeScreen(
         services
     } else {
         services.filter { it.category == selectedCategory }
+    }
+
+    // Show only an approved, effective city-level card. If the same city name
+    // maps to multiple districts, hide the ambiguous home price; booking quote
+    // still resolves using the customer's full service address.
+    val customerRateByService = remember(publishedRateCards, currentCity) {
+        val cityKey = currentCity.trim().lowercase(Locale.ROOT)
+        val today = java.time.LocalDate.now().toString()
+        if (cityKey.isBlank()) emptyMap() else {
+            publishedRateCards.filter { card ->
+                val cardCity = card.city.trim().lowercase(Locale.ROOT)
+                val cardDistrict = card.district.trim().lowercase(Locale.ROOT)
+                card.approvalStatus == "approved" &&
+                    (cardCity == cityKey || (cardCity.isBlank() && cardDistrict == cityKey)) &&
+                    card.tehsil.isBlank() &&
+                    card.rate > 0.0 &&
+                    card.effectiveFrom.isNotBlank() && card.effectiveFrom <= today &&
+                    (card.effectiveTo.isBlank() || card.effectiveTo >= today)
+            }.groupBy { it.serviceId }.mapNotNull { (serviceId, cards) ->
+                val regions = cards.map { it.state.trim().lowercase(Locale.ROOT) + "|" + it.district.trim().lowercase(Locale.ROOT) }.distinct()
+                if (regions.size != 1) null else serviceId to cards.maxByOrNull { it.effectiveFrom }!!
+            }.toMap()
+        }
     }
 
     val activeBooking = bookings.firstOrNull { it.status in listOf("assigned", "technician_en_route") }
@@ -567,12 +591,39 @@ fun CustomerHomeScreen(
                         }
 
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                if (isEnglish) "View Admin-published local rate" else "एडमिन द्वारा प्रकाशित स्थानीय रेट देखें",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                color = BrandBlue
-                            )
+                            val publishedRate = customerRateByService[service.id]
+                            if (publishedRate != null) {
+                                val factor = 1.0 + publishedRate.percentageAdjustment / 100.0
+                                val unitRate = publishedRate.rate * factor
+                                val baseFee = publishedRate.baseFee * factor
+                                val minimumCharge = publishedRate.minimumCharge * factor
+                                val displayPrice = maxOf(unitRate + baseFee, minimumCharge)
+                                val unitLabel = when (publishedRate.unit) {
+                                    "per_point" -> if (isEnglish) "/ point" else "/ पॉइंट"
+                                    "per_piece" -> if (isEnglish) "/ piece" else "/ पीस"
+                                    "per_hour" -> if (isEnglish) "/ hour" else "/ घंटा"
+                                    "per_day" -> if (isEnglish) "/ day" else "/ दिन"
+                                    "per_sqft" -> if (isEnglish) "/ sq ft" else "/ वर्ग फुट"
+                                    "per_kg" -> if (isEnglish) "/ kg" else "/ किलो"
+                                    "per_km" -> if (isEnglish) "/ km" else "/ किमी"
+                                    "per_trip" -> if (isEnglish) "/ trip" else "/ ट्रिप"
+                                    "per_job" -> if (isEnglish) "/ job" else "/ काम"
+                                    else -> if (isEnglish) "/ visit" else "/ विज़िट"
+                                }
+                                Text(
+                                    "₹${"%.0f".format(Locale.US, displayPrice)}$unitLabel",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = BrandBlue
+                                )
+                            } else {
+                                Text(
+                                    if (isEnglish) "Rate shown after location check" else "लोकेशन जाँच के बाद रेट दिखेगा",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp,
+                                    color = BrandBlue
+                                )
+                            }
                             Text(
                                 if (isEnglish) "Parts/material extra if needed" else "पार्ट्स/सामग्री अलग हो सकती है",
                                 fontSize = 9.sp,

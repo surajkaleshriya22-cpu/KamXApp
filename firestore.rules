@@ -106,11 +106,14 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Location rate cards are admin-only in the client. Customer quote lookup
-    // is served by the authenticated server API, which reads approved cards
-    // with Firebase Admin privileges; clients cannot publish or edit rates.
+    // Customers and partners may read only Admin-approved rate cards so their
+    // dashboards can stay live. Drafts and retired cards remain private.
+    // All writes remain Admin-only; server quote APIs still enforce exact
+    // locality, service, billing unit and effective dates before booking.
     match /rate_cards/{rateCardId} {
-      allow get, list, create, update, delete: if isAdmin();
+      allow get, list: if isAdmin()
+        || (signedIn() && resource.data.approvalStatus == 'approved');
+      allow create, update, delete: if isAdmin();
     }
 
     // Bookings, technician verification/status, wallets, ledgers, payouts,
