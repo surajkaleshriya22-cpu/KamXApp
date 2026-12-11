@@ -1196,8 +1196,16 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
     });
     const partnerNotification = await notifyEligiblePartnersOfBooking(db, {
       id: bookingRef.id,
-      serviceTitle: primary.service.title,
+      serviceTitle: priceSnapshot.lineItems.map(line => `${line.serviceTitle} × ${line.quantity}`).join(', '),
       category: primary.service.category,
+      // Mixed-service orders must be dispatched only to partners qualified for
+      // every selected work category, not merely the first line's category.
+      lineItems: priceSnapshot.lineItems.map(line => ({
+        serviceId: line.serviceId,
+        serviceTitle: line.serviceTitle,
+        category: line.category,
+        quantity: line.quantity
+      })),
       city: bookingCity,
       serviceArea: { state: serviceArea.state.trim(), district: serviceArea.district.trim(), tehsil: serviceArea.tehsil.trim() },
       customerLocation

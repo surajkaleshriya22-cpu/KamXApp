@@ -165,3 +165,28 @@ test('legacy cards with a true min/max range cannot be quoted until Admin sets o
   assert.equal(resolveLocationRateCard([legacyRange], { state: 'Madhya Pradesh', district: 'Indore', city: 'Indore' }, 'electrician', 'elec-fan', 'per_hour', '2026-11-18'), null);
   assert.throws(() => calculateRateQuote(legacyRange, 1), /one fixed rate/);
 });
+
+
+test('mixed work items resolve independently by their own service category and service ID', () => {
+  const fanCard = { ...baseCard, id: 'fan-indore', serviceCategory: 'electrician', serviceId: 'elec-fan', unit: 'per_piece' as const, rate: 150, minimumRate: 150, maximumRate: 150, minimumCharge: 0 };
+  const mcbCard = { ...baseCard, id: 'mcb-indore', serviceCategory: 'electrician', serviceId: 'elec-mcb', unit: 'per_piece' as const, rate: 250, minimumRate: 250, maximumRate: 250, minimumCharge: 0 };
+  const switchCard = { ...baseCard, id: 'switch-indore', serviceCategory: 'electrician', serviceId: 'elec-switch', unit: 'per_piece' as const, rate: 50, minimumRate: 50, maximumRate: 50, minimumCharge: 0 };
+  const location = { state: 'Madhya Pradesh', district: 'Indore', city: 'Indore' };
+  const fan = resolveLocationRateCard([fanCard, mcbCard, switchCard], location, 'electrician', 'elec-fan', 'per_piece', '2026-11-18');
+  const mcb = resolveLocationRateCard([fanCard, mcbCard, switchCard], location, 'electrician', 'elec-mcb', 'per_piece', '2026-11-18');
+  const sw = resolveLocationRateCard([fanCard, mcbCard, switchCard], location, 'electrician', 'elec-switch', 'per_piece', '2026-11-18');
+  assert.equal(fan?.id, 'fan-indore');
+  assert.equal(mcb?.id, 'mcb-indore');
+  assert.equal(sw?.id, 'switch-indore');
+  const total = calculateRateQuote(fan!, 1).totalMinimum +
+    calculateRateQuote(mcb!, 1).totalMinimum +
+    calculateRateQuote(sw!, 1).totalMinimum;
+  assert.equal(total, 450);
+});
+
+test('mixed work quantities multiply each selected service rate independently', () => {
+  const fan = calculateRateQuote({ unit: 'per_piece', rate: 150, minimumRate: 150, maximumRate: 150, minimumCharge: 0, materialsIncluded: false }, 2);
+  const mcb = calculateRateQuote({ unit: 'per_piece', rate: 250, minimumRate: 250, maximumRate: 250, minimumCharge: 0, materialsIncluded: false }, 1);
+  const sw = calculateRateQuote({ unit: 'per_piece', rate: 50, minimumRate: 50, maximumRate: 50, minimumCharge: 0, materialsIncluded: false }, 3);
+  assert.equal(fan.totalMinimum + mcb.totalMinimum + sw.totalMinimum, 700);
+});
