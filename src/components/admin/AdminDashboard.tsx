@@ -758,13 +758,16 @@ export const AdminDashboard: React.FC = () => {
               <span>Customer App</span>
             </button>
 
-            {/* Logout button */}
+            {/* Explicit Admin logout */}
             <button
+              type="button"
               onClick={() => logoutUser()}
-              className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-950/80 text-slate-400 hover:text-rose-400 border border-slate-800 transition-colors"
-              title="Lock Admin Console"
+              className="flex items-center gap-1.5 rounded-lg border border-rose-800 bg-rose-950/40 px-3 py-2 text-xs font-bold text-rose-200 transition-colors hover:bg-rose-900/70"
+              title="Sign out of Admin Console"
+              aria-label="Logout from Admin Dashboard"
             >
-              <Lock className="w-3.5 h-3.5" />
+              <Lock className="h-3.5 w-3.5" />
+              <span>Logout</span>
             </button>
           </div>
         </div>
