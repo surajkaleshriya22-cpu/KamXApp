@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.kamxapp.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.viewmodel.CustomerAvailablePartner
+import com.kamxapp.app.viewmodel.CustomerBookingQuote
 
 private val BrandBlue = Color(0xFF2563EB)
 private val DeepNavy = Color(0xFF0F172A)
@@ -80,6 +82,23 @@ fun ServiceBookingScreen(
     var tehsil by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("1") }
+    var partners by remember { mutableStateOf<List<CustomerAvailablePartner>>(emptyList()) }
+    var selectedPartnerId by remember { mutableStateOf("") }
+    var selectedWorkCategory by remember { mutableStateOf("") }
+    var partnerLoading by remember { mutableStateOf(false) }
+    var partnerError by remember { mutableStateOf<String?>(null) }
+    val selectedWorkItems = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    val unitQuotes = remember { androidx.compose.runtime.mutableStateMapOf<String, CustomerBookingQuote>() }
+    val totalQuotes = remember { androidx.compose.runtime.mutableStateMapOf<String, CustomerBookingQuote>() }
+    val selectedPartner = partners.firstOrNull { it.id == selectedPartnerId }
+    val partnerCategories = selectedPartner?.categories.orEmpty()
+    val categoryServices = services.filter { selectedWorkCategory.isNotBlank() && it.category == selectedWorkCategory && partnerCategories.contains(it.category) }
+    val allSelectedWorkPriced = selectedWorkItems.isNotEmpty() && selectedWorkItems.all { (id, rawQuantity) ->
+        val amount = rawQuantity.toDoubleOrNull()
+        amount != null && amount.isFinite() && amount > 0.0 && amount <= 100000.0 && unitQuotes[id]?.quoteAvailable == true && totalQuotes[id]?.quoteAvailable == true
+    }
+    val combinedMinimum = selectedWorkItems.keys.sumOf { totalQuotes[it]?.minimum ?: 0.0 }
+    val combinedMaximum = selectedWorkItems.keys.sumOf { totalQuotes[it]?.maximum ?: 0.0 }
     val quantityValue = quantity.trim().replace(',', '.').toDoubleOrNull()
     val isValidQuantity = quantityValue != null && quantityValue.isFinite() && quantityValue > 0.0 && quantityValue <= 100000.0
     var scheduledDate by remember { mutableStateOf(java.time.LocalDate.now().toString()) }
@@ -159,6 +178,24 @@ fun ServiceBookingScreen(
         }
     }
 
+    LaunchedEffect(currentCity, customerLatitude, customerLongitude) {
+        if (currentCity.isBlank() || customerLatitude == null || customerLongitude == null) return@LaunchedEffect
+        partnerLoading = true
+        partnerError = null
+        try {
+            partners = viewModel.getCustomerAvailablePartners(currentCity, customerLatitude!!, customerLongitude!!)
+            if (selectedPartnerId.isNotBlank() && partners.none { it.id == selectedPartnerId }) {
+                selectedPartnerId = ""
+                selectedWorkCategory = ""
+                selectedWorkItems.clear()
+            }
+            if (partners.isEmpty()) partnerError = "आपके GPS क्षेत्र में अभी कोई approved और online Channel Partner उपलब्ध नहीं है।"
+        } catch (error: Exception) {
+            partnerError = error.localizedMessage ?: "Channel Partners नहीं मिल सके।"
+            partners = emptyList()
+        } finally { partnerLoading = false }
+    }
+
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -195,24 +232,36 @@ fun ServiceBookingScreen(
         }
     }
 
-    LaunchedEffect(serviceId, service.category, billingUnit, quantity, state, district, tehsil, currentCity, scheduledDate) {
-        customerQuote = null
-        quoteError = null
-        val amount = quantity.trim().replace(',', '.').toDoubleOrNull()
-        if (amount != null && amount.isFinite() && amount > 0.0 && amount <= 100000.0 &&
-            state.isNotBlank() && district.isNotBlank() && isValidBookingDate) {
-            quoteLoading = true
+    LaunchedEffect(selectedPartnerId, selectedWorkCategory, selectedWorkItems.toMap(), state, district, tehsil, currentCity, scheduledDate) {
+        unitQuotes.clear()
+        totalQuotes.clear()
+        if (selectedPartnerId.isBlank() || selectedWorkCategory.isBlank() || state.isBlank() || district.isBlank() || !isValidBookingDate) return@LaunchedEffect
+        categoryServices.forEach { item ->
+            val unit = when {
+                item.id in setOf("elec-fan", "elec-fan-install", "elec-mcb-install") -> "per_piece"
+                item.id == "elec-light-install" -> "per_point"
+                item.category in setOf("car_wash", "pest_control", "house_cleaning", "mechanic", "ac_repair", "fridge_repair", "technician", "carpenter", "gardener") -> "per_job"
+                item.category == "transport" -> "per_trip"
+                item.category == "bike_taxi" -> "per_km"
+                item.category in setOf("driver", "kaamkaaj_partner") -> "per_hour"
+                item.category == "tourist_guide" -> "per_day"
+                item.category in setOf("contractor", "painter") -> "per_sqft"
+                item.category == "welder" -> "per_kg"
+                item.category == "electrician" && (item.title.lowercase().contains("switch") || item.title.lowercase().contains("light")) -> "per_point"
+                else -> "per_visit"
+            }
             try {
-                customerQuote = viewModel.getCustomerBookingQuote(
-                    service.id, service.category, billingUnit, amount,
-                    state, district, tehsil, currentCity, scheduledDate
-                )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                quoteError = error.localizedMessage ?: if (isEnglish) "Local price could not be loaded." else "स्थानीय रेट नहीं मिल सका।"
-            } finally {
-                quoteLoading = false
+                val one = viewModel.getCustomerBookingQuote(item.id, item.category, unit, 1.0, state, district, tehsil, currentCity, scheduledDate)
+                unitQuotes[item.id] = one
+                if (selectedWorkItems.containsKey(item.id)) {
+                    val qty = selectedWorkItems[item.id]?.toDoubleOrNull()
+                    if (qty != null && qty.isFinite() && qty > 0.0 && qty <= 100000.0) {
+                        totalQuotes[item.id] = if (qty == 1.0) one else viewModel.getCustomerBookingQuote(item.id, item.category, unit, qty, state, district, tehsil, currentCity, scheduledDate)
+                    }
+                }
+            } catch (_: Exception) {
+                unitQuotes[item.id] = CustomerBookingQuote(false, "quote_required", item.title, unit, 1.0)
+                if (selectedWorkItems.containsKey(item.id)) totalQuotes[item.id] = CustomerBookingQuote(false, "quote_required", item.title, unit, selectedWorkItems[item.id]?.toDoubleOrNull() ?: 1.0)
             }
         }
     }
@@ -254,86 +303,98 @@ fun ServiceBookingScreen(
                     Column {
                         Text(if (isEnglish) "Final price" else "अंतिम कीमत", fontSize = 11.sp, color = TextSecondary)
                         Text(
-                            when {
-                                quoteLoading -> if (isEnglish) "Checking local rate…" else "स्थानीय रेट जाँच रहे हैं…"
-                                customerQuote?.quoteAvailable == true -> "₹${String.format(Locale.US, "%.0f", customerQuote!!.minimum)}–₹${String.format(Locale.US, "%.0f", customerQuote!!.maximum)}"
-                                else -> if (isEnglish) "Final quote after partner inspection" else "पार्टनर के निरीक्षण के बाद कीमत तय होगी"
-                            },
+                            if (allSelectedWorkPriced) "₹${String.format(Locale.US, "%.0f", combinedMinimum)}–₹${String.format(Locale.US, "%.0f", combinedMaximum)}"
+                            else "सभी चुने हुए कामों के approved rate चुनें",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             color = BrandBlue
                         )
                     }
-                    Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            if (!isValidBookingDate) {
-                                bookingError = if (isEnglish) "Please choose today or a future date." else "कृपया आज या आगे की सही तारीख चुनें।"
-                            } else if (!isValidQuantity) {
-                                bookingError = if (isEnglish) "Please enter a quantity greater than 0." else "कृपया मात्रा 0 से अधिक लिखें।"
-                            } else if (customerLatitude == null || customerLongitude == null) {
-                                bookingError = if (isEnglish) "Getting your GPS location first. Please confirm the pin, then tap Book again." else "पहले आपकी GPS लोकेशन ली जा रही है। पिन की पुष्टि करके फिर बुकिंग दबाएँ।"
-                                val fineGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                                val coarseGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                                if (fineGranted || coarseGranted) {
-                                    requestCurrentLocation()
+                    if (allSelectedWorkPriced && selectedPartnerId.isNotBlank()) {
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                if (!isValidBookingDate) {
+                                    bookingError = if (isEnglish) "Please choose today or a future date." else "कृपया आज या आगे की सही तारीख चुनें।"
+                                } else if (selectedPartnerId.isBlank()) {
+                                    bookingError = "पहले Channel Partner चुनें।"
+                                } else if (!allSelectedWorkPriced) {
+                                    bookingError = "सभी चुने हुए कामों के Admin-approved rate उपलब्ध होने चाहिए।"
+                                } else if (customerLatitude == null || customerLongitude == null) {
+                                    bookingError = if (isEnglish) "Getting your GPS location first. Please confirm the pin, then tap Book again." else "पहले आपकी GPS लोकेशन ली जा रही है। पिन की पुष्टि करके फिर बुकिंग दबाएँ।"
+                                    val fineGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                    val coarseGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                    if (fineGranted || coarseGranted) {
+                                        requestCurrentLocation()
+                                    } else {
+                                        locationPermissionLauncher.launch(arrayOf(
+                                            Manifest.permission.ACCESS_FINE_LOCATION,
+                                            Manifest.permission.ACCESS_COARSE_LOCATION
+                                        ))
+                                    }
+                                } else if (address.isBlank()) {
+                                    bookingError = if (isEnglish) "Please enter the complete address." else "कृपया पूरा पता लिखें।"
+                                } else if (state.isBlank() || district.isBlank()) {
+                                    bookingError = if (isEnglish) "Please confirm the state and district. Tehsil is optional when GPS cannot verify it." else "कृपया राज्य और जिला भरें। GPS से सही तहसील न मिले तो उसे खाली छोड़ सकते हैं।"
                                 } else {
-                                    locationPermissionLauncher.launch(arrayOf(
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                        Manifest.permission.ACCESS_COARSE_LOCATION
-                                    ))
-                                }
-                            } else if (address.isBlank()) {
-                                bookingError = if (isEnglish) "Please enter the complete address." else "कृपया पूरा पता लिखें।"
-                            } else if (state.isBlank() || district.isBlank()) {
-                                bookingError = if (isEnglish) "Please confirm the state and district. Tehsil is optional when GPS cannot verify it." else "कृपया राज्य और जिला भरें। GPS से सही तहसील न मिले तो उसे खाली छोड़ सकते हैं।"
-                            } else {
-                                isBooking = true
-                                bookingError = null
-                                scope.launch {
-                                    try {
-                                        val bookingId = pendingBookingId ?: viewModel.createBooking(
-                                            serviceId = service.id,
-                                            serviceTitle = service.title,
-                                            category = service.category,
-                                            city = currentCity,
-                                            customerAddress = address,
-                                            scheduledDate = scheduledDate,
-                                            scheduledTimeSlot = scheduledTimeSlot,
-                                            state = state,
-                                            district = district,
-                                            tehsil = tehsil,
-                                            notes = notes,
-                                            quantity = quantityValue!!,
-                                            customerLatitude = customerLatitude,
-                                            customerLongitude = customerLongitude,
-                                            paymentMethod = paymentMethod,
-                                            priceConsentAccepted = false,
-                                            acceptedQuoteMinimum = customerQuote?.minimum ?: 0.0,
-                                            acceptedQuoteMaximum = customerQuote?.maximum ?: 0.0
-                                        ).id.also { pendingBookingId = it }
-                                        // Booking only creates a service request. No payment order or checkout
-                                        // may be opened until the service is completed and the final bill is confirmed.
-                                        navController.navigate("live_tracking/$bookingId") {
-                                            popUpTo("customer_home")
+                                    isBooking = true
+                                    bookingError = null
+                                    scope.launch {
+                                        try {
+                                            val bookingId = pendingBookingId ?: viewModel.createBooking(
+                                                serviceId = selectedWorkItems.keys.first(),
+                                                serviceTitle = selectedWorkItems.keys.mapNotNull { id -> services.firstOrNull { it.id == id }?.title }.joinToString(", "),
+                                                category = selectedWorkCategory,
+                                                city = currentCity,
+                                                customerAddress = address,
+                                                scheduledDate = scheduledDate,
+                                                scheduledTimeSlot = scheduledTimeSlot,
+                                                state = state,
+                                                district = district,
+                                                tehsil = tehsil,
+                                                notes = notes,
+                                                quantity = selectedWorkItems.values.first().toDouble(),
+                                                lineItems = selectedWorkItems.map { it.key to (it.value.toDoubleOrNull() ?: 1.0) },
+                                                preferredTechnicianUid = selectedPartnerId,
+                                                customerLatitude = customerLatitude,
+                                                customerLongitude = customerLongitude,
+                                                paymentMethod = paymentMethod,
+                                                priceConsentAccepted = false,
+                                                acceptedQuoteMinimum = customerQuote?.minimum ?: 0.0,
+                                                acceptedQuoteMaximum = customerQuote?.maximum ?: 0.0
+                                            ).id.also { pendingBookingId = it }
+                                            // Booking only creates a service request. No payment order or checkout
+                                            // may be opened until the service is completed and the final bill is confirmed.
+                                            navController.navigate("live_tracking/$bookingId") {
+                                                popUpTo("customer_home")
+                                            }
+                                        } catch (error: Exception) {
+                                            bookingError = error.localizedMessage
+                                                ?: "Booking could not be saved. Please sign in and try again."
+                                        } finally {
+                                            isBooking = false
                                         }
-                                    } catch (error: Exception) {
-                                        bookingError = error.localizedMessage
-                                            ?: "Booking could not be saved. Please sign in and try again."
-                                    } finally {
-                                        isBooking = false
                                     }
                                 }
-                            }
-                        },
-                        // Keep the action tappable so the form can explain which required field is missing.
-                        enabled = !isBooking,
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
+                            },
+                            // Keep the action tappable so the form can explain which required field is missing.
+                            enabled = !isBooking && selectedPartnerId.isNotBlank() && allSelectedWorkPriced,
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                if (isBooking) "बुकिंग भेज रहे हैं..." else "Order बुक करें →",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else {
                         Text(
-                            if (isBooking) "बुकिंग भेज रहे हैं..." else "बुकिंग अनुरोध भेजें →",
-                            fontWeight = FontWeight.Bold
+                            if (selectedPartnerId.isBlank()) "पहले Channel Partner चुनें।"
+                            else if (selectedWorkItems.isEmpty()) "काम चुनने और उनके रेट दिखने के बाद Order बटन आएगा।"
+                            else "सभी चुने हुए कामों का approved rate जाँचा जा रहा है।",
+                            color = TextSecondary,
+                            fontSize = 12.sp,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -358,26 +419,36 @@ fun ServiceBookingScreen(
                 )
             }
 
-            // Selected Service Card
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardBg),
                 shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    val serviceDisplayTitle: String = if (isEnglish) service.title.toString() else (service.hindiTitle ?: service.title).toString()
-                    Text(text = serviceDisplayTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
-                    if (service.hindiTitle != null) {
-                        Text(text = if (isEnglish) service.hindiTitle.orEmpty() else service.title, fontSize = 12.sp, color = TextSecondary)
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("1. Channel Partner चुनें", fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text("GPS क्षेत्र में केवल approved, verified और online Partner दिखेंगे।", fontSize = 11.sp, color = TextSecondary)
+                    if (customerLatitude == null || customerLongitude == null) Text("Partner देखने के लिए पहले GPS लोकेशन साझा करें।", fontSize = 12.sp, color = TextSecondary)
+                    if (partnerLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    partnerError?.let { Text(it, color = Color(0xFFB45309), fontSize = 12.sp) }
+                    partners.forEach { partner ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                selectedPartnerId = partner.id
+                                selectedWorkCategory = ""
+                                selectedWorkItems.clear()
+                                unitQuotes.clear()
+                                totalQuotes.clear()
+                            },
+                            colors = CardDefaults.cardColors(containerColor = if (selectedPartnerId == partner.id) Color(0xFFEFF6FF) else Color.White),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedPartnerId == partner.id) BrandBlue else Color(0xFFE2E8F0))
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(partner.name, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                Text("${partner.city} · ${partner.completedJobs} काम पूरे · ${partner.dispatchRadiusKm} km", fontSize = 11.sp, color = TextSecondary)
+                                Text("Categories: ${partner.categories.joinToString(", ")}", fontSize = 11.sp, color = BrandBlue)
+                            }
+                        }
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        "आपकी बुकिंग स्वीकार होने पर सत्यापित पार्टनर मिलेगा। ${service.warrantyDays} दिन की KamXApp गारंटी",
-                        fontSize = 12.sp,
-                        color = BrandBlue,
-                        fontWeight = FontWeight.Medium
-                    )
                 }
             }
 
@@ -568,52 +639,94 @@ fun ServiceBookingScreen(
                 }
             }
 
-            // Quantity is sent to the trusted server; no client-side price is calculated.
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardBg),
                 shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (isEnglish) "2. How much work is needed?" else "2. कितना काम है?", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
-                    OutlinedTextField(
-                        value = quantity,
-                        onValueChange = { quantity = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(quantityLabel) },
-                        supportingText = { Text(quantityHelp) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        isError = quantity.isNotBlank() && !isValidQuantity
-                    )
-                }
-            }
-            // Approved local price preview and explicit customer consent.
-            Card(
-                colors = CardDefaults.cardColors(containerColor = CardBg),
-                shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (isEnglish) "3. Review local price before booking" else "3. बुकिंग से पहले स्थानीय रेट जाँचें", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
-                    when {
-                        quoteLoading -> Text(if (isEnglish) "Checking the approved rate for your area…" else "आपके क्षेत्र का मंजूर रेट जाँचा जा रहा है…", color = TextSecondary, fontSize = 12.sp)
-                        quoteError != null -> Text(quoteError!!, color = Color(0xFFB45309), fontSize = 12.sp)
-                        customerQuote?.quoteAvailable == true -> {
-                            val q = customerQuote!!
-                            Text("${q.serviceTitle} · ${q.quantity} ${q.billingUnit}", color = TextPrimary, fontWeight = FontWeight.SemiBold)
-                            Text("₹${String.format(Locale.US, "%.2f", q.minimum)} – ₹${String.format(Locale.US, "%.2f", q.maximum)}", color = BrandBlue, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            if (q.appliedAdjustmentPercent < 0) Text(
-                                if (isEnglish) "Admin-approved rate decrease: ${kotlin.math.abs(q.appliedAdjustmentPercent)}%" else "एडमिन द्वारा रेट में ${kotlin.math.abs(q.appliedAdjustmentPercent)}% कमी",
-                                color = Color(0xFF15803D), fontWeight = FontWeight.SemiBold, fontSize = 11.sp
-                            )
-                            Text(if (isEnglish) "Materials are not included. The customer must supply all required materials." else "सामग्री सेवा शुल्क में शामिल नहीं है। सभी आवश्यक सामग्री ग्राहक को स्वयं देनी होगी।", color = TextSecondary, fontSize = 11.sp)
-                            if (q.rateSourceName.isNotBlank()) Text("${if (isEnglish) "Rate source" else "रेट स्रोत"}: ${q.rateSourceName}", color = TextSecondary, fontSize = 10.sp)
-                        }
-                        else -> Text(if (isEnglish) "Enter state and district to check the approved local rate. Tehsil is optional." else "मंजूर स्थानीय रेट देखने के लिए राज्य और जिला भरें। तहसील भरना वैकल्पिक है।", color = TextSecondary, fontSize = 12.sp)
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("2. Partner की Category चुनें", fontWeight = FontWeight.Bold, color = TextPrimary)
+                    if (selectedPartner == null) Text("पहले Channel Partner चुनें।", fontSize = 12.sp, color = TextSecondary)
+                    partnerCategories.forEach { category ->
+                        FilterChip(
+                            selected = selectedWorkCategory == category,
+                            onClick = {
+                                selectedWorkCategory = category
+                                selectedWorkItems.clear()
+                                unitQuotes.clear()
+                                totalQuotes.clear()
+                            },
+                            label = { Text(category.replace("_", " ").replaceFirstChar { it.uppercase() }) }
+                        )
                     }
+                    if (selectedWorkCategory.isNotBlank()) {
+                        Text("3. काम चुनें — हर काम का रेट साथ में", fontWeight = FontWeight.Bold, color = TextPrimary)
+                        if (state.isBlank() || district.isBlank()) Text("पहले State और District भरें, तभी रेट दिखेंगे।", color = TextSecondary, fontSize = 11.sp)
+                        categoryServices.forEach { item ->
+                            val quote = unitQuotes[item.id]
+                            val chosen = selectedWorkItems.containsKey(item.id)
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = if (chosen) Color(0xFFEFF6FF) else Color.White),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0))
+                            ) {
+                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(
+                                            checked = chosen,
+                                            onCheckedChange = { checked ->
+                                                if (checked && quote?.quoteAvailable == true) selectedWorkItems[item.id] = "1"
+                                                else { selectedWorkItems.remove(item.id); totalQuotes.remove(item.id) }
+                                            },
+                                            enabled = quote?.quoteAvailable == true
+                                        )
+                                        Column(Modifier.weight(1f)) {
+                                            Text(if (isEnglish) item.title else item.hindiTitle ?: item.title, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                                            Text(
+                                                if (quote?.quoteAvailable == true) "₹${String.format(Locale.US, "%.0f", quote.minimum)} / ${quote.billingUnit}" else if (state.isBlank() || district.isBlank()) "State और District भरें" else "Admin-approved रेट उपलब्ध नहीं",
+                                                color = if (quote?.quoteAvailable == true) BrandBlue else Color(0xFFB45309),
+                                                fontSize = 11.sp
+                                            )
+                                        }
+                                    }
+                                    if (chosen) {
+                                        OutlinedTextField(
+                                            value = selectedWorkItems[item.id] ?: "1",
+                                            onValueChange = { value ->
+                                                if (value.matches(Regex("^\\d{0,6}(\\.\\d{0,2})?$"))) selectedWorkItems[item.id] = value
+                                            },
+                                            label = { Text("मात्रा") },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        val total = totalQuotes[item.id]
+                                        Text(
+                                            if (total?.quoteAvailable == true) "इस काम का कुल: ₹${String.format(Locale.US, "%.0f", total.minimum)} – ₹${String.format(Locale.US, "%.0f", total.maximum)}" else "इस मात्रा का रेट जाँचा जा रहा है…",
+                                            fontSize = 11.sp,
+                                            color = BrandBlue,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (selectedWorkItems.isNotEmpty()) {
+                        Divider()
+                        Text("चुने हुए कामों का हिसाब", fontWeight = FontWeight.Bold, color = TextPrimary)
+                        selectedWorkItems.forEach { (id, qty) ->
+                            val item = services.firstOrNull { it.id == id }
+                            val quote = totalQuotes[id]
+                            Text("${item?.title ?: id} × $qty = ${if (quote?.quoteAvailable == true) "₹${String.format(Locale.US, "%.0f", quote.minimum)}" else "रेट जाँचा जा रहा है"}", fontSize = 12.sp, color = TextPrimary)
+                        }
+                        Text(
+                            if (allSelectedWorkPriced) "कुल राशि: ₹${String.format(Locale.US, "%.0f", combinedMinimum)} – ₹${String.format(Locale.US, "%.0f", combinedMaximum)}" else "कुल राशि: सभी रेट की जाँच बाकी है",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            color = BrandBlue
+                        )
+                    }
+                    Text("सामग्री ग्राहक स्वयं उपलब्ध कराएगा।", fontSize = 11.sp, color = TextSecondary)
                 }
             }
 

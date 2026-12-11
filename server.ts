@@ -18,7 +18,7 @@ import path from 'path';
 import { randomInt, randomUUID, timingSafeEqual, createCipheriv, createDecipheriv, randomBytes, createHmac, createHash } from 'node:crypto';
 import { fileURLToPath } from 'url';
 import { isValidBookingDate } from './src/utils/bookingDate';
-import { canActivatePartnerDuty, canPartnerReceiveBookingCategories, canPartnerReceiveBookingCategory, isPartnerEligibleForDispatch } from './src/utils/partnerEligibility';
+import { canActivatePartnerDuty, canPartnerReceiveBookingCategories, canPartnerReceiveBookingCategory, getPartnerServiceCategories, isPartnerEligibleForDispatch } from './src/utils/partnerEligibility';
 import { getPartnerJobResponseConflict } from './src/utils/partnerJobResponsePolicy';
 import { validatePartnerRechargePolicy } from './src/utils/partnerRechargePolicy';
 import { isConflictingPaidPayment } from './src/utils/paymentVerificationPolicy';
@@ -192,6 +192,7 @@ const notifyEligiblePartnersOfBooking = async (
     const profiles = new Map<string, QueryDocumentSnapshot>();
     [...primaryRoleProfiles.docs, ...multiRoleProfiles.docs].forEach(document => profiles.set(document.id, document));
     const eligible = [...profiles.values()].filter(document => {
+      if (booking.preferredTechnicianUid && document.id !== booking.preferredTechnicianUid) return false;
       const profile = document.data();
       const trades = Array.isArray(profile.trades)
         ? profile.trades.filter((trade: unknown): trade is string => typeof trade === 'string')
@@ -1012,10 +1013,63 @@ app.get('/api/bookings/quote', authenticateFirebaseUser, async (req: Request, re
 
 // Customer booking creation: server derives the service price and customer identity.
 // No client-supplied role, price, OTP, assignment, payment or wallet value is trusted.
+// Customer-first partner discovery: return only Admin-approved, verified, online partners
+// whose live dispatch radius contains the customer's GPS point. Work categories are
+// returned so the customer can choose from this partner's actual approved trades.
+app.get('/api/customer/available-partners', authenticateFirebaseUser, async (req: Request, res: Response) => {
+  try {
+    if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Partner discovery is temporarily unavailable.' });
+    const city = typeof req.query.city === 'string' ? req.query.city.trim() : '';
+    const latitude = Number(req.query.lat);
+    const longitude = Number(req.query.lng);
+    if (!city || city.length > 100 || !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+        !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      return res.status(400).json({ success: false, error: 'City and a valid current GPS location are required.' });
+    }
+    const db = getFirestore(firebaseAdminApp);
+    const [primaryRoleProfiles, multiRoleProfiles] = await Promise.all([
+      db.collection('users').where('role', 'in', ['CHANNEL_PARTNER', 'TECHNICIAN']).limit(500).get(),
+      db.collection('users').where('roles', 'array-contains', 'CHANNEL_PARTNER').limit(500).get()
+    ]);
+    const profiles = new Map<string, QueryDocumentSnapshot>();
+    [...primaryRoleProfiles.docs, ...multiRoleProfiles.docs].forEach(document => profiles.set(document.id, document));
+    const customerPoint = { latitude, longitude };
+    const normalizedCity = city.toLocaleLowerCase('en-IN').replace(/\s+/g, ' ').trim();
+    const partners = [...profiles.values()].flatMap(document => {
+      const profile = document.data();
+      const partnerCity = typeof profile.city === 'string' ? profile.city.trim() : '';
+      const normalizedPartnerCity = partnerCity.toLocaleLowerCase('en-IN').replace(/\s+/g, ' ').trim();
+      const cityMatches = normalizedPartnerCity === normalizedCity ||
+        normalizedPartnerCity.split(/[,|]/).map(part => part.trim()).includes(normalizedCity);
+      const trades = Array.isArray(profile.trades)
+        ? profile.trades.filter((trade: unknown): trade is string => typeof trade === 'string')
+        : [];
+      if (!isPartnerEligibleForDispatch(profile) ||
+          !cityMatches ||
+          trades.length === 0 ||
+          !isWithinPartnerDispatchRadius(profile, { customerLocation: customerPoint })) return [];
+      return [{
+        id: document.id,
+        name: String(profile.displayName || profile.fullName || profile.name || 'Verified Channel Partner').slice(0, 100),
+        city: partnerCity,
+        trades,
+        categories: [...getPartnerServiceCategories(trades)],
+        rating: Number.isFinite(Number(profile.rating)) ? Number(profile.rating) : null,
+        completedJobs: Number.isFinite(Number(profile.totalJobsCompleted)) ? Number(profile.totalJobsCompleted) : 0,
+        dispatchRadiusKm: [1, 3, 5, 10, 15].includes(profile.dispatchRadiusKm) ? profile.dispatchRadiusKm : 5
+      }];
+    });
+    return res.json({ success: true, partners });
+  } catch (error) {
+    console.error('Customer partner discovery failed:', error);
+    return res.status(500).json({ success: false, error: 'Eligible Channel Partners could not be loaded.' });
+  }
+});
+
 app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Response) => {
   try {
     const identity = (req as AuthenticatedRequest).firebaseUser!;
-    const { serviceId, scheduledDate, scheduledTimeSlot, address, notes, paymentMethod, serviceArea, quantity, customerLocation, city } = req.body ?? {};
+    const { serviceId, scheduledDate, scheduledTimeSlot, address, notes, paymentMethod, serviceArea, quantity, customerLocation, city, preferredTechnicianUid } = req.body ?? {};
     const requestedLines = Array.isArray(req.body?.lineItems) ? req.body.lineItems : [{ serviceId, quantity }];
     const validCustomerLocation = customerLocation !== null && typeof customerLocation === 'object' && !Array.isArray(customerLocation) &&
       typeof customerLocation.latitude === 'number' && Number.isFinite(customerLocation.latitude) &&
@@ -1033,6 +1087,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
         Number.isFinite(line.quantity) && line.quantity > 0 && line.quantity <= 100000);
     const invalidFields: string[] = [];
     if (!validCustomerLocation) invalidFields.push('customerLocation');
+    if (typeof preferredTechnicianUid !== 'string' || !preferredTechnicianUid.trim() || preferredTechnicianUid.length > 128) invalidFields.push('preferredTechnicianUid');
     if (city !== undefined && (typeof city !== 'string' || city.trim().length > 100)) invalidFields.push('city');
     if (!validServiceArea) invalidFields.push('serviceArea (state, district; tehsil optional)');
     if (!validLines) invalidFields.push('lineItems (service and quantity)');
@@ -1131,6 +1186,24 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
         } : { lineTotalMinimum: 0, lineTotalMaximum: 0 })
       };
     });
+    const selectedPartnerSnapshot = await db.collection('users').doc(preferredTechnicianUid).get();
+    const selectedPartner = selectedPartnerSnapshot.exists ? selectedPartnerSnapshot.data()! : null;
+    const selectedPartnerTrades = Array.isArray(selectedPartner?.trades)
+      ? selectedPartner.trades.filter((trade: unknown): trade is string => typeof trade === 'string')
+      : [];
+    const bookingServiceCategories = [...new Set(lineItems.map(line => line.category))];
+    const bookingAreaForPartner = { state: serviceArea.state.trim(), district: serviceArea.district.trim(), tehsil: typeof serviceArea.tehsil === 'string' ? serviceArea.tehsil.trim() : '' };
+    if (!selectedPartner || !isPartnerEligibleForDispatch(selectedPartner) ||
+        !canPartnerReceiveBookingCategories(selectedPartnerTrades, bookingServiceCategories) ||
+        !matchesPartnerServiceArea(
+          selectedPartner.serviceArea && typeof selectedPartner.serviceArea === 'object' ? selectedPartner.serviceArea as Record<string, unknown> : null,
+          bookingAreaForPartner,
+          String(selectedPartner.city || ''),
+          bookingCity
+        ) ||
+        !isWithinPartnerDispatchRadius(selectedPartner, { customerLocation })) {
+      return res.status(409).json({ success: false, error: 'Selected Channel Partner is no longer eligible for this location or selected work. Please choose another available partner.' });
+    }
     const allLinesPriced = lineItems.every(line => line.pricingStatus === 'priced_from_published_rate');
     // A missing approved local rate must not block the customer's service request.
     // Keep the booking explicitly quote-required with zero payable amount; the
@@ -1177,6 +1250,8 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       } : { rateCardIds, quoteRange: { status: 'quote_required', minimum: null, maximum: null, lineItems: priceSnapshot.lineItems } }),
       paymentMethod,
       ...(priceConsent ? { priceConsent: { accepted: true, acceptedBy: identity.uid, acceptedAt: FieldValue.serverTimestamp(), quoteMinimum: totalMinimum, quoteMaximum: totalMaximum, pricingStatus: allLinesPriced ? 'priced_from_approved_rate_card' : 'inspection_quote_required', lineItems: priceSnapshot.lineItems } } : {}),
+      preferredTechnicianUid,
+      preferredTechnicianName: String(selectedPartner.displayName || selectedPartner.fullName || selectedPartner.name || '').slice(0, 100),
       status: 'requested',
       startOtp: '',
       price: allLinesPriced ? totalMinimum : 0,
@@ -1200,6 +1275,7 @@ app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Re
       category: primary.service.category,
       // Mixed-service orders must be dispatched only to partners qualified for
       // every selected work category, not merely the first line's category.
+      preferredTechnicianUid,
       lineItems: priceSnapshot.lineItems.map(line => ({
         serviceId: line.serviceId,
         serviceTitle: line.serviceTitle,
@@ -1709,6 +1785,7 @@ app.get('/api/partners/bookings', authenticateFirebaseUser, async (req: Request,
     const bookings = snapshot.docs
       .filter((document) => {
         const booking = document.data();
+        if (booking.preferredTechnicianUid && booking.preferredTechnicianUid !== identity.uid) return false;
         const declinedBy = Array.isArray(booking.declinedPartnerUids) ? booking.declinedPartnerUids : [];
         if (declinedBy.includes(identity.uid)) return false;
         if (!canPartnerReceiveBookingCategories(trades, Array.isArray(booking.lineItems) && booking.lineItems.length
