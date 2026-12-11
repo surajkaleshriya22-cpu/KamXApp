@@ -1034,7 +1034,7 @@ app.get('/api/customer/available-partners', authenticateFirebaseUser, async (req
     const profiles = new Map<string, QueryDocumentSnapshot>();
     [...primaryRoleProfiles.docs, ...multiRoleProfiles.docs].forEach(document => profiles.set(document.id, document));
     const customerPoint = { latitude, longitude };
-    const normalizedCity = city.toLocaleLowerCase('en-IN').replace(/\\s+/g, ' ').trim();
+    const normalizedCity = city.toLocaleLowerCase('en-IN').replace(/\s+/g, ' ').trim();
     const partners = [...profiles.values()].flatMap(document => {
       const profile = document.data();
       const partnerCity = typeof profile.city === 'string' ? profile.city.trim() : '';
@@ -1042,7 +1042,7 @@ app.get('/api/customer/available-partners', authenticateFirebaseUser, async (req
         ? profile.trades.filter((trade: unknown): trade is string => typeof trade === 'string')
         : [];
       if (!isPartnerEligibleForDispatch(profile) ||
-          partnerCity.toLocaleLowerCase('en-IN').replace(/\\s+/g, ' ').trim() !== normalizedCity ||
+          partnerCity.toLocaleLowerCase('en-IN').replace(/\s+/g, ' ').trim() !== normalizedCity ||
           trades.length === 0 ||
           !isWithinPartnerDispatchRadius(profile, { customerLocation: customerPoint })) return [];
       return [{
