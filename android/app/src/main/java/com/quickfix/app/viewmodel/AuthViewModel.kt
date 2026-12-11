@@ -234,6 +234,11 @@ class AuthViewModel(
         }
     }
 
+    fun signOut() {
+        repository.signOut()
+        _authState.value = AuthState.Idle
+    }
+
     fun signInAdmin(
         email: String,
         password: String,
