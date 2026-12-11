@@ -55,7 +55,8 @@ data class AdminRateCard(
     val sourceCheckedAt: String,
     val approvedBy: String,
     val approvedAt: String,
-    val notes: String
+    val notes: String,
+    val effectiveTo: String = ""
 )
 
 data class AdminRateCardDraft(
@@ -152,6 +153,7 @@ class QuickFixViewModel : ViewModel() {
     private var bookingsListener: ListenerRegistration? = null
     private var usersListener: ListenerRegistration? = null
     private var rateCardsListener: ListenerRegistration? = null
+    private var publishedRateCardsListener: ListenerRegistration? = null
     private var commissionRulesListener: ListenerRegistration? = null
 
     private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
@@ -162,10 +164,12 @@ class QuickFixViewModel : ViewModel() {
         bookingsListener?.remove()
         usersListener?.remove()
         rateCardsListener?.remove()
+        publishedRateCardsListener?.remove()
         commissionRulesListener?.remove()
         bookingsListener = null
         usersListener = null
         rateCardsListener = null
+        publishedRateCardsListener = null
         commissionRulesListener = null
 
         val firebaseUser = firebaseAuth.currentUser
@@ -173,6 +177,7 @@ class QuickFixViewModel : ViewModel() {
         _customers.value = emptyList()
         _technicians.value = emptyList()
         _rateCards.value = emptyList()
+        _publishedRateCards.value = emptyList()
         _rateCardActionStatus.value = ""
         _customerStartOtps.value = emptyMap()
         _customerStartOtpStatus.value = emptyMap()
@@ -181,6 +186,50 @@ class QuickFixViewModel : ViewModel() {
             _firestoreSyncStatus.value = "Sign in to load account data."
             return
         }
+
+        // Live customer-safe feed: the Firestore query is constrained to approved
+        // documents, matching the read rule. Draft and retired cards never leave Admin.
+        publishedRateCardsListener = firestore.collection("rate_cards")
+            .whereEqualTo("approvalStatus", "approved")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    _publishedRateCards.value = emptyList()
+                    return@addSnapshotListener
+                }
+                _publishedRateCards.value = snapshot?.documents?.map { document ->
+                    val data = document.data.orEmpty()
+                    AdminRateCard(
+                        id = document.id,
+                        state = data["state"] as? String ?: "",
+                        district = data["district"] as? String ?: "",
+                        city = data["city"] as? String ?: "",
+                        tehsil = data["tehsil"] as? String ?: "",
+                        serviceCategory = data["serviceCategory"] as? String ?: "",
+                        serviceId = data["serviceId"] as? String ?: "",
+                        unit = data["unit"] as? String ?: "",
+                        rate = (data["rate"] as? Number)?.toDouble() ?: run {
+                            val oldMin = (data["minimumRate"] as? Number)?.toDouble() ?: 0.0
+                            val oldMax = (data["maximumRate"] as? Number)?.toDouble() ?: 0.0
+                            if (oldMin == oldMax) oldMin else 0.0
+                        },
+                        minimumRate = (data["minimumRate"] as? Number)?.toDouble() ?: 0.0,
+                        maximumRate = (data["maximumRate"] as? Number)?.toDouble() ?: 0.0,
+                        minimumCharge = (data["minimumCharge"] as? Number)?.toDouble() ?: 0.0,
+                        baseFee = (data["baseFee"] as? Number)?.toDouble() ?: 0.0,
+                        percentageAdjustment = (data["percentageAdjustment"] as? Number)?.toDouble() ?: 0.0,
+                        materialsIncluded = data["materialsIncluded"] as? Boolean ?: false,
+                        approvalStatus = data["approvalStatus"] as? String ?: "draft",
+                        effectiveFrom = data["effectiveFrom"] as? String ?: "",
+                        sourceName = data["sourceName"] as? String ?: "",
+                        sourceUrl = data["sourceUrl"] as? String ?: "",
+                        sourceCheckedAt = data["sourceCheckedAt"] as? String ?: "",
+                        approvedBy = data["approvedBy"] as? String ?: "",
+                        approvedAt = data["approvedAt"] as? String ?: "",
+                        notes = data["notes"] as? String ?: "",
+                        effectiveTo = data["effectiveTo"] as? String ?: ""
+                    )
+                }.orEmpty()
+            }
 
         viewModelScope.launch {
             try {
@@ -410,6 +459,7 @@ class QuickFixViewModel : ViewModel() {
         bookingsListener?.remove()
         usersListener?.remove()
         rateCardsListener?.remove()
+        publishedRateCardsListener?.remove()
         commissionRulesListener?.remove()
         auth.removeAuthStateListener(authStateListener)
         super.onCleared()
@@ -475,6 +525,8 @@ class QuickFixViewModel : ViewModel() {
 
     private val _rateCards = MutableStateFlow<List<AdminRateCard>>(emptyList())
     val rateCards: StateFlow<List<AdminRateCard>> = _rateCards.asStateFlow()
+    private val _publishedRateCards = MutableStateFlow<List<AdminRateCard>>(emptyList())
+    val publishedRateCards: StateFlow<List<AdminRateCard>> = _publishedRateCards.asStateFlow()
     private val _rateCardActionStatus = MutableStateFlow("")
     val rateCardActionStatus: StateFlow<String> = _rateCardActionStatus.asStateFlow()
 
