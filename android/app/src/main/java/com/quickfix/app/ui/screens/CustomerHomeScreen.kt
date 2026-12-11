@@ -56,6 +56,7 @@ fun CustomerHomeScreen(
     val customerStartOtpStatus by viewModel.customerStartOtpStatus.collectAsState()
 
     var selectedCategory by remember { mutableStateOf("all") }
+    var showAllCategories by remember { mutableStateOf(false) }
     var showCityMenu by remember { mutableStateOf(false) }
     var cityInput by remember(currentCity) { mutableStateOf(currentCity) }
     var voiceMessage by remember { mutableStateOf("") }
@@ -461,7 +462,7 @@ fun CustomerHomeScreen(
                         fontSize = 16.sp,
                         color = TextPrimary
                     )
-                    categoryOptions.chunked(2).forEach { pair ->
+                    (if (showAllCategories) categoryOptions else categoryOptions.take(6)).chunked(2).forEach { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -497,6 +498,22 @@ fun CustomerHomeScreen(
                             }
                             if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
                         }
+                    }
+                    TextButton(
+                        onClick = { showAllCategories = !showAllCategories },
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    ) {
+                        Text(
+                            if (showAllCategories) {
+                                if (isEnglish) "Show fewer services" else "कम काम दिखाएँ"
+                            } else {
+                                if (isEnglish) "See all services" else "सभी काम देखें"
+                            }
+                        )
+                        Icon(
+                            if (showAllCategories) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = null
+                        )
                     }
                 }
             }
