@@ -539,7 +539,7 @@ class QuickFixViewModel : ViewModel() {
                     put("tehsil", tehsil)
                     put("serviceCategory", service.category)
                     put("serviceId", service.id)
-                    put("unit", draft.unit)
+                    put("unit", if (draft.unit == "quote") "per_job" else draft.unit)
                     put("rate", draft.rate)
                     put("minimumCharge", draft.minimumCharge)
                     put("baseFee", draft.baseFee)
