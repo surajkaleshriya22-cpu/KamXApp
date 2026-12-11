@@ -310,80 +310,91 @@ fun ServiceBookingScreen(
                             color = BrandBlue
                         )
                     }
-                    Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            if (!isValidBookingDate) {
-                                bookingError = if (isEnglish) "Please choose today or a future date." else "कृपया आज या आगे की सही तारीख चुनें।"
-                            } else if (selectedPartnerId.isBlank()) {
-                                bookingError = "पहले Channel Partner चुनें।"
-                            } else if (!allSelectedWorkPriced) {
-                                bookingError = "सभी चुने हुए कामों के Admin-approved rate उपलब्ध होने चाहिए।"
-                            } else if (customerLatitude == null || customerLongitude == null) {
-                                bookingError = if (isEnglish) "Getting your GPS location first. Please confirm the pin, then tap Book again." else "पहले आपकी GPS लोकेशन ली जा रही है। पिन की पुष्टि करके फिर बुकिंग दबाएँ।"
-                                val fineGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                                val coarseGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                                if (fineGranted || coarseGranted) {
-                                    requestCurrentLocation()
+                    if (allSelectedWorkPriced && selectedPartnerId.isNotBlank()) {
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                if (!isValidBookingDate) {
+                                    bookingError = if (isEnglish) "Please choose today or a future date." else "कृपया आज या आगे की सही तारीख चुनें।"
+                                } else if (selectedPartnerId.isBlank()) {
+                                    bookingError = "पहले Channel Partner चुनें।"
+                                } else if (!allSelectedWorkPriced) {
+                                    bookingError = "सभी चुने हुए कामों के Admin-approved rate उपलब्ध होने चाहिए।"
+                                } else if (customerLatitude == null || customerLongitude == null) {
+                                    bookingError = if (isEnglish) "Getting your GPS location first. Please confirm the pin, then tap Book again." else "पहले आपकी GPS लोकेशन ली जा रही है। पिन की पुष्टि करके फिर बुकिंग दबाएँ।"
+                                    val fineGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                    val coarseGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                    if (fineGranted || coarseGranted) {
+                                        requestCurrentLocation()
+                                    } else {
+                                        locationPermissionLauncher.launch(arrayOf(
+                                            Manifest.permission.ACCESS_FINE_LOCATION,
+                                            Manifest.permission.ACCESS_COARSE_LOCATION
+                                        ))
+                                    }
+                                } else if (address.isBlank()) {
+                                    bookingError = if (isEnglish) "Please enter the complete address." else "कृपया पूरा पता लिखें।"
+                                } else if (state.isBlank() || district.isBlank()) {
+                                    bookingError = if (isEnglish) "Please confirm the state and district. Tehsil is optional when GPS cannot verify it." else "कृपया राज्य और जिला भरें। GPS से सही तहसील न मिले तो उसे खाली छोड़ सकते हैं।"
                                 } else {
-                                    locationPermissionLauncher.launch(arrayOf(
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                        Manifest.permission.ACCESS_COARSE_LOCATION
-                                    ))
-                                }
-                            } else if (address.isBlank()) {
-                                bookingError = if (isEnglish) "Please enter the complete address." else "कृपया पूरा पता लिखें।"
-                            } else if (state.isBlank() || district.isBlank()) {
-                                bookingError = if (isEnglish) "Please confirm the state and district. Tehsil is optional when GPS cannot verify it." else "कृपया राज्य और जिला भरें। GPS से सही तहसील न मिले तो उसे खाली छोड़ सकते हैं।"
-                            } else {
-                                isBooking = true
-                                bookingError = null
-                                scope.launch {
-                                    try {
-                                        val bookingId = pendingBookingId ?: viewModel.createBooking(
-                                            serviceId = selectedWorkItems.keys.first(),
-                                            serviceTitle = selectedWorkItems.keys.mapNotNull { id -> services.firstOrNull { it.id == id }?.title }.joinToString(", "),
-                                            category = selectedWorkCategory,
-                                            city = currentCity,
-                                            customerAddress = address,
-                                            scheduledDate = scheduledDate,
-                                            scheduledTimeSlot = scheduledTimeSlot,
-                                            state = state,
-                                            district = district,
-                                            tehsil = tehsil,
-                                            notes = notes,
-                                            quantity = selectedWorkItems.values.first().toDouble(),
-                                            lineItems = selectedWorkItems.map { it.key to (it.value.toDoubleOrNull() ?: 1.0) },
-                                            preferredTechnicianUid = selectedPartnerId,
-                                            customerLatitude = customerLatitude,
-                                            customerLongitude = customerLongitude,
-                                            paymentMethod = paymentMethod,
-                                            priceConsentAccepted = false,
-                                            acceptedQuoteMinimum = customerQuote?.minimum ?: 0.0,
-                                            acceptedQuoteMaximum = customerQuote?.maximum ?: 0.0
-                                        ).id.also { pendingBookingId = it }
-                                        // Booking only creates a service request. No payment order or checkout
-                                        // may be opened until the service is completed and the final bill is confirmed.
-                                        navController.navigate("live_tracking/$bookingId") {
-                                            popUpTo("customer_home")
+                                    isBooking = true
+                                    bookingError = null
+                                    scope.launch {
+                                        try {
+                                            val bookingId = pendingBookingId ?: viewModel.createBooking(
+                                                serviceId = selectedWorkItems.keys.first(),
+                                                serviceTitle = selectedWorkItems.keys.mapNotNull { id -> services.firstOrNull { it.id == id }?.title }.joinToString(", "),
+                                                category = selectedWorkCategory,
+                                                city = currentCity,
+                                                customerAddress = address,
+                                                scheduledDate = scheduledDate,
+                                                scheduledTimeSlot = scheduledTimeSlot,
+                                                state = state,
+                                                district = district,
+                                                tehsil = tehsil,
+                                                notes = notes,
+                                                quantity = selectedWorkItems.values.first().toDouble(),
+                                                lineItems = selectedWorkItems.map { it.key to (it.value.toDoubleOrNull() ?: 1.0) },
+                                                preferredTechnicianUid = selectedPartnerId,
+                                                customerLatitude = customerLatitude,
+                                                customerLongitude = customerLongitude,
+                                                paymentMethod = paymentMethod,
+                                                priceConsentAccepted = false,
+                                                acceptedQuoteMinimum = customerQuote?.minimum ?: 0.0,
+                                                acceptedQuoteMaximum = customerQuote?.maximum ?: 0.0
+                                            ).id.also { pendingBookingId = it }
+                                            // Booking only creates a service request. No payment order or checkout
+                                            // may be opened until the service is completed and the final bill is confirmed.
+                                            navController.navigate("live_tracking/$bookingId") {
+                                                popUpTo("customer_home")
+                                            }
+                                        } catch (error: Exception) {
+                                            bookingError = error.localizedMessage
+                                                ?: "Booking could not be saved. Please sign in and try again."
+                                        } finally {
+                                            isBooking = false
                                         }
-                                    } catch (error: Exception) {
-                                        bookingError = error.localizedMessage
-                                            ?: "Booking could not be saved. Please sign in and try again."
-                                    } finally {
-                                        isBooking = false
                                     }
                                 }
-                            }
-                        },
-                        // Keep the action tappable so the form can explain which required field is missing.
-                        enabled = !isBooking && selectedPartnerId.isNotBlank() && allSelectedWorkPriced,
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
+                            },
+                            // Keep the action tappable so the form can explain which required field is missing.
+                            enabled = !isBooking && selectedPartnerId.isNotBlank() && allSelectedWorkPriced,
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                if (isBooking) "बुकिंग भेज रहे हैं..." else "Order बुक करें →",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else {
                         Text(
-                            if (isBooking) "बुकिंग भेज रहे हैं..." else "Order बुक करें →",
-                            fontWeight = FontWeight.Bold
+                            if (selectedPartnerId.isBlank()) "पहले Channel Partner चुनें।"
+                            else if (selectedWorkItems.isEmpty()) "काम चुनने और उनके रेट दिखने के बाद Order बटन आएगा।"
+                            else "सभी चुने हुए कामों का approved rate जाँचा जा रहा है।",
+                            color = TextSecondary,
+                            fontSize = 12.sp,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
