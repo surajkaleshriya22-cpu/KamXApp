@@ -1332,12 +1332,9 @@ fun RatesTab(
         }
     }
     var unit by remember(selectedServiceId) { mutableStateOf(defaultUnit(selectedService)) }
-    var unitMenuExpanded by remember { mutableStateOf(false) }
-    val unitOptions = listOf("per_visit", "per_point", "per_piece", "per_hour", "per_day", "per_sqft", "per_kg", "per_km", "per_trip", "per_job", "quote")
     var rate by remember { mutableStateOf("") }
     var minimumCharge by remember { mutableStateOf("0") }
     var baseFee by remember { mutableStateOf("0") }
-    var materialsIncluded by remember { mutableStateOf(false) }
     var notes by remember { mutableStateOf("") }
     val rateValue = rate.trim().toDoubleOrNull()
     val minChargeValue = minimumCharge.trim().toDoubleOrNull()
@@ -1377,7 +1374,7 @@ fun RatesTab(
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (isEnglish) "Create local rate card" else "नया स्थानीय रेट कार्ड बनाएँ", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 15.sp)
                     Text(
-                        if (isEnglish) "Enter the verified local labour rate. This saves a DRAFT only; customers cannot book until you review and approve it." else "जाँचा हुआ स्थानीय काम का रेट भरें। यह पहले ड्राफ्ट बनेगा; जाँचकर मंजूर करने के बाद ही ग्राहक बुकिंग कर सकेंगे।",
+                        if (isEnglish) "Enter the verified local fixed rate. Saving approves and publishes it immediately for new bookings; existing booking prices stay unchanged." else "जाँचा हुआ स्थानीय तय रेट भरें। सेव करते ही यह नई बुकिंग के लिए मंजूर और प्रकाशित होगा; पुरानी बुकिंग का रेट नहीं बदलेगा।",
                         fontSize = 11.sp, color = TextSecondary
                     )
                     Box {
@@ -1397,23 +1394,21 @@ fun RatesTab(
                     OutlinedTextField(value = district, onValueChange = { district = it }, label = { Text(if (isEnglish) "District (e.g. Indore)" else "जिला (जैसे इंदौर)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text(if (isEnglish) "City / locality (e.g. Rau)" else "शहर / क्षेत्र (जैसे राऊ)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = tehsil, onValueChange = { tehsil = it }, label = { Text(if (isEnglish) "Tehsil / Taluka" else "तहसील / तालुका") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Box {
-                        OutlinedButton(onClick = { unitMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text((if (isEnglish) "Billing unit: " else "रेट की इकाई: ") + unit.replace('_', ' '))
-                        }
-                        DropdownMenu(expanded = unitMenuExpanded, onDismissRequest = { unitMenuExpanded = false }) {
-                            unitOptions.forEach { option ->
-                                DropdownMenuItem(text = { Text(option.replace('_', ' ')) }, onClick = { unit = option; unitMenuExpanded = false })
-                            }
-                        }
-                    }
+                    Text(
+                        (if (isEnglish) "Catalogue billing unit: " else "कैटलॉग के अनुसार रेट की इकाई: ") + unit.replace('_', ' '),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrandBlue,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                    )
                     OutlinedTextField(value = rate, onValueChange = { rate = it }, label = { Text(if (isEnglish) "One fixed rate (₹)" else "एक तय रेट (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = minimumCharge, onValueChange = { minimumCharge = it }, label = { Text(if (isEnglish) "Minimum visit / job charge (₹)" else "न्यूनतम विजिट / काम शुल्क (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = baseFee, onValueChange = { baseFee = it }, label = { Text(if (isEnglish) "Base fee (₹)" else "बेस फीस (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = materialsIncluded, onCheckedChange = { materialsIncluded = it })
-                        Text(if (isEnglish) "Materials included in this rate" else "इस रेट में सामग्री शामिल है", fontSize = 12.sp, color = TextPrimary)
-                    }
+                    Text(
+                        if (isEnglish) "Materials are not included. Customer supplies required materials separately." else "सामग्री इस रेट में शामिल नहीं है। आवश्यक सामग्री ग्राहक अलग से देगा।",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
                     OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text(if (isEnglish) "Rate source / notes (optional)" else "रेट का स्रोत / नोट (वैकल्पिक)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                     Button(
                         onClick = {
@@ -1423,7 +1418,7 @@ fun RatesTab(
                                 serviceCategory = service.category, serviceId = service.id, unit = unit,
                                 rate = rateValue ?: 0.0,
                                 minimumCharge = minChargeValue ?: 0.0, baseFee = baseFeeValue ?: 0.0,
-                                materialsIncluded = materialsIncluded, notes = notes
+                                materialsIncluded = false, notes = notes
                             ))
                         },
                         enabled = canCreate,
