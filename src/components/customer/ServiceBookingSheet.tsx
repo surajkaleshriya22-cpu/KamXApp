@@ -678,14 +678,16 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
             <span className="text-sm font-extrabold text-blue-700">{totalAmount === null ? 'Partner quote pending' : `₹${totalAmount}${quoteMaximum !== basePrice ? ` – ₹${quoteMaximum}` : ''}`}</span>
           </div>
 
-          <button
-            type="button"
-            onClick={handleConfirm}
-            disabled={isSubmitting || !selectedPartnerId || basketLines.length === 0 || !rateQuote?.allPriced}
-            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all disabled:opacity-50"
-          >
-            {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</> : <span>Order बुक करें</span>}
-          </button>
+          {rateQuote?.allPriced && selectedPartnerId && basketLines.length > 0 && (
+            <button
+              type="button"
+              onClick={handleConfirm}
+              disabled={isSubmitting}
+              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all disabled:opacity-50"
+            >
+              {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</> : <span>Order बुक करें</span>}
+            </button>
+          )}
         </div>
       </div>
     </div>
