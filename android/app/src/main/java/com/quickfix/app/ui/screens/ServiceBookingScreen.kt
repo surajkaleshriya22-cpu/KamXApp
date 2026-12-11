@@ -93,7 +93,10 @@ fun ServiceBookingScreen(
     val selectedPartner = partners.firstOrNull { it.id == selectedPartnerId }
     val partnerCategories = selectedPartner?.categories.orEmpty()
     val categoryServices = services.filter { selectedWorkCategory.isNotBlank() && it.category == selectedWorkCategory && partnerCategories.contains(it.category) }
-    val allSelectedWorkPriced = selectedWorkItems.isNotEmpty() && selectedWorkItems.keys.all { unitQuotes[it]?.quoteAvailable == true && totalQuotes[it]?.quoteAvailable == true }
+    val allSelectedWorkPriced = selectedWorkItems.isNotEmpty() && selectedWorkItems.all { (id, rawQuantity) ->
+        val amount = rawQuantity.toDoubleOrNull()
+        amount != null && amount.isFinite() && amount > 0.0 && amount <= 100000.0 && unitQuotes[id]?.quoteAvailable == true && totalQuotes[id]?.quoteAvailable == true
+    }
     val combinedMinimum = selectedWorkItems.keys.sumOf { totalQuotes[it]?.minimum ?: 0.0 }
     val combinedMaximum = selectedWorkItems.keys.sumOf { totalQuotes[it]?.maximum ?: 0.0 }
     val quantityValue = quantity.trim().replace(',', '.').toDoubleOrNull()
@@ -251,8 +254,10 @@ fun ServiceBookingScreen(
                 val one = viewModel.getCustomerBookingQuote(item.id, item.category, unit, 1.0, state, district, tehsil, currentCity, scheduledDate)
                 unitQuotes[item.id] = one
                 if (selectedWorkItems.containsKey(item.id)) {
-                    val qty = selectedWorkItems[item.id]?.toDoubleOrNull() ?: 1.0
-                    totalQuotes[item.id] = if (qty == 1.0) one else viewModel.getCustomerBookingQuote(item.id, item.category, unit, qty, state, district, tehsil, currentCity, scheduledDate)
+                    val qty = selectedWorkItems[item.id]?.toDoubleOrNull()
+                    if (qty != null && qty.isFinite() && qty > 0.0 && qty <= 100000.0) {
+                        totalQuotes[item.id] = if (qty == 1.0) one else viewModel.getCustomerBookingQuote(item.id, item.category, unit, qty, state, district, tehsil, currentCity, scheduledDate)
+                    }
                 }
             } catch (_: Exception) {
                 unitQuotes[item.id] = CustomerBookingQuote(false, "quote_required", item.title, unit, 1.0)
