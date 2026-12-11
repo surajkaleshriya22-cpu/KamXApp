@@ -229,7 +229,7 @@ fun QuickFixNavHost(
             val user = (authState as? AuthState.Authenticated)?.user
             val isWhitelisted = user?.email?.trim()?.lowercase() in listOf("surajkaleshriya22@gmail.com")
             if (user?.role == com.kamxapp.app.data.model.UserRole.ADMIN && isWhitelisted) {
-                AdminDashboardScreen(navController = navController, viewModel = quickFixViewModel)
+                AdminDashboardScreen(navController = navController, viewModel = quickFixViewModel, authViewModel = authViewModel)
             } else {
                 AdminLoginScreen(navController = navController, authViewModel = authViewModel)
             }
