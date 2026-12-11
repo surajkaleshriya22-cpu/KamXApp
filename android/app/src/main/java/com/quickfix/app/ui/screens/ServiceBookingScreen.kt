@@ -402,6 +402,39 @@ fun ServiceBookingScreen(
                 )
             }
 
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CardBg),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("1. Channel Partner चुनें", fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text("GPS क्षेत्र में केवल approved, verified और online Partner दिखेंगे।", fontSize = 11.sp, color = TextSecondary)
+                    if (customerLatitude == null || customerLongitude == null) Text("Partner देखने के लिए पहले GPS लोकेशन साझा करें।", fontSize = 12.sp, color = TextSecondary)
+                    if (partnerLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    partnerError?.let { Text(it, color = Color(0xFFB45309), fontSize = 12.sp) }
+                    partners.forEach { partner ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                selectedPartnerId = partner.id
+                                selectedWorkCategory = ""
+                                selectedWorkItems.clear()
+                                unitQuotes.clear()
+                                totalQuotes.clear()
+                            },
+                            colors = CardDefaults.cardColors(containerColor = if (selectedPartnerId == partner.id) Color(0xFFEFF6FF) else Color.White),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedPartnerId == partner.id) BrandBlue else Color(0xFFE2E8F0))
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(partner.name, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                Text("${partner.city} · ${partner.completedJobs} काम पूरे · ${partner.dispatchRadiusKm} km", fontSize = 11.sp, color = TextSecondary)
+                                Text("Categories: ${partner.categories.joinToString(", ")}", fontSize = 11.sp, color = BrandBlue)
+                            }
+                        }
+                    }
+                }
+            }
+
             // Selected Service Card
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardBg),
@@ -612,52 +645,94 @@ fun ServiceBookingScreen(
                 }
             }
 
-            // Quantity is sent to the trusted server; no client-side price is calculated.
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardBg),
                 shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (isEnglish) "2. How much work is needed?" else "2. कितना काम है?", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
-                    OutlinedTextField(
-                        value = quantity,
-                        onValueChange = { quantity = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(quantityLabel) },
-                        supportingText = { Text(quantityHelp) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        isError = quantity.isNotBlank() && !isValidQuantity
-                    )
-                }
-            }
-            // Approved local price preview and explicit customer consent.
-            Card(
-                colors = CardDefaults.cardColors(containerColor = CardBg),
-                shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (isEnglish) "3. Review local price before booking" else "3. बुकिंग से पहले स्थानीय रेट जाँचें", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
-                    when {
-                        quoteLoading -> Text(if (isEnglish) "Checking the approved rate for your area…" else "आपके क्षेत्र का मंजूर रेट जाँचा जा रहा है…", color = TextSecondary, fontSize = 12.sp)
-                        quoteError != null -> Text(quoteError!!, color = Color(0xFFB45309), fontSize = 12.sp)
-                        customerQuote?.quoteAvailable == true -> {
-                            val q = customerQuote!!
-                            Text("${q.serviceTitle} · ${q.quantity} ${q.billingUnit}", color = TextPrimary, fontWeight = FontWeight.SemiBold)
-                            Text("₹${String.format(Locale.US, "%.2f", q.minimum)} – ₹${String.format(Locale.US, "%.2f", q.maximum)}", color = BrandBlue, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            if (q.appliedAdjustmentPercent < 0) Text(
-                                if (isEnglish) "Admin-approved rate decrease: ${kotlin.math.abs(q.appliedAdjustmentPercent)}%" else "एडमिन द्वारा रेट में ${kotlin.math.abs(q.appliedAdjustmentPercent)}% कमी",
-                                color = Color(0xFF15803D), fontWeight = FontWeight.SemiBold, fontSize = 11.sp
-                            )
-                            Text(if (isEnglish) "Materials are not included. The customer must supply all required materials." else "सामग्री सेवा शुल्क में शामिल नहीं है। सभी आवश्यक सामग्री ग्राहक को स्वयं देनी होगी।", color = TextSecondary, fontSize = 11.sp)
-                            if (q.rateSourceName.isNotBlank()) Text("${if (isEnglish) "Rate source" else "रेट स्रोत"}: ${q.rateSourceName}", color = TextSecondary, fontSize = 10.sp)
-                        }
-                        else -> Text(if (isEnglish) "Enter state and district to check the approved local rate. Tehsil is optional." else "मंजूर स्थानीय रेट देखने के लिए राज्य और जिला भरें। तहसील भरना वैकल्पिक है।", color = TextSecondary, fontSize = 12.sp)
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("2. Partner की Category चुनें", fontWeight = FontWeight.Bold, color = TextPrimary)
+                    if (selectedPartner == null) Text("पहले Channel Partner चुनें।", fontSize = 12.sp, color = TextSecondary)
+                    partnerCategories.forEach { category ->
+                        FilterChip(
+                            selected = selectedWorkCategory == category,
+                            onClick = {
+                                selectedWorkCategory = category
+                                selectedWorkItems.clear()
+                                unitQuotes.clear()
+                                totalQuotes.clear()
+                            },
+                            label = { Text(category.replace("_", " ").replaceFirstChar { it.uppercase() }) }
+                        )
                     }
+                    if (selectedWorkCategory.isNotBlank()) {
+                        Text("3. काम चुनें — हर काम का रेट साथ में", fontWeight = FontWeight.Bold, color = TextPrimary)
+                        if (state.isBlank() || district.isBlank()) Text("पहले State और District भरें, तभी रेट दिखेंगे।", color = TextSecondary, fontSize = 11.sp)
+                        categoryServices.forEach { item ->
+                            val quote = unitQuotes[item.id]
+                            val chosen = selectedWorkItems.containsKey(item.id)
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = if (chosen) Color(0xFFEFF6FF) else Color.White),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0))
+                            ) {
+                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(
+                                            checked = chosen,
+                                            onCheckedChange = { checked ->
+                                                if (checked && quote?.quoteAvailable == true) selectedWorkItems[item.id] = "1"
+                                                else { selectedWorkItems.remove(item.id); totalQuotes.remove(item.id) }
+                                            },
+                                            enabled = quote?.quoteAvailable == true
+                                        )
+                                        Column(Modifier.weight(1f)) {
+                                            Text(if (isEnglish) item.title else item.hindiTitle ?: item.title, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                                            Text(
+                                                if (quote?.quoteAvailable == true) "₹${String.format(Locale.US, "%.0f", quote.minimum)} / ${quote.billingUnit}" else if (state.isBlank() || district.isBlank()) "State और District भरें" else "Admin-approved रेट उपलब्ध नहीं",
+                                                color = if (quote?.quoteAvailable == true) BrandBlue else Color(0xFFB45309),
+                                                fontSize = 11.sp
+                                            )
+                                        }
+                                    }
+                                    if (chosen) {
+                                        OutlinedTextField(
+                                            value = selectedWorkItems[item.id] ?: "1",
+                                            onValueChange = { value ->
+                                                if (value.matches(Regex("^\\d{0,6}(\\.\\d{0,2})?$"))) selectedWorkItems[item.id] = value
+                                            },
+                                            label = { Text("मात्रा") },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        val total = totalQuotes[item.id]
+                                        Text(
+                                            if (total?.quoteAvailable == true) "इस काम का कुल: ₹${String.format(Locale.US, "%.0f", total.minimum)} – ₹${String.format(Locale.US, "%.0f", total.maximum)}" else "इस मात्रा का रेट जाँचा जा रहा है…",
+                                            fontSize = 11.sp,
+                                            color = BrandBlue,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (selectedWorkItems.isNotEmpty()) {
+                        Divider()
+                        Text("चुने हुए कामों का हिसाब", fontWeight = FontWeight.Bold, color = TextPrimary)
+                        selectedWorkItems.forEach { (id, qty) ->
+                            val item = services.firstOrNull { it.id == id }
+                            val quote = totalQuotes[id]
+                            Text("${item?.title ?: id} × $qty = ${if (quote?.quoteAvailable == true) "₹${String.format(Locale.US, "%.0f", quote.minimum)}" else "रेट जाँचा जा रहा है"}", fontSize = 12.sp, color = TextPrimary)
+                        }
+                        Text(
+                            if (allSelectedWorkPriced) "कुल राशि: ₹${String.format(Locale.US, "%.0f", combinedMinimum)} – ₹${String.format(Locale.US, "%.0f", combinedMaximum)}" else "कुल राशि: सभी रेट की जाँच बाकी है",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            color = BrandBlue
+                        )
+                    }
+                    Text("सामग्री ग्राहक स्वयं उपलब्ध कराएगा।", fontSize = 11.sp, color = TextSecondary)
                 }
             }
 
