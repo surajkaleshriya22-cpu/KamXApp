@@ -409,6 +409,17 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
               {selectedPartnerId === partner.id && <span className="block text-[10px] font-bold text-blue-700 mt-1">चुना गया</span>}
             </button>)}
           </section>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label className="text-xs font-semibold text-slate-700">State
+              <input value={stateName} onChange={e => { setStateName(e.target.value); setRateQuote(null); }} placeholder="e.g. Madhya Pradesh" className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" />
+            </label>
+            <label className="text-xs font-semibold text-slate-700">District
+              <input value={districtName} onChange={e => { setDistrictName(e.target.value); setRateQuote(null); }} placeholder="e.g. Indore" className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" />
+            </label>
+            <label className="text-xs font-semibold text-slate-700">Tehsil
+              <input value={tehsilName} onChange={e => { setTehsilName(e.target.value); setRateQuote(null); }} placeholder="e.g. Rau" className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" />
+            </label>
+          </div>
           {selectedPartner && <section className="rounded-xl border border-slate-200 p-3 space-y-2">
             <h3 className="text-sm font-bold text-slate-900">2. काम की Category चुनें</h3>
             <div className="flex flex-wrap gap-2">{partnerCategories.map(category => <button key={category} type="button" onClick={() => { setSelectedWorkCategory(category); setBasketLines([]); setRateQuote(null); }} className={'rounded-lg border px-3 py-2 text-xs font-semibold ' + (selectedWorkCategory === category ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-700')}>{category.replace(/_/g, ' ')}</button>)}</div>
@@ -513,17 +524,6 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
           </div>
 
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <label className="text-xs font-semibold text-slate-700">State
-              <input value={stateName} onChange={e => { setStateName(e.target.value); setRateQuote(null); }} placeholder="e.g. Madhya Pradesh" className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" />
-            </label>
-            <label className="text-xs font-semibold text-slate-700">District
-              <input value={districtName} onChange={e => { setDistrictName(e.target.value); setRateQuote(null); }} placeholder="e.g. Indore" className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" />
-            </label>
-            <label className="text-xs font-semibold text-slate-700">Tehsil
-              <input value={tehsilName} onChange={e => { setTehsilName(e.target.value); setRateQuote(null); }} placeholder="e.g. Rau" className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" />
-            </label>
-          </div>
           <div className="rounded-xl border border-slate-200 p-3 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">3. अपने काम चुनें</h3>
