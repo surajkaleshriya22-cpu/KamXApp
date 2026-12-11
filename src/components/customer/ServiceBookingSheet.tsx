@@ -444,7 +444,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
               </select>
               <button type="button" onClick={addBasketLine} disabled={!additionalServiceId || basketLines.length >= 20} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">+ Add</button>
             </div>
-            <p className="text-xs text-slate-600">हर सेवा का रेट Admin द्वारा मंजूर और प्रकाशित स्थानीय rate card से आएगा। तय रेट प्रकाशित होने से पहले booking स्वीकार नहीं होगी।</p>
+            <p className="text-xs text-slate-600">हर काम का रेट अलग-अलग जाँचा जाएगा। जिस काम का मंजूर रेट उपलब्ध होगा, वही दिखेगा; बाकी कामों का अंतिम रेट Partner के निरीक्षण और आपकी सहमति के बाद तय होगा।</p>
             {quoteMessage && <p className="text-xs text-slate-600">{quoteMessage}</p>}
           </div>
 
