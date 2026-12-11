@@ -25,6 +25,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
   const [isLoadingPartners, setIsLoadingPartners] = useState(false);
   const [partnerLoadError, setPartnerLoadError] = useState('');
   const [selectedWorkCategory, setSelectedWorkCategory] = useState<ServiceCategoryType | ''>('');
+  const [serviceRateMap, setServiceRateMap] = useState<Record<string, { minimum: number; maximum: number; unit: string } | null>>({});
   const [additionalServiceId, setAdditionalServiceId] = useState('');
   const [rateQuote, setRateQuote] = useState<any>(null);
   const [quoteMessage, setQuoteMessage] = useState('');
@@ -131,6 +132,41 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
     : [];
   const partnerCategories = [...new Set(partnerServices.map(item => item.category))] as ServiceCategoryType[];
   const categoryServices = partnerServices.filter(item => !selectedWorkCategory || item.category === selectedWorkCategory);
+  useEffect(() => {
+    let cancelled = false;
+    const loadCatalogueRates = async () => {
+      if (!selectedPartnerId || !stateName.trim() || !districtName.trim() || !partnerServices.length) {
+        setServiceRateMap({});
+        return;
+      }
+      const user = auth.currentUser;
+      if (!user) return;
+      try {
+        const token = await user.getIdToken();
+        const entries = await Promise.all(partnerServices.map(async item => {
+          const billing = getBillingProfile(item);
+          const params = new URLSearchParams({
+            state: stateName.trim(), district: districtName.trim(), city: currentCity,
+            tehsil: tehsilName.trim(), serviceCategory: item.category, serviceId: item.id,
+            unit: billing.unit === 'quote' ? 'per_job' : billing.unit, date: selectedDate, quantity: '1'
+          });
+          const response = await fetch('/api/rates/quote?' + params.toString(), {
+            headers: { Authorization: 'Bearer ' + token }
+          });
+          const data = await response.json();
+          return [item.id, response.ok && data.success
+            ? { minimum: Number(data.quote.rateMinimum), maximum: Number(data.quote.rateMaximum), unit: billing.unit === 'quote' ? 'per_job' : billing.unit }
+            : null] as const;
+        }));
+        if (!cancelled) setServiceRateMap(Object.fromEntries(entries));
+      } catch {
+        if (!cancelled) setServiceRateMap({});
+      }
+    };
+    void loadCatalogueRates();
+    return () => { cancelled = true; };
+  }, [selectedPartnerId, stateName, districtName, tehsilName, selectedDate, currentCity, services]);
+
 
   const startNoteRecording = async () => {
     try {
@@ -197,7 +233,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
   const billingProfile = getBillingProfile(basketServices[0]?.service || service);
   const basketServices = basketLines.map(line => ({ ...line, service: services.find(item => item.id === line.serviceId) })).filter(line => line.service);
   const addBasketLine = () => {
-    if (!additionalServiceId || basketLines.length >= 20 || !selectedPartner) return;
+    if (!additionalServiceId || basketLines.length >= 20 || !selectedPartner || !serviceRateMap[additionalServiceId]) { setQuoteMessage('इस काम का Admin-approved rate उपलब्ध होने और दिखाई देने के बाद ही इसे चुनें।'); return; }
     setBasketLines(current => [...current, { serviceId: additionalServiceId, quantity: '1' }]);
     setAdditionalServiceId('');
     setRateQuote(null);
@@ -273,7 +309,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
       setRateQuote({ lines: results, allPriced, totalMinimum, totalMaximum });
       setQuoteMessage(allPriced
         ? 'Har item ka approved local rate mil gaya hai. Aap request bhej sakte hain.'
-        : 'Fixed rate nahi mila. Koi dikkat nahi—booking request bhejein; Partner kaam dekhkar final quote dega.');
+        : 'कुछ चुने हुए कामों का Admin-approved fixed rate उपलब्ध नहीं है। अभी Order नहीं किया जा सकता।');
     } catch {
       setRateQuote(null);
       setQuoteMessage('Abhi rate calculate nahi ho paya. Aap bina rate ke bhi booking request bhej sakte hain; final quote baad mein confirm hoga.');
@@ -508,7 +544,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
             <div className="flex gap-2">
               <select value={additionalServiceId} onChange={e => setAdditionalServiceId(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-300 p-2 text-xs">
                 <option value="">काम चुनें…</option>
-                {categoryServices.filter(item => !basketLines.some(line => line.serviceId === item.id)).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+                {categoryServices.filter(item => !basketLines.some(line => line.serviceId === item.id)).map(item => { const rate = serviceRateMap[item.id]; const rateText = !stateName.trim() || !districtName.trim() ? 'रेट देखने के लिए State और District भरें' : rate ? `₹${rate.minimum}${rate.maximum !== rate.minimum ? '–₹' + rate.maximum : ''}/${rate.unit}` : 'मंजूर रेट उपलब्ध नहीं'; return <option key={item.id} value={item.id}>{item.title} — {rateText}</option>; })}
               </select>
               <button type="button" onClick={addBasketLine} disabled={!selectedPartner || !selectedWorkCategory || !additionalServiceId || basketLines.length >= 20} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">+ Add</button>
             </div>
@@ -629,7 +665,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
                   </>
             ) : (
               <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
-                Fixed rate abhi available nahi hai. Aap phir bhi booking request bhej sakte hain. Channel Partner kaam dekhkar final estimate dega; aapki sahmati ke bina kaam ya payment aage nahi badhegi.
+                पहले State और District भरें। हर काम का Admin-approved rate जाँचने के बाद ही Order बटन सक्रिय होगा। जिस काम का मंजूर रेट नहीं है, उसे अभी बुक नहीं किया जा सकता।
               </div>
             )}
           </div>
