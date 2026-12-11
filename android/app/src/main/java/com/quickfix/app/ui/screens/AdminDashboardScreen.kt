@@ -1404,10 +1404,11 @@ fun RatesTab(
                     OutlinedTextField(value = rate, onValueChange = { rate = it }, label = { Text(if (isEnglish) "One fixed rate (₹)" else "एक तय रेट (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = minimumCharge, onValueChange = { minimumCharge = it }, label = { Text(if (isEnglish) "Minimum visit / job charge (₹)" else "न्यूनतम विजिट / काम शुल्क (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = baseFee, onValueChange = { baseFee = it }, label = { Text(if (isEnglish) "Base fee (₹)" else "बेस फीस (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = materialsIncluded, onCheckedChange = { materialsIncluded = it })
-                        Text(if (isEnglish) "Materials included in this rate" else "इस रेट में सामग्री शामिल है", fontSize = 12.sp, color = TextPrimary)
-                    }
+                    Text(
+                        if (isEnglish) "Materials are not included. Customer supplies required materials separately." else "सामग्री इस रेट में शामिल नहीं है। आवश्यक सामग्री ग्राहक अलग से देगा।",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
                     OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text(if (isEnglish) "Rate source / notes (optional)" else "रेट का स्रोत / नोट (वैकल्पिक)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                     Button(
                         onClick = {
