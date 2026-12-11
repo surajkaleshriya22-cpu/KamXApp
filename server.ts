@@ -129,11 +129,34 @@ const authenticateFirebaseUser = async (req: Request, res: Response, next: NextF
   }
 };
 
-const requireServerAdmin = (req: Request, res: Response, next: NextFunction) => {
-  if ((req as AuthenticatedRequest).firebaseUser?.admin !== true) {
+const requireServerAdmin = async (req: Request, res: Response, next: NextFunction) => {
+  const identity = (req as AuthenticatedRequest).firebaseUser;
+  if (!identity || !firebaseAdminApp) {
     return res.status(403).json({ success: false, error: 'Server-side admin permission required.' });
   }
-  return next();
+
+  // First accept the server-signed admin claim carried by the verified ID token.
+  if (identity.admin === true) return next();
+
+  // Custom claims can be newer in Firebase Auth than in a client's cached ID token.
+  // Re-check the authoritative Firebase user record; never trust a client-supplied role.
+  try {
+    const account = await getAuth(firebaseAdminApp).getUser(identity.uid);
+    const accountEmail = account.email?.trim().toLowerCase() || '';
+    const tokenEmail = typeof identity.email === 'string' ? identity.email.trim().toLowerCase() : '';
+    if (
+      account.customClaims?.admin === true &&
+      account.emailVerified === true &&
+      accountEmail.length > 0 &&
+      accountEmail === tokenEmail
+    ) {
+      return next();
+    }
+  } catch (error) {
+    console.warn('Admin custom-claim record verification failed:', error instanceof Error ? error.message : 'unknown error');
+  }
+
+  return res.status(403).json({ success: false, error: 'Server-side admin permission required. Refresh the authorized Admin session and try again.' });
 };
 
 const requireCustomerCareAccess = (req: Request, res: Response, next: NextFunction) => {
