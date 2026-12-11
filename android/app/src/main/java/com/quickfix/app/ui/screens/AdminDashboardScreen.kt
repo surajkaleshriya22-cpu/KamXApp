@@ -1584,7 +1584,7 @@ fun RatesTab(
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDC2626))
                             ) {
-                                Text(if (isEnglish) "Decrease" else "घटाएँ")
+                                Text(if (isEnglish) "Decrease rate (%)" else "रेट % घटाएँ")
                             }
                             Button(
                                 onClick = { onApplyAdjustment(card.id, adjustment) },
@@ -1592,7 +1592,7 @@ fun RatesTab(
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669))
                             ) {
-                                Text(if (isEnglish) "Increase" else "बढ़ाएँ")
+                                Text(if (isEnglish) "Increase rate (%)" else "रेट % बढ़ाएँ")
                             }
                         }
                     }
