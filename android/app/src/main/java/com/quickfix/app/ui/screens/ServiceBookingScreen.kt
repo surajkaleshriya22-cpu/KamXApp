@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.kamxapp.app.viewmodel.QuickFixViewModel
+import com.kamxapp.app.viewmodel.CustomerAvailablePartner
+import com.kamxapp.app.viewmodel.CustomerBookingQuote
 
 private val BrandBlue = Color(0xFF2563EB)
 private val DeepNavy = Color(0xFF0F172A)
@@ -80,6 +82,20 @@ fun ServiceBookingScreen(
     var tehsil by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("1") }
+    var partners by remember { mutableStateOf<List<CustomerAvailablePartner>>(emptyList()) }
+    var selectedPartnerId by remember { mutableStateOf("") }
+    var selectedWorkCategory by remember { mutableStateOf("") }
+    var partnerLoading by remember { mutableStateOf(false) }
+    var partnerError by remember { mutableStateOf<String?>(null) }
+    val selectedWorkItems = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    val unitQuotes = remember { androidx.compose.runtime.mutableStateMapOf<String, CustomerBookingQuote>() }
+    val totalQuotes = remember { androidx.compose.runtime.mutableStateMapOf<String, CustomerBookingQuote>() }
+    val selectedPartner = partners.firstOrNull { it.id == selectedPartnerId }
+    val partnerCategories = selectedPartner?.categories.orEmpty()
+    val categoryServices = services.filter { selectedWorkCategory.isNotBlank() && it.category == selectedWorkCategory && partnerCategories.contains(it.category) }
+    val allSelectedWorkPriced = selectedWorkItems.isNotEmpty() && selectedWorkItems.keys.all { unitQuotes[it]?.quoteAvailable == true && totalQuotes[it]?.quoteAvailable == true }
+    val combinedMinimum = selectedWorkItems.keys.sumOf { totalQuotes[it]?.minimum ?: 0.0 }
+    val combinedMaximum = selectedWorkItems.keys.sumOf { totalQuotes[it]?.maximum ?: 0.0 }
     val quantityValue = quantity.trim().replace(',', '.').toDoubleOrNull()
     val isValidQuantity = quantityValue != null && quantityValue.isFinite() && quantityValue > 0.0 && quantityValue <= 100000.0
     var scheduledDate by remember { mutableStateOf(java.time.LocalDate.now().toString()) }
@@ -159,6 +175,24 @@ fun ServiceBookingScreen(
         }
     }
 
+    LaunchedEffect(currentCity, customerLatitude, customerLongitude) {
+        if (currentCity.isBlank() || customerLatitude == null || customerLongitude == null) return@LaunchedEffect
+        partnerLoading = true
+        partnerError = null
+        try {
+            partners = viewModel.getCustomerAvailablePartners(currentCity, customerLatitude!!, customerLongitude!!)
+            if (selectedPartnerId.isNotBlank() && partners.none { it.id == selectedPartnerId }) {
+                selectedPartnerId = ""
+                selectedWorkCategory = ""
+                selectedWorkItems.clear()
+            }
+            if (partners.isEmpty()) partnerError = "आपके GPS क्षेत्र में अभी कोई approved और online Channel Partner उपलब्ध नहीं है।"
+        } catch (error: Exception) {
+            partnerError = error.localizedMessage ?: "Channel Partners नहीं मिल सके।"
+            partners = emptyList()
+        } finally { partnerLoading = false }
+    }
+
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -195,24 +229,34 @@ fun ServiceBookingScreen(
         }
     }
 
-    LaunchedEffect(serviceId, service.category, billingUnit, quantity, state, district, tehsil, currentCity, scheduledDate) {
-        customerQuote = null
-        quoteError = null
-        val amount = quantity.trim().replace(',', '.').toDoubleOrNull()
-        if (amount != null && amount.isFinite() && amount > 0.0 && amount <= 100000.0 &&
-            state.isNotBlank() && district.isNotBlank() && isValidBookingDate) {
-            quoteLoading = true
+    LaunchedEffect(selectedPartnerId, selectedWorkCategory, selectedWorkItems.toMap(), state, district, tehsil, currentCity, scheduledDate) {
+        unitQuotes.clear()
+        totalQuotes.clear()
+        if (selectedPartnerId.isBlank() || selectedWorkCategory.isBlank() || state.isBlank() || district.isBlank() || !isValidBookingDate) return@LaunchedEffect
+        categoryServices.forEach { item ->
+            val unit = when {
+                item.id in setOf("elec-fan", "elec-fan-install", "elec-mcb-install") -> "per_piece"
+                item.id == "elec-light-install" -> "per_point"
+                item.category in setOf("car_wash", "pest_control", "house_cleaning", "mechanic", "ac_repair", "fridge_repair", "technician", "carpenter", "gardener") -> "per_job"
+                item.category == "transport" -> "per_trip"
+                item.category == "bike_taxi" -> "per_km"
+                item.category in setOf("driver", "kaamkaaj_partner") -> "per_hour"
+                item.category == "tourist_guide" -> "per_day"
+                item.category in setOf("contractor", "painter") -> "per_sqft"
+                item.category == "welder" -> "per_kg"
+                item.category == "electrician" && (item.title.lowercase().contains("switch") || item.title.lowercase().contains("light")) -> "per_point"
+                else -> "per_visit"
+            }
             try {
-                customerQuote = viewModel.getCustomerBookingQuote(
-                    service.id, service.category, billingUnit, amount,
-                    state, district, tehsil, currentCity, scheduledDate
-                )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                quoteError = error.localizedMessage ?: if (isEnglish) "Local price could not be loaded." else "स्थानीय रेट नहीं मिल सका।"
-            } finally {
-                quoteLoading = false
+                val one = viewModel.getCustomerBookingQuote(item.id, item.category, unit, 1.0, state, district, tehsil, currentCity, scheduledDate)
+                unitQuotes[item.id] = one
+                if (selectedWorkItems.containsKey(item.id)) {
+                    val qty = selectedWorkItems[item.id]?.toDoubleOrNull() ?: 1.0
+                    totalQuotes[item.id] = if (qty == 1.0) one else viewModel.getCustomerBookingQuote(item.id, item.category, unit, qty, state, district, tehsil, currentCity, scheduledDate)
+                }
+            } catch (_: Exception) {
+                unitQuotes[item.id] = CustomerBookingQuote(false, "quote_required", item.title, unit, 1.0)
+                if (selectedWorkItems.containsKey(item.id)) totalQuotes[item.id] = CustomerBookingQuote(false, "quote_required", item.title, unit, selectedWorkItems[item.id]?.toDoubleOrNull() ?: 1.0)
             }
         }
     }
