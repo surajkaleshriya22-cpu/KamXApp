@@ -436,29 +436,6 @@ fun ServiceBookingScreen(
                 }
             }
 
-            // Selected Service Card
-            Card(
-                colors = CardDefaults.cardColors(containerColor = CardBg),
-                shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    val serviceDisplayTitle: String = if (isEnglish) service.title.toString() else (service.hindiTitle ?: service.title).toString()
-                    Text(text = serviceDisplayTitle, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextPrimary)
-                    if (service.hindiTitle != null) {
-                        Text(text = if (isEnglish) service.hindiTitle.orEmpty() else service.title, fontSize = 12.sp, color = TextSecondary)
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        "आपकी बुकिंग स्वीकार होने पर सत्यापित पार्टनर मिलेगा। ${service.warrantyDays} दिन की KamXApp गारंटी",
-                        fontSize = 12.sp,
-                        color = BrandBlue,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-
             // Service Address
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardBg),
