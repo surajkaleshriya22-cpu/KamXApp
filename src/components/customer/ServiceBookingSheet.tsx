@@ -128,7 +128,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
 
   const selectedPartner = availablePartners.find(partner => partner.id === selectedPartnerId) || null;
   const partnerServices = selectedPartner
-    ? services.filter(item => selectedPartner.trades.includes(item.category))
+    ? services.filter(item => selectedPartner.categories.includes(item.category))
     : [];
   const partnerCategories = [...new Set(partnerServices.map(item => item.category))] as ServiceCategoryType[];
   const categoryServices = partnerServices.filter(item => !selectedWorkCategory || item.category === selectedWorkCategory);
@@ -405,7 +405,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
             {availablePartners.map(partner => <button key={partner.id} type="button" onClick={() => { setSelectedPartnerId(partner.id); setSelectedWorkCategory(''); setBasketLines([]); setRateQuote(null); }} className={'w-full rounded-lg border p-3 text-left ' + (selectedPartnerId === partner.id ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-white')}>
               <span className="block text-sm font-bold text-slate-900">{partner.name}</span>
               <span className="block text-[11px] text-slate-600">{partner.city} · {partner.completedJobs || 0} काम पूरे · {partner.rating ? '★ ' + partner.rating.toFixed(1) : 'रेटिंग उपलब्ध नहीं'}</span>
-              <span className="block text-[10px] text-blue-700 mt-1">काम की Categories: {partner.trades.join(', ')}</span>
+              <span className="block text-[10px] text-blue-700 mt-1">काम की Categories: {(partner.categories || partner.trades).join(', ')}</span>
               {selectedPartnerId === partner.id && <span className="block text-[10px] font-bold text-blue-700 mt-1">चुना गया</span>}
             </button>)}
           </section>
