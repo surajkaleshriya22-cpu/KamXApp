@@ -247,6 +247,22 @@ export const CustomerHome: React.FC = () => {
                 </div>
                 <h4 className="text-xs font-bold truncate max-w-[190px]">{activeBooking.serviceTitle}</h4>
                 <p className="text-[11px] text-blue-200">{activeBooking.technicianName} is on the way</p>
+                {activeBooking.lineItems?.length ? (
+                  <div className="mt-1 space-y-0.5 max-w-[220px]">
+                    {activeBooking.lineItems.map((line, index) => (
+                      <p key={line.serviceId + '-' + index} className="text-[10px] text-blue-100 truncate">
+                        {line.serviceTitle} × {line.quantity} · {line.pricingStatus === 'priced_from_published_rate'
+                          ? `₹${line.lineTotalMinimum}${line.lineTotalMaximum !== line.lineTotalMinimum ? '–₹' + line.lineTotalMaximum : ''}`
+                          : 'Final quote after inspection'}
+                      </p>
+                    ))}
+                    <p className="text-[10px] font-bold text-white">
+                      {activeBooking.lineItems.every(line => line.pricingStatus === 'priced_from_published_rate')
+                        ? `Item total: ₹${activeBooking.lineItems.reduce((sum, line) => sum + line.lineTotalMinimum, 0)}`
+                        : 'Some item rates need inspection'}
+                    </p>
+                  </div>
+                ) : null}
               </div>
             </div>
             <div className="flex items-center gap-1 text-xs font-bold text-blue-300 shrink-0">
