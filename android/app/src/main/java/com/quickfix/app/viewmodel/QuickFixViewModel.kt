@@ -550,7 +550,7 @@ class QuickFixViewModel : ViewModel() {
                     put("notes", draft.notes.trim())
                 }
                 adminRateCardRequest("/api/admin/rate-cards", "POST", payload)
-                "Draft rate saved securely. Review the location and amount, then approve it to publish for new bookings."
+                "Rate approved and published immediately. Use the percentage field below to increase or decrease it for new bookings."
             }.onSuccess {
                 _rateCardActionStatus.value = it
                 triggerFirestoreSync()

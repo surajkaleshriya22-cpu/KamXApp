@@ -123,11 +123,12 @@ export const AdminRateCardsSection: React.FC = () => {
       };
       if (editingCardId) {
         await adminRequest('/api/admin/rate-cards/' + encodeURIComponent(editingCardId), 'PATCH', { action: 'edit', ...payload });
-        setMessage('Rate card changes saved as DRAFT. Review the fixed amount and source, then approve it to publish for new bookings.');
+        setMessage('Rate updated, approved and published immediately. Percentage adjustment is available on the saved rate card.');
         setEditingCardId(null);
       } else {
-        await adminRequest('/api/admin/rate-cards', 'POST', { action: 'create_draft', ...payload });
-        setMessage('Rate card saved as DRAFT. Review it in Saved rate cards and approve it before new customer quotes can use it.');
+        const result = await adminRequest('/api/admin/rate-cards', 'POST', { action: 'create_draft', ...payload });
+        if (result.approvalStatus !== 'approved' || result.published !== true) throw new Error('Rate was saved but the server did not confirm publication. Refresh and check the saved card.');
+        setMessage('Rate approved and published immediately. Percentage adjustment is available below in Saved rate cards.');
       }
       setForm(blank);
       await loadCards();
@@ -193,7 +194,7 @@ export const AdminRateCardsSection: React.FC = () => {
     <section className="space-y-4 text-slate-100">
       <div className="rounded-xl border border-blue-800 bg-slate-950 p-4">
         <h3 className="text-base font-bold">Location-wise Service Rate Cards</h3>
-        <p className="mt-1 text-xs text-slate-400">Create and adjust numeric service rates. Approved rates are used for new bookings. Specificity: Tehsil → City → District → State.</p>
+        <p className="mt-1 text-xs text-slate-400">Saving an Admin-entered fixed rate approves and publishes it immediately for new bookings. Percentage increase/decrease is available on each saved rate card. Specificity: Tehsil → City → District → State.</p>
         <p className="mt-2 text-xs">Admin claim: <span className={authorized ? 'text-emerald-400' : 'text-amber-300'}>{authorized ? 'verified' : 'not verified yet'}</span></p>
       </div>
 
@@ -230,14 +231,14 @@ export const AdminRateCardsSection: React.FC = () => {
         <label><span className={labelClass}>Effective to (optional)</span><input type="date" className={inputClass} value={form.effectiveTo} onChange={e => setForm(p => ({ ...p, effectiveTo: e.target.value }))} /></label>
         <div className="md:col-span-2 rounded-lg border border-amber-800 bg-amber-950/30 p-3 text-xs text-amber-200"><strong>Material policy:</strong> Materials are not included in the service rate. The customer must supply all required materials.</div>
         <label className="md:col-span-2"><span className={labelClass}>Notes / exclusions / evidence details</span><textarea className={inputClass} rows={2} value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} /></label>
-        <div className="md:col-span-2 flex flex-wrap items-center gap-2"><button disabled={loading} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold disabled:opacity-50">{editingCardId ? 'Save changes as draft' : 'Save as draft for review'}</button>{editingCardId && <button type="button" onClick={() => { setEditingCardId(null); setForm(blank); }} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Cancel edit</button>}<button type="button" onClick={() => void loadCards()} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Refresh</button></div>
+        <div className="md:col-span-2 flex flex-wrap items-center gap-2"><button disabled={loading} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold disabled:opacity-50">{editingCardId ? 'Save changes & publish' : 'Save & publish rate'}</button>{editingCardId && <button type="button" onClick={() => { setEditingCardId(null); setForm(blank); }} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Cancel edit</button>}<button type="button" onClick={() => void loadCards()} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Refresh</button></div>
       </form>
 
       {message && <p role="status" className="rounded-lg border border-emerald-800 bg-emerald-950/30 p-3 text-xs text-emerald-300">{message}</p>}
       {error && <p role="alert" className="rounded-lg border border-rose-800 bg-rose-950/30 p-3 text-xs text-rose-300">{error}</p>}
       <div className="space-y-2">
         <div className="flex items-center justify-between"><h4 className="text-sm font-bold">Saved rate cards ({cards.length})</h4><span className="text-xs text-slate-400">{loading ? 'Loading…' : 'Firestore records'}</span></div>
-        {cards.length === 0 && !loading && <p className="rounded-lg border border-slate-800 p-4 text-xs text-slate-400">No saved rate cards yet. Add a draft above.</p>}
+        {cards.length === 0 && !loading && <p className="rounded-lg border border-slate-800 p-4 text-xs text-slate-400">No saved rate cards yet. Add a rate above and it will publish immediately after saving.</p>}
         {cards.map(card => <article key={card.id} className="space-y-2 rounded-xl border border-slate-800 bg-slate-950 p-3">
           <div className="flex flex-wrap items-start justify-between gap-2"><div><h5 className="text-sm font-bold">{INITIAL_SERVICES.find(item => item.id === card.serviceId)?.title || (card.serviceId || card.serviceCategory).replaceAll('_', ' ')} · {card.serviceCategory.replaceAll('_', ' ')} · {(card.rate ?? (card.minimumRate === card.maximumRate ? card.minimumRate : null)) != null ? '₹' + (card.rate ?? card.minimumRate) : 'Single rate required — legacy range'} / {card.unit.replaceAll('_', ' ')}</h5><p className="text-xs text-slate-400">{[card.tehsil, card.city, card.district, card.state].filter(Boolean).join(' · ')}</p></div><span className={card.approvalStatus === 'approved' ? 'inline-flex items-center gap-1 rounded-full bg-emerald-950 px-2 py-1 text-xs font-bold text-emerald-300' : 'rounded-full bg-amber-950 px-2 py-1 text-xs text-amber-300'}>{card.approvalStatus === 'approved' ? <><span aria-hidden="true">✓</span><span>प्रकाशित</span></> : card.approvalStatus === 'draft' ? 'ड्राफ्ट' : card.approvalStatus}</span></div>
           <p className="text-xs text-slate-400">Source: {card.sourceName} · Effective {card.effectiveFrom}{card.effectiveTo ? ' to ' + card.effectiveTo : ''}</p>

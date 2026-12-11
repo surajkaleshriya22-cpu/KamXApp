@@ -3828,13 +3828,14 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
         tehsil: typeof tehsil === 'string' && tehsil.trim() ? tehsil.trim() : null,
         serviceCategory: serviceCategory.trim(), serviceId: serviceId.trim(), unit,
         currency: 'INR', rate: fixedRate, minimumRate: fixedRate, maximumRate: fixedRate, minimumCharge: charge, baseFee: fee,
-        percentageAdjustment: 0, materialsIncluded: false, approvalStatus: 'draft',
+        percentageAdjustment: 0, materialsIncluded: false, approvalStatus: 'approved',
+        approvedBy: identity.uid, approvedAt: FieldValue.serverTimestamp(),
         effectiveFrom, effectiveTo: effectiveTo || null,
         sourceName: sourceName.trim(), sourceUrl: typeof sourceUrl === 'string' && sourceUrl.trim() ? sourceUrl.trim() : null,
         sourceCheckedAt: new Date().toISOString(), notes: typeof notes === 'string' ? notes.trim().slice(0, 2000) : '',
         createdBy: identity.uid, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
       });
-      return res.status(201).json({ success: true, id: ref.id, approvalStatus: 'draft', message: 'Rate card saved as draft. Review and approve it before customer quotes can use it.' });
+      return res.status(201).json({ success: true, id: ref.id, approvalStatus: 'approved', published: true, message: 'Rate card approved and published immediately for new customer quotes.' });
     }
     const { state, district, city, tehsil, serviceCategory, serviceId, unit, rate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
     const fixedRate = Number(rate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
@@ -3914,7 +3915,7 @@ const handleAdminRateCardUpdate = async (req: Request, res: Response) => {
         effectiveFrom: body.effectiveFrom, effectiveTo: body.effectiveTo || null,
         sourceName: body.sourceName.trim(), sourceUrl: body.sourceUrl || null,
         notes: typeof body.notes === 'string' ? body.notes.trim().slice(0, 2000) : '',
-        approvalStatus: 'draft', approvedBy: FieldValue.delete(), approvedAt: FieldValue.delete(),
+        percentageAdjustment: 0, approvalStatus: 'approved', approvedBy: identity.uid, approvedAt: FieldValue.serverTimestamp(),
         updatedBy: identity.uid, updatedAt: FieldValue.serverTimestamp()
       });
     } else return res.status(400).json({ success: false, error: 'Rate-card action is invalid.' });
