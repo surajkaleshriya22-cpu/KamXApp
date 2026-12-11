@@ -1430,7 +1430,7 @@ fun RatesTab(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = DeepBlue)
                     ) {
-                        Text(if (isEnglish) "Save as draft for review" else "जाँच के लिए ड्राफ्ट सेव करें")
+                        Text(if (isEnglish) "Save & publish rate" else "रेट सेव करके तुरंत प्रकाशित करें")
                     }
                 }
             }
@@ -1445,7 +1445,7 @@ fun RatesTab(
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(if (isEnglish) "No rate cards found" else "अभी कोई रेट कार्ड नहीं है", fontWeight = FontWeight.Bold, color = TextPrimary)
                         Text(
-                            if (isEnglish) "Create draft cards in the Web Admin Rate Manager. They will appear here for review and approval. Customer booking remains safely blocked until a matching rate is approved." else "वेब एडमिन रेट मैनेजर में ड्राफ्ट रेट कार्ड बनाएँ। वे यहाँ जाँच और मंजूरी के लिए दिखेंगे। सही रेट मंजूर होने तक ग्राहक की बुकिंग सुरक्षित रूप से बंद रहेगी।",
+                            if (isEnglish) "Rates entered and saved by Admin are approved and published immediately. The percentage adjustment controls appear on the saved rate card." else "एडमिन द्वारा तय रेट सेव करते ही तुरंत मंजूर और प्रकाशित होगा। सेव रेट कार्ड पर प्रतिशत घटाने-बढ़ाने का विकल्प मिलेगा।",
                             fontSize = 12.sp,
                             color = TextSecondary
                         )
