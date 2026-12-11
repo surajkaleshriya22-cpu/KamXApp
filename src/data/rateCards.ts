@@ -78,12 +78,12 @@ export function resolveLocationRateCard(
     normDistrict(card.district) === normDistrict(location.district) &&
     (!card.city || norm(card.city) === norm(location.city)) &&
     (!card.tehsil || norm(card.tehsil) === norm(location.tehsil)) &&
-    card.serviceCategory === serviceCategory &&
+    norm(card.serviceCategory) === norm(serviceCategory) &&
     Boolean(serviceId) && card.serviceId === serviceId &&
     // A published customer rate must never produce a ₹0 service quote.
     Number.isFinite(card.rate ?? (card.minimumRate === card.maximumRate ? card.minimumRate : NaN)) &&
     (card.rate ?? card.minimumRate) > 0 &&
-    card.unit === unit &&
+    norm(card.unit) === norm(unit) &&
     card.effectiveFrom <= onDate &&
     (!card.effectiveTo || card.effectiveTo >= onDate)
   );
