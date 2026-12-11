@@ -568,9 +568,9 @@ fun CustomerHomeScreen(
 
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                if (isEnglish) "From ₹${service.startingPrice}" else "₹${service.startingPrice} से शुरू",
+                                if (isEnglish) "View Admin-published local rate" else "एडमिन द्वारा प्रकाशित स्थानीय रेट देखें",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
+                                fontSize = 11.sp,
                                 color = BrandBlue
                             )
                             Text(
