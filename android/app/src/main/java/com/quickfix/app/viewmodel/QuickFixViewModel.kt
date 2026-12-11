@@ -74,6 +74,16 @@ data class AdminRateCardDraft(
     val notes: String
 )
 
+data class CustomerAvailablePartner(
+    val id: String,
+    val name: String,
+    val city: String,
+    val categories: List<String>,
+    val rating: Double? = null,
+    val completedJobs: Int = 0,
+    val dispatchRadiusKm: Int = 5
+)
+
 data class CustomerBookingQuote(
     val quoteAvailable: Boolean,
     val pricingStatus: String,
@@ -1033,6 +1043,46 @@ class QuickFixViewModel : ViewModel() {
     )
     val services: StateFlow<List<ServiceItem>> = _services.asStateFlow()
 
+    suspend fun getCustomerAvailablePartners(
+        city: String, latitude: Double, longitude: Double
+    ): List<CustomerAvailablePartner> {
+        val user = auth.currentUser ?: throw SecurityException("Please sign in to find Channel Partners.")
+        require(city.isNotBlank() && latitude.isFinite() && longitude.isFinite()) { "City and GPS location are required." }
+        val token = user.getIdToken(true).await().token ?: throw SecurityException("Secure sign-in token unavailable.")
+        val params = listOf("city" to city.trim(), "lat" to latitude.toString(), "lng" to longitude.toString())
+            .joinToString("&") { (key, value) -> java.net.URLEncoder.encode(key, "UTF-8") + "=" + java.net.URLEncoder.encode(value, "UTF-8") }
+        val body = withContext(Dispatchers.IO) {
+            val connection = java.net.URL("${ApiConfig.BASE_URL}/api/customer/available-partners?$params").openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = "GET"
+                connection.setRequestProperty("Authorization", "Bearer $token")
+                connection.connectTimeout = 15000
+                connection.readTimeout = 20000
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (status !in 200..299) throw IllegalStateException(runCatching { org.json.JSONObject(response).optString("error") }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Channel Partners could not be loaded.")
+                response
+            } finally { connection.disconnect() }
+        }
+        val json = org.json.JSONObject(body)
+        if (!json.optBoolean("success")) throw IllegalStateException(json.optString("error", "Channel Partners could not be loaded."))
+        val rows = json.optJSONArray("partners") ?: org.json.JSONArray()
+        return (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            val categories = row.optJSONArray("categories") ?: org.json.JSONArray()
+            CustomerAvailablePartner(
+                id = row.optString("id"),
+                name = row.optString("name", "Verified Channel Partner"),
+                city = row.optString("city", city),
+                categories = (0 until categories.length()).map { categories.optString(it) }.filter { it.isNotBlank() },
+                rating = if (row.isNull("rating")) null else row.optDouble("rating"),
+                completedJobs = row.optInt("completedJobs", 0),
+                dispatchRadiusKm = row.optInt("dispatchRadiusKm", 5)
+            ).takeIf { it.id.isNotBlank() && it.categories.isNotEmpty() }
+        }
+    }
+
     suspend fun getCustomerBookingQuote(
         serviceId: String, serviceCategory: String, billingUnit: String,
         quantity: Double, state: String, district: String, tehsil: String, city: String, date: String
@@ -1102,7 +1152,9 @@ class QuickFixViewModel : ViewModel() {
         paymentMethod: String = "cash",
         priceConsentAccepted: Boolean = false,
         acceptedQuoteMinimum: Double = 0.0,
-        acceptedQuoteMaximum: Double = 0.0
+        acceptedQuoteMaximum: Double = 0.0,
+        preferredTechnicianUid: String,
+        lineItems: List<Pair<String, Double>> = listOf(serviceId to quantity)
     ): Booking {
         val firebaseUser = auth.currentUser
             ?: throw SecurityException("Please sign in with your mobile number before creating a booking.")
@@ -1111,6 +1163,8 @@ class QuickFixViewModel : ViewModel() {
         require(scheduledTimeSlot.isNotBlank()) { "Please select a service time slot." }
         require(quantity.isFinite() && quantity > 0.0 && quantity <= 100000.0) { "Please enter a valid service quantity." }
         require(paymentMethod in setOf("cash", "upi", "card", "netbanking")) { "Please choose a valid payment method." }
+        require(preferredTechnicianUid.isNotBlank()) { "Please choose a Channel Partner first." }
+        require(lineItems.isNotEmpty() && lineItems.size <= 20 && lineItems.all { it.first.isNotBlank() && it.second.isFinite() && it.second > 0.0 }) { "Please choose at least one valid work item." }
 
         // Keep Android's legacy service IDs compatible with the trusted server catalogue.
         val serverServiceId = when (serviceId) {
@@ -1132,11 +1186,14 @@ class QuickFixViewModel : ViewModel() {
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.setRequestProperty("Authorization", "Bearer $idToken")
                 val payload = org.json.JSONObject()
-                    .put("lineItems", org.json.JSONArray().put(
-                        org.json.JSONObject()
-                            .put("serviceId", serverServiceId)
-                            .put("quantity", quantity)
-                    ))
+                    .put("serviceId", serverServiceId)
+                    .put("preferredTechnicianUid", preferredTechnicianUid)
+                    .put("lineItems", org.json.JSONArray().apply {
+                        lineItems.forEach { (selectedId, selectedQuantity) ->
+                            val canonicalId = when (selectedId) { "plumb-drain" -> "plumb-block"; "plumb-flush" -> "plumb-toilet"; else -> selectedId }
+                            put(org.json.JSONObject().put("serviceId", canonicalId).put("quantity", selectedQuantity))
+                        }
+                    })
                     .put("scheduledDate", scheduledDate)
                     .put("scheduledTimeSlot", scheduledTimeSlot)
                     .put("paymentMethod", paymentMethod)
