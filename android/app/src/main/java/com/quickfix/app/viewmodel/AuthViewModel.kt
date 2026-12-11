@@ -297,9 +297,12 @@ class AuthViewModel(
     }
 
     fun logout() {
+        // Clear the authenticated navigation state immediately. Otherwise MainActivity's
+        // auth-state redirect can send the user straight back to Admin Dashboard while
+        // the best-effort FCM token removal request is still running.
+        _authState.value = AuthState.Idle
         QuickFixNotificationTokenRegistrar.unregisterAndThen {
             repository.signOut()
-            _authState.value = AuthState.Idle
         }
     }
 }

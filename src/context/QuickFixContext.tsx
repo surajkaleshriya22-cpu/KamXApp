@@ -778,6 +778,7 @@ export const QuickFixProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setIsAuthenticated(false);
       setIsCustomerLoggedIn(false);
       setIsTechnicianLoggedIn(false);
+      setActiveRole('customer');
       try {
         localStorage.removeItem(LOCAL_STORAGE_AUTH_KEY);
       } catch {
