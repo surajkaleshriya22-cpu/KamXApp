@@ -1401,8 +1401,8 @@ fun RatesTab(
                     OutlinedTextField(value = state, onValueChange = { state = it }, label = { Text(if (isEnglish) "State" else "राज्य") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = district, onValueChange = { district = it }, label = { Text(if (isEnglish) "District (e.g. Indore)" else "जिला (जैसे इंदौर)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text(if (isEnglish) "City (optional — blank means whole district)" else "शहर (वैकल्पिक — खाली छोड़ें तो पूरा जिला)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Text((if (isEnglish) "Rate unit is automatic: " else "रेट की इकाई अपने आप तय होगी: ") + unit.replace('_', ' '), fontSize = 11.sp, color = TextSecondary)
-                    OutlinedTextField(value = rate, onValueChange = { rate = it }, label = { Text(if (isEnglish) "Fixed rate per unit (₹)" else "प्रति यूनिट तय रेट (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Text(if (isEnglish) "Rate unit is selected automatically for this service." else "इस सेवा की रेट इकाई अपने आप तय होगी।", fontSize = 11.sp, color = TextSecondary)
+                    OutlinedTextField(value = rate, onValueChange = { rate = it }, label = { Text(if (isEnglish) "Fixed service rate (₹)" else "सेवा का तय रेट (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
                     Button(
                         onClick = {
                             val service = selectedService ?: return@Button
