@@ -3805,13 +3805,11 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
     if (body.action === 'create_draft') {
       const { state, district, city, tehsil, serviceCategory, serviceId, unit, rate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
       const fixedRate = Number(rate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
-      const validUnits = ['per_visit','per_point','per_piece','per_hour','per_day','per_sqft','per_kg','per_km','per_trip','per_job','quote'];
       const selectedService = INITIAL_SERVICES.find((item) => item.id === serviceId && item.category === serviceCategory);
-      const serviceExists = Boolean(selectedService);
       const expectedUnit = selectedService ? (getBillingProfile(selectedService).unit === 'quote' ? 'per_job' : getBillingProfile(selectedService).unit) : null;
       if (typeof state !== 'string' || !state.trim() || typeof district !== 'string' || !district.trim() ||
           typeof serviceCategory !== 'string' || !serviceCategory.trim() || typeof serviceId !== 'string' || !serviceId.trim() ||
-          !serviceExists || !validUnits.includes(unit) || unit !== expectedUnit ||
+          !selectedService || !expectedUnit ||
           ![fixedRate,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || fixedRate <= 0 ||
           typeof effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) ||
           (effectiveTo && (typeof effectiveTo !== 'string' || effectiveTo < effectiveFrom)) ||
@@ -3822,7 +3820,7 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
         state: state.trim(), district: district.trim(),
         city: typeof city === 'string' && city.trim() ? city.trim() : null,
         tehsil: typeof tehsil === 'string' && tehsil.trim() ? tehsil.trim() : null,
-        serviceCategory: serviceCategory.trim(), serviceId: serviceId.trim(), unit,
+        serviceCategory: serviceCategory.trim(), serviceId: serviceId.trim(), unit: expectedUnit,
         currency: 'INR', rate: fixedRate, minimumRate: fixedRate, maximumRate: fixedRate, minimumCharge: charge, baseFee: fee,
         percentageAdjustment: 0, materialsIncluded: false, approvalStatus: 'approved',
         approvedBy: identity.uid, approvedAt: FieldValue.serverTimestamp(),
