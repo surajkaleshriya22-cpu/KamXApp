@@ -85,6 +85,7 @@ fun AdminDashboardScreen(
 
     // KPI Metrics
     val totalCustomers = customers.size
+    val totalChannelPartners = technicians.size
     val totalElectricians = technicians.filter { it.trades.contains("electrician") }.size
     val totalPlumbers = technicians.filter { it.trades.contains("plumber") }.size
     val totalBookings = bookings.size
@@ -179,6 +180,7 @@ fun AdminDashboardScreen(
             when (activeTab) {
                 AdminTab.OVERVIEW -> OverviewTab(
                     totalCustomers = totalCustomers,
+                    totalChannelPartners = totalChannelPartners,
                     totalElectricians = totalElectricians,
                     totalPlumbers = totalPlumbers,
                     totalBookings = totalBookings,
@@ -247,6 +249,7 @@ fun AdminDashboardScreen(
 @Composable
 fun OverviewTab(
     totalCustomers: Int,
+    totalChannelPartners: Int,
     totalElectricians: Int,
     totalPlumbers: Int,
     totalBookings: Int,
@@ -268,14 +271,17 @@ fun OverviewTab(
         Card(
             colors = CardDefaults.cardColors(containerColor = DeepBlue),
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().height(112.dp)
         ) {
             Row(
-                modifier = Modifier.padding(14.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier
                             .size(10.dp)
@@ -283,12 +289,13 @@ fun OverviewTab(
                             .background(Color(0xFF10B981))
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Column {
-                        Text(if (englishMode) "Cloud Firestore Real-Time Sync" else "Cloud Firestore लाइव सिंक", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(firestoreStatus, color = Color(0xFF93C5FD), fontSize = 11.sp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(if (englishMode) "Cloud Firestore Real-Time Sync" else "Cloud Firestore लाइव सिंक", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
+                        Text(firestoreStatus, color = Color(0xFFBFDBFE), fontSize = 11.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                 }
-                Text("Live latency not measured", color = Color(0xFFBAE6FD), fontSize = 10.sp)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(if (englishMode) "Connected" else "कनेक्टेड", color = Color(0xFFBAE6FD), fontSize = 10.sp, maxLines = 1)
             }
         }
 
@@ -315,6 +322,14 @@ fun OverviewTab(
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            KpiCard(
+                title = if (englishMode) "Channel Partners" else "चैनल पार्टनर",
+                value = totalChannelPartners.toString(),
+                subtitle = if (englishMode) "Registered partners" else "रजिस्टर्ड पार्टनर",
+                color = Color(0xFF0D9488),
+                modifier = Modifier.weight(1f),
+                onClick = { onNavigateToTab(AdminTab.TECHNICIANS) }
+            )
             KpiCard(
                 title = if (englishMode) "Electricians" else "इलेक्ट्रीशियन",
                 value = totalElectricians.toString(),
