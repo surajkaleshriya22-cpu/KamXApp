@@ -369,9 +369,7 @@ app.get('/api/rates/quote', authenticateFirebaseUser, async (req: Request, res: 
     const cards = snapshot.docs
       .map(item => ({ id: item.id, ...item.data() } as LocationRateCard))
       .filter(card => card.state.trim().toLocaleLowerCase('en-IN') === state.toLocaleLowerCase('en-IN')
-        && card.district.trim().toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') === district.toLocaleLowerCase('en-IN').replace(/\s+division$/i, '')
-        && String(card.serviceCategory || '').trim().toLocaleLowerCase('en-IN') === serviceCategory.trim().toLocaleLowerCase('en-IN')
-        && String(card.unit || '').trim().toLocaleLowerCase('en-IN') === unit.trim().toLocaleLowerCase('en-IN'));
+        && card.district.trim().toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') === district.toLocaleLowerCase('en-IN').replace(/\s+division$/i, ''));
     const card = resolveLocationRateCard(cards, { state, district, city, tehsil }, serviceCategory, serviceId, unit, date);
     if (!card) {
       return res.status(404).json({ success: false, error: 'Booking is unavailable until an approved fixed rate is published for this service and location.', quoteAvailable: false });
@@ -996,8 +994,7 @@ app.get('/api/bookings/quote', authenticateFirebaseUser, async (req: Request, re
     const snapshot = await db.collection('rate_cards').where('approvalStatus', '==', 'approved').get();
     const cards = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as LocationRateCard))
       .filter(card => card.state.trim().toLocaleLowerCase('en-IN') === state.toLocaleLowerCase('en-IN') &&
-        card.district.trim().toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') === district.toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') &&
-        card.serviceCategory === service.category && card.unit === billing.unit);
+        card.district.trim().toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') === district.toLocaleLowerCase('en-IN').replace(/\s+division$/i, ''));
     const card = resolveLocationRateCard(cards, { state, district, city, tehsil }, service.category, service.id, billing.unit, date);
     if (!card) return res.json({ success: true, quoteAvailable: false, pricingStatus: 'inspection_quote_required',
       serviceTitle: service.title, billingUnit: billing.unit, quantity,
@@ -3806,15 +3803,13 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
       return res.json({ success: true, created, alreadyExists, missingPrice, retired, message: 'Unverified item rates were saved as drafts only; no assumed rates were approved.' });
     }
     if (body.action === 'create_draft') {
-      const { state, district, city, tehsil, serviceCategory, serviceId, unit, rate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
+      const { state, district, city, tehsil, serviceCategory, serviceId, rate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
       const fixedRate = Number(rate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
-      const validUnits = ['per_visit','per_point','per_piece','per_hour','per_day','per_sqft','per_kg','per_km','per_trip','per_job','quote'];
       const selectedService = INITIAL_SERVICES.find((item) => item.id === serviceId && item.category === serviceCategory);
-      const serviceExists = Boolean(selectedService);
       const expectedUnit = selectedService ? (getBillingProfile(selectedService).unit === 'quote' ? 'per_job' : getBillingProfile(selectedService).unit) : null;
       if (typeof state !== 'string' || !state.trim() || typeof district !== 'string' || !district.trim() ||
           typeof serviceCategory !== 'string' || !serviceCategory.trim() || typeof serviceId !== 'string' || !serviceId.trim() ||
-          !serviceExists || !validUnits.includes(unit) || unit !== expectedUnit ||
+          !selectedService || !expectedUnit ||
           ![fixedRate,charge,fee].every((n) => Number.isFinite(n) && n >= 0) || fixedRate <= 0 ||
           typeof effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) ||
           (effectiveTo && (typeof effectiveTo !== 'string' || effectiveTo < effectiveFrom)) ||
@@ -3825,7 +3820,7 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
         state: state.trim(), district: district.trim(),
         city: typeof city === 'string' && city.trim() ? city.trim() : null,
         tehsil: typeof tehsil === 'string' && tehsil.trim() ? tehsil.trim() : null,
-        serviceCategory: serviceCategory.trim(), serviceId: serviceId.trim(), unit,
+        serviceCategory: serviceCategory.trim(), serviceId: serviceId.trim(), unit: expectedUnit,
         currency: 'INR', rate: fixedRate, minimumRate: fixedRate, maximumRate: fixedRate, minimumCharge: charge, baseFee: fee,
         percentageAdjustment: 0, materialsIncluded: false, approvalStatus: 'approved',
         approvedBy: identity.uid, approvedAt: FieldValue.serverTimestamp(),

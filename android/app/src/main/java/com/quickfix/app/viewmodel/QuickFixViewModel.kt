@@ -520,12 +520,12 @@ class QuickFixViewModel : ViewModel() {
         val tehsil = draft.tehsil.trim()
         val service = _services.value.firstOrNull { it.id == draft.serviceId && it.category == draft.serviceCategory }
         val validUnits = setOf("per_visit", "per_point", "per_piece", "per_hour", "per_day", "per_sqft", "per_kg", "per_km", "per_trip", "per_job", "quote")
-        if (state.isBlank() || district.isBlank() || city.isBlank() || tehsil.isBlank() ||
+        if (state.isBlank() || district.isBlank() ||
             service == null || draft.unit !in validUnits ||
             !draft.rate.isFinite() || draft.rate <= 0.0 ||
             !draft.minimumCharge.isFinite() || draft.minimumCharge < 0.0 ||
             !draft.baseFee.isFinite() || draft.baseFee < 0.0) {
-            _rateCardActionStatus.value = "Enter a valid service, full location and one positive fixed rate."
+            _rateCardActionStatus.value = "Choose a service, state, district and one positive fixed rate."
             return
         }
         viewModelScope.launch {
@@ -535,8 +535,8 @@ class QuickFixViewModel : ViewModel() {
                     put("action", "create_draft")
                     put("state", state)
                     put("district", district)
-                    put("city", city)
-                    put("tehsil", tehsil)
+                    put("city", if (city.isBlank()) org.json.JSONObject.NULL else city)
+                    put("tehsil", if (tehsil.isBlank()) org.json.JSONObject.NULL else tehsil)
                     put("serviceCategory", service.category)
                     put("serviceId", service.id)
                     put("unit", if (draft.unit == "quote") "per_job" else draft.unit)

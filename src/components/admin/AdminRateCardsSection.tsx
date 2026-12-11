@@ -5,15 +5,12 @@ import { INITIAL_SERVICES } from '../../data/mockData';
 import type { BillingUnit } from '../../data/pricing';
 import type { LocationRateCard, RateApprovalStatus } from '../../data/rateCards';
 
-const units: BillingUnit[] = ['per_visit', 'per_point', 'per_piece', 'per_hour', 'per_day', 'per_sqft', 'per_kg', 'per_km', 'per_trip', 'per_job'];
-const categories = Array.from(new Set(INITIAL_SERVICES.map(item => item.category))).sort();
-
 const blank = {
   state: 'Madhya Pradesh', district: 'Indore', city: '', tehsil: '',
   serviceCategory: 'electrician', serviceId: '', unit: 'per_visit' as BillingUnit,
-  rate: '', minimumCharge: '', baseFee: '0',
+  rate: '', minimumCharge: '0', baseFee: '0',
   materialsIncluded: false, effectiveFrom: new Date().toISOString().slice(0, 10),
-  effectiveTo: '', sourceName: '', sourceUrl: '', notes: ''
+  effectiveTo: '', sourceName: 'Admin-entered local rate', sourceUrl: '', notes: ''
 };
 
 const inputClass = 'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none';
@@ -111,7 +108,7 @@ export const AdminRateCardsSection: React.FC = () => {
     try {
       const rate = Number(form.rate);
       const charge = Number(form.minimumCharge), base = Number(form.baseFee || 0);
-      if (!form.state.trim() || !form.district.trim() || !form.serviceCategory || !form.serviceId.trim() || !form.sourceName.trim()) throw new Error('State, district, partner category, specific work item and rate source are required.');
+      if (!form.state.trim() || !form.district.trim() || !form.serviceCategory || !form.serviceId.trim()) throw new Error('Choose a service, state and district.');
       if (![rate, charge, base].every(n => Number.isFinite(n) && n >= 0) || rate <= 0) throw new Error('Enter one valid fixed rate greater than zero.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(form.effectiveFrom) || (form.effectiveTo && form.effectiveTo < form.effectiveFrom)) throw new Error('Check the effective dates.');
       const payload = {
@@ -212,25 +209,16 @@ export const AdminRateCardsSection: React.FC = () => {
       </div>
 
       <form onSubmit={saveDraft} className="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-950 p-4 md:grid-cols-2">
-        <h4 className="md:col-span-2 text-sm font-bold">Add or edit item-wise numeric rate</h4>
+        <h4 className="md:col-span-2 text-sm font-bold">{editingCardId ? 'Edit published service rate' : 'Publish a service rate'}</h4>
+        <label><span className={labelClass}>Service / work item</span><select required className={inputClass} value={form.serviceId} onChange={e => {
+          const selected = INITIAL_SERVICES.find(item => item.id === e.target.value);
+          setForm(p => ({ ...p, serviceId: e.target.value, serviceCategory: selected?.category || p.serviceCategory, unit: selected ? (getBillingProfile(selected).unit === 'quote' ? 'per_job' : getBillingProfile(selected).unit) : p.unit }));
+        }}><option value="">Select service</option>{INITIAL_SERVICES.map(item => <option key={item.id} value={item.id}>{item.title} · {item.category.replaceAll('_', ' ')}</option>)}</select></label>
         {([
-          ['state', 'State'], ['district', 'District'], ['city', 'City (optional)'], ['tehsil', 'Tehsil (optional)'],
-          ['sourceName', 'Source / quotation reference'], ['sourceUrl', 'Source URL (optional)']
-        ] as const).map(([key, title]) => <label key={key}><span className={labelClass}>{title}</span><input className={inputClass} value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))} /></label>)}
-        <label><span className={labelClass}>Partner/service category</span><select className={inputClass} value={form.serviceCategory} onChange={e => setForm(p => ({ ...p, serviceCategory: e.target.value, serviceId: '' }))}>{categories.map(c => <option key={c} value={c}>{c.replaceAll('_', ' ')}</option>)}</select></label>
-        <label><span className={labelClass}>Specific work item (required for customer booking)</span><select className={inputClass} value={form.serviceId} onChange={e => {
-          const serviceId = e.target.value;
-          const selected = INITIAL_SERVICES.find(item => item.id === serviceId);
-          setForm(p => ({ ...p, serviceId, ...(selected ? { unit: getBillingProfile(selected).unit === 'quote' ? 'per_job' : getBillingProfile(selected).unit } : {}) }));
-        }}><option value="">Select a work item</option>{INITIAL_SERVICES.filter(item => item.category === form.serviceCategory).map(item => <option key={item.id} value={item.id}>{item.title} · {item.hindiTitle || ''}</option>)}</select></label>
-        <label><span className={labelClass}>Billing unit</span><select className={inputClass} value={form.unit} onChange={e => setForm(p => ({ ...p, unit: e.target.value as BillingUnit }))}>{units.map(u => <option key={u} value={u}>{u.replaceAll('_', ' ')}</option>)}</select></label>
-        {([
-          ['rate', 'One fixed service rate (₹)'], ['minimumCharge', 'Minimum customer charge (₹)'], ['baseFee', 'Base fee (₹)']
-        ] as const).map(([key, title]) => <label key={key}><span className={labelClass}>{title}</span><input required type="number" min={key === 'rate' ? '0.01' : '0'} step="0.01" className={inputClass} value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))} /></label>)}
-        <label><span className={labelClass}>Effective from</span><input required type="date" className={inputClass} value={form.effectiveFrom} onChange={e => setForm(p => ({ ...p, effectiveFrom: e.target.value }))} /></label>
-        <label><span className={labelClass}>Effective to (optional)</span><input type="date" className={inputClass} value={form.effectiveTo} onChange={e => setForm(p => ({ ...p, effectiveTo: e.target.value }))} /></label>
-        <div className="md:col-span-2 rounded-lg border border-amber-800 bg-amber-950/30 p-3 text-xs text-amber-200"><strong>Material policy:</strong> Materials are not included in the service rate. The customer must supply all required materials.</div>
-        <label className="md:col-span-2"><span className={labelClass}>Notes / exclusions / evidence details</span><textarea className={inputClass} rows={2} value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} /></label>
+          ['state', 'State'], ['district', 'District'], ['city', 'City / locality (optional)']
+        ] as const).map(([key, title]) => <label key={key}><span className={labelClass}>{title}</span><input required={key !== 'city'} className={inputClass} value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))} /></label>)}
+        <label><span className={labelClass}>Fixed rate per {form.unit.replaceAll('_', ' ')} (₹)</span><input required type="number" min="0.01" step="0.01" className={inputClass} value={form.rate} onChange={e => setForm(p => ({ ...p, rate: e.target.value }))} /></label>
+        <p className="md:col-span-2 text-xs text-slate-400">City खाली छोड़ने पर यह रेट पूरे जिले में लागू होगा। Unit सेवा के अनुसार अपने आप चुनी जाती है। सामग्री ग्राहक देगा; पुरानी बुकिंग का रेट नहीं बदलेगा।</p>
         <div className="md:col-span-2 flex flex-wrap items-center gap-2"><button disabled={loading} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold disabled:opacity-50">{editingCardId ? 'Save changes & publish' : 'Save & publish rate'}</button>{editingCardId && <button type="button" onClick={() => { setEditingCardId(null); setForm(blank); }} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Cancel edit</button>}<button type="button" onClick={() => void loadCards()} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Refresh</button></div>
       </form>
 

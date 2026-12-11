@@ -1319,7 +1319,7 @@ fun RatesTab(
 ) {
     var state by remember { mutableStateOf("Madhya Pradesh") }
     var district by remember { mutableStateOf("Indore") }
-    var city by remember { mutableStateOf("Indore") }
+    var city by remember { mutableStateOf("") }
     var tehsil by remember { mutableStateOf("") }
     var selectedServiceId by remember(services) { mutableStateOf(services.firstOrNull()?.id.orEmpty()) }
     val selectedService = services.firstOrNull { it.id == selectedServiceId }
@@ -1346,21 +1346,11 @@ fun RatesTab(
             else -> "per_visit"
         }
     }
-    var unit by remember(selectedServiceId) { mutableStateOf(defaultUnit(selectedService)) }
-    var unitMenuExpanded by remember { mutableStateOf(false) }
-    val unitOptions = listOf("per_visit", "per_point", "per_piece", "per_hour", "per_day", "per_sqft", "per_kg", "per_km", "per_trip", "per_job", "quote")
+    val unit = if (defaultUnit(selectedService) == "quote") "per_job" else defaultUnit(selectedService)
     var rate by remember { mutableStateOf("") }
-    var minimumCharge by remember { mutableStateOf("0") }
-    var baseFee by remember { mutableStateOf("0") }
-    var materialsIncluded by remember { mutableStateOf(false) }
-    var notes by remember { mutableStateOf("") }
     val rateValue = rate.trim().toDoubleOrNull()
-    val minChargeValue = minimumCharge.trim().toDoubleOrNull()
-    val baseFeeValue = baseFee.trim().toDoubleOrNull()
     val canCreate = selectedService != null && state.isNotBlank() && district.isNotBlank() &&
-        city.isNotBlank() && tehsil.isNotBlank() && rateValue != null &&
-        rateValue > 0.0 && minChargeValue != null && minChargeValue >= 0.0 &&
-        baseFeeValue != null && baseFeeValue >= 0.0
+        rateValue != null && rateValue > 0.0
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1410,26 +1400,9 @@ fun RatesTab(
                     }
                     OutlinedTextField(value = state, onValueChange = { state = it }, label = { Text(if (isEnglish) "State" else "राज्य") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = district, onValueChange = { district = it }, label = { Text(if (isEnglish) "District (e.g. Indore)" else "जिला (जैसे इंदौर)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text(if (isEnglish) "City / locality (e.g. Rau)" else "शहर / क्षेत्र (जैसे राऊ)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = tehsil, onValueChange = { tehsil = it }, label = { Text(if (isEnglish) "Tehsil / Taluka" else "तहसील / तालुका") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Box {
-                        OutlinedButton(onClick = { unitMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text((if (isEnglish) "Billing unit: " else "रेट की इकाई: ") + unit.replace('_', ' '))
-                        }
-                        DropdownMenu(expanded = unitMenuExpanded, onDismissRequest = { unitMenuExpanded = false }) {
-                            unitOptions.forEach { option ->
-                                DropdownMenuItem(text = { Text(option.replace('_', ' ')) }, onClick = { unit = option; unitMenuExpanded = false })
-                            }
-                        }
-                    }
-                    OutlinedTextField(value = rate, onValueChange = { rate = it }, label = { Text(if (isEnglish) "One fixed rate (₹)" else "एक तय रेट (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = minimumCharge, onValueChange = { minimumCharge = it }, label = { Text(if (isEnglish) "Minimum visit / job charge (₹)" else "न्यूनतम विजिट / काम शुल्क (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = baseFee, onValueChange = { baseFee = it }, label = { Text(if (isEnglish) "Base fee (₹)" else "बेस फीस (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = materialsIncluded, onCheckedChange = { materialsIncluded = it })
-                        Text(if (isEnglish) "Materials included in this rate" else "इस रेट में सामग्री शामिल है", fontSize = 12.sp, color = TextPrimary)
-                    }
-                    OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text(if (isEnglish) "Rate source / notes (optional)" else "रेट का स्रोत / नोट (वैकल्पिक)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                    OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text(if (isEnglish) "City (optional — blank means whole district)" else "शहर (वैकल्पिक — खाली छोड़ें तो पूरा जिला)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Text(if (isEnglish) "Rate unit is selected automatically for this service." else "इस सेवा की रेट इकाई अपने आप तय होगी।", fontSize = 11.sp, color = TextSecondary)
+                    OutlinedTextField(value = rate, onValueChange = { rate = it }, label = { Text(if (isEnglish) "Fixed service rate (₹)" else "सेवा का तय रेट (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
                     Button(
                         onClick = {
                             val service = selectedService ?: return@Button
@@ -1437,8 +1410,8 @@ fun RatesTab(
                                 state = state, district = district, city = city, tehsil = tehsil,
                                 serviceCategory = service.category, serviceId = service.id, unit = unit,
                                 rate = rateValue ?: 0.0,
-                                minimumCharge = minChargeValue ?: 0.0, baseFee = baseFeeValue ?: 0.0,
-                                materialsIncluded = materialsIncluded, notes = notes
+                                minimumCharge = 0.0, baseFee = 0.0,
+                                materialsIncluded = false, notes = ""
                             ))
                         },
                         enabled = canCreate,
