@@ -581,7 +581,7 @@ class QuickFixViewModel : ViewModel() {
         viewModelScope.launch {
             runCatching {
                 val payload = org.json.JSONObject().put("action", "status").put("status", status)
-                adminRateCardRequest("/api/admin/rate-cards/${java.net.URLEncoder.encode(rateCardId, "UTF-8")}", "PATCH", payload)
+                adminRateCardRequest("/api/admin/rate-cards/${java.net.URLEncoder.encode(rateCardId, "UTF-8")}", "POST", payload)
                 if (status == "approved") "Rate card approved. It is now active for new customer quotes."
                 else "Rate card retired. Existing booking price snapshots are unchanged."
             }.onSuccess {
@@ -612,7 +612,7 @@ class QuickFixViewModel : ViewModel() {
                 if (card.rate <= 0.0) error("This older card has a rate range. Set one fixed rate in the Web Admin Rate Manager before adjusting it.")
                 adminRateCardRequest(
                     "/api/admin/rate-cards/${java.net.URLEncoder.encode(rateCardId, "UTF-8")}",
-                    "PATCH",
+                    "POST",
                     org.json.JSONObject().put("action", "adjustment").put("percentageAdjustment", percent)
                 )
                 val effectiveRate = card.rate * (1.0 + percent / 100.0)
