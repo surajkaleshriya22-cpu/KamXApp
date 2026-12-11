@@ -982,19 +982,21 @@ class QuickFixViewModel : ViewModel() {
     val services: StateFlow<List<ServiceItem>> = _services.asStateFlow()
 
     suspend fun getCustomerBookingQuote(
-        serviceId: String, quantity: Double, state: String, district: String, tehsil: String, city: String, date: String
+        serviceId: String, serviceCategory: String, billingUnit: String,
+        quantity: Double, state: String, district: String, tehsil: String, city: String, date: String
     ): CustomerBookingQuote {
         val user = auth.currentUser ?: throw SecurityException("Please sign in before checking the local service rate.")
         val serverServiceId = when (serviceId) { "plumb-drain" -> "plumb-block"; "plumb-flush" -> "plumb-toilet"; else -> serviceId }
         val token = user.getIdToken(true).await().token ?: throw SecurityException("Secure sign-in token unavailable.")
         val params = listOf(
-            "serviceId" to serverServiceId, "quantity" to quantity.toString(), "state" to state,
+            "serviceId" to serverServiceId, "serviceCategory" to serviceCategory,
+            "unit" to billingUnit, "quantity" to quantity.toString(), "state" to state,
             "district" to district, "tehsil" to tehsil, "city" to city, "date" to date
         ).joinToString("&") { (key, value) ->
             java.net.URLEncoder.encode(key, "UTF-8") + "=" + java.net.URLEncoder.encode(value, "UTF-8")
         }
         val body = withContext(Dispatchers.IO) {
-            val connection = java.net.URL("${ApiConfig.BASE_URL}/api/bookings/quote?$params")
+            val connection = java.net.URL("${ApiConfig.BASE_URL}/api/rates/quote?$params")
                 .openConnection() as java.net.HttpURLConnection
             try {
                 connection.requestMethod = "GET"
@@ -1014,16 +1016,17 @@ class QuickFixViewModel : ViewModel() {
         val json = org.json.JSONObject(body)
         if (!json.optBoolean("success")) throw IllegalStateException(json.optString("error", "Rate lookup failed."))
         val quote = json.optJSONObject("quote")
+        val source = json.optJSONObject("source")
         return CustomerBookingQuote(
             quoteAvailable = json.optBoolean("quoteAvailable"),
-            pricingStatus = json.optString("pricingStatus", "inspection_quote_required"),
-            serviceTitle = json.optString("serviceTitle", "Service"),
-            billingUnit = json.optString("billingUnit", "unit"),
-            quantity = json.optDouble("quantity", quantity),
+            pricingStatus = if (json.optBoolean("quoteAvailable")) "fixed_rate" else "inspection_quote_required",
+            serviceTitle = services.value.firstOrNull { it.id == serviceId }?.title ?: "Service",
+            billingUnit = quote?.optString("unit", billingUnit) ?: billingUnit,
+            quantity = quote?.optDouble("quantity", quantity) ?: quantity,
             minimum = quote?.optDouble("totalMinimum", 0.0) ?: 0.0,
             maximum = quote?.optDouble("totalMaximum", 0.0) ?: 0.0,
-            materialsIncluded = json.optBoolean("materialsIncluded"),
-            rateSourceName = json.optString("rateSourceName", ""),
+            materialsIncluded = quote?.optBoolean("materialsIncluded", false) ?: false,
+            rateSourceName = source?.optString("name", "") ?: "",
             appliedAdjustmentPercent = quote?.optDouble("appliedAdjustmentPercent", 0.0) ?: 0.0
         )
     }

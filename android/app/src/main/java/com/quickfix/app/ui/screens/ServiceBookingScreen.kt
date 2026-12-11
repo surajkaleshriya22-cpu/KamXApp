@@ -178,7 +178,24 @@ fun ServiceBookingScreen(
         }.getOrDefault(false)
     }
 
-    LaunchedEffect(serviceId, quantity, state, district, tehsil, currentCity, scheduledDate) {
+    val billingUnit = remember(service.id, service.category, service.title) {
+        val title = service.title.lowercase()
+        when {
+            service.id in setOf("elec-fan", "elec-fan-install", "elec-mcb-install") -> "per_piece"
+            service.id == "elec-light-install" -> "per_point"
+            service.category == "car_wash" || service.category in setOf("pest_control", "house_cleaning", "mechanic", "ac_repair", "fridge_repair", "technician", "carpenter", "gardener") -> "per_job"
+            service.category == "transport" -> "per_trip"
+            service.category == "bike_taxi" -> "per_km"
+            service.category == "driver" || service.category == "kaamkaaj_partner" -> "per_hour"
+            service.category == "tourist_guide" -> "per_day"
+            service.category == "contractor" || service.category == "painter" -> "per_sqft"
+            service.category == "welder" -> "per_kg"
+            service.category == "electrician" && (title.contains("switch") || title.contains("light")) -> "per_point"
+            else -> "per_visit"
+        }
+    }
+
+    LaunchedEffect(serviceId, service.category, billingUnit, quantity, state, district, tehsil, currentCity, scheduledDate) {
         customerQuote = null
         quoteError = null
         val amount = quantity.trim().replace(',', '.').toDoubleOrNull()
@@ -186,7 +203,10 @@ fun ServiceBookingScreen(
             state.isNotBlank() && district.isNotBlank() && isValidBookingDate) {
             quoteLoading = true
             try {
-                customerQuote = viewModel.getCustomerBookingQuote(service.id, amount, state, district, tehsil, currentCity, scheduledDate)
+                customerQuote = viewModel.getCustomerBookingQuote(
+                    service.id, service.category, billingUnit, amount,
+                    state, district, tehsil, currentCity, scheduledDate
+                )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
