@@ -365,14 +365,13 @@ app.get('/api/rates/quote', authenticateFirebaseUser, async (req: Request, res: 
     const db = getFirestore(firebaseAdminApp);
     const snapshot = await db.collection('rate_cards')
       .where('approvalStatus', '==', 'approved')
-      .limit(200)
       .get();
     const cards = snapshot.docs
       .map(item => ({ id: item.id, ...item.data() } as LocationRateCard))
       .filter(card => card.state.trim().toLocaleLowerCase('en-IN') === state.toLocaleLowerCase('en-IN')
         && card.district.trim().toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') === district.toLocaleLowerCase('en-IN').replace(/\s+division$/i, '')
-        && card.serviceCategory === serviceCategory
-        && card.unit === unit);
+        && String(card.serviceCategory || '').trim().toLocaleLowerCase('en-IN') === serviceCategory.trim().toLocaleLowerCase('en-IN')
+        && String(card.unit || '').trim().toLocaleLowerCase('en-IN') === unit.trim().toLocaleLowerCase('en-IN'));
     const card = resolveLocationRateCard(cards, { state, district, city, tehsil }, serviceCategory, serviceId, unit, date);
     if (!card) {
       return res.status(404).json({ success: false, error: 'Booking is unavailable until an approved fixed rate is published for this service and location.', quoteAvailable: false });
@@ -994,7 +993,7 @@ app.get('/api/bookings/quote', authenticateFirebaseUser, async (req: Request, re
     if (!service) return res.status(404).json({ success: false, error: 'Service is unavailable.' });
     const billing = getBillingProfile(service);
     const db = getFirestore(firebaseAdminApp);
-    const snapshot = await db.collection('rate_cards').where('approvalStatus', '==', 'approved').limit(500).get();
+    const snapshot = await db.collection('rate_cards').where('approvalStatus', '==', 'approved').get();
     const cards = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as LocationRateCard))
       .filter(card => card.state.trim().toLocaleLowerCase('en-IN') === state.toLocaleLowerCase('en-IN') &&
         card.district.trim().toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') === district.toLocaleLowerCase('en-IN').replace(/\s+division$/i, '') &&
