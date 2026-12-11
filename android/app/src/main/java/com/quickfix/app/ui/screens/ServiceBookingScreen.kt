@@ -298,11 +298,8 @@ fun ServiceBookingScreen(
                     Column {
                         Text(if (isEnglish) "Final price" else "अंतिम कीमत", fontSize = 11.sp, color = TextSecondary)
                         Text(
-                            when {
-                                quoteLoading -> if (isEnglish) "Checking local rate…" else "स्थानीय रेट जाँच रहे हैं…"
-                                customerQuote?.quoteAvailable == true -> "₹${String.format(Locale.US, "%.0f", customerQuote!!.minimum)}–₹${String.format(Locale.US, "%.0f", customerQuote!!.maximum)}"
-                                else -> if (isEnglish) "Final quote after partner inspection" else "पार्टनर के निरीक्षण के बाद कीमत तय होगी"
-                            },
+                            if (allSelectedWorkPriced) "₹${String.format(Locale.US, "%.0f", combinedMinimum)}–₹${String.format(Locale.US, "%.0f", combinedMaximum)}"
+                            else "सभी चुने हुए कामों के approved rate चुनें",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             color = BrandBlue
@@ -313,8 +310,10 @@ fun ServiceBookingScreen(
                         onClick = {
                             if (!isValidBookingDate) {
                                 bookingError = if (isEnglish) "Please choose today or a future date." else "कृपया आज या आगे की सही तारीख चुनें।"
-                            } else if (!isValidQuantity) {
-                                bookingError = if (isEnglish) "Please enter a quantity greater than 0." else "कृपया मात्रा 0 से अधिक लिखें।"
+                            } else if (selectedPartnerId.isBlank()) {
+                                bookingError = "पहले Channel Partner चुनें।"
+                            } else if (!allSelectedWorkPriced) {
+                                bookingError = "सभी चुने हुए कामों के Admin-approved rate उपलब्ध होने चाहिए।"
                             } else if (customerLatitude == null || customerLongitude == null) {
                                 bookingError = if (isEnglish) "Getting your GPS location first. Please confirm the pin, then tap Book again." else "पहले आपकी GPS लोकेशन ली जा रही है। पिन की पुष्टि करके फिर बुकिंग दबाएँ।"
                                 val fineGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -337,9 +336,9 @@ fun ServiceBookingScreen(
                                 scope.launch {
                                     try {
                                         val bookingId = pendingBookingId ?: viewModel.createBooking(
-                                            serviceId = service.id,
-                                            serviceTitle = service.title,
-                                            category = service.category,
+                                            serviceId = selectedWorkItems.keys.first(),
+                                            serviceTitle = selectedWorkItems.keys.mapNotNull { id -> services.firstOrNull { it.id == id }?.title }.joinToString(", "),
+                                            category = selectedWorkCategory,
                                             city = currentCity,
                                             customerAddress = address,
                                             scheduledDate = scheduledDate,
@@ -348,7 +347,9 @@ fun ServiceBookingScreen(
                                             district = district,
                                             tehsil = tehsil,
                                             notes = notes,
-                                            quantity = quantityValue!!,
+                                            quantity = selectedWorkItems.values.first().toDouble(),
+                                            lineItems = selectedWorkItems.map { it.key to (it.value.toDoubleOrNull() ?: 1.0) },
+                                            preferredTechnicianUid = selectedPartnerId,
                                             customerLatitude = customerLatitude,
                                             customerLongitude = customerLongitude,
                                             paymentMethod = paymentMethod,
@@ -371,12 +372,12 @@ fun ServiceBookingScreen(
                             }
                         },
                         // Keep the action tappable so the form can explain which required field is missing.
-                        enabled = !isBooking,
+                        enabled = !isBooking && selectedPartnerId.isNotBlank() && allSelectedWorkPriced,
                         colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
-                            if (isBooking) "बुकिंग भेज रहे हैं..." else "बुकिंग अनुरोध भेजें →",
+                            if (isBooking) "बुकिंग भेज रहे हैं..." else "Order बुक करें →",
                             fontWeight = FontWeight.Bold
                         )
                     }
