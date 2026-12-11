@@ -3803,7 +3803,7 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
       return res.json({ success: true, created, alreadyExists, missingPrice, retired, message: 'Unverified item rates were saved as drafts only; no assumed rates were approved.' });
     }
     if (body.action === 'create_draft') {
-      const { state, district, city, tehsil, serviceCategory, serviceId, unit, rate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
+      const { state, district, city, tehsil, serviceCategory, serviceId, rate, minimumCharge, baseFee, effectiveFrom, effectiveTo, sourceName, sourceUrl, notes } = body;
       const fixedRate = Number(rate), charge = Number(minimumCharge), fee = Number(baseFee || 0);
       const selectedService = INITIAL_SERVICES.find((item) => item.id === serviceId && item.category === serviceCategory);
       const expectedUnit = selectedService ? (getBillingProfile(selectedService).unit === 'quote' ? 'per_job' : getBillingProfile(selectedService).unit) : null;
