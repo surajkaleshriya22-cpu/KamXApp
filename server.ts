@@ -1038,11 +1038,14 @@ app.get('/api/customer/available-partners', authenticateFirebaseUser, async (req
     const partners = [...profiles.values()].flatMap(document => {
       const profile = document.data();
       const partnerCity = typeof profile.city === 'string' ? profile.city.trim() : '';
+      const normalizedPartnerCity = partnerCity.toLocaleLowerCase('en-IN').replace(/\s+/g, ' ').trim();
+      const cityMatches = normalizedPartnerCity === normalizedCity ||
+        normalizedPartnerCity.split(/[,|]/).map(part => part.trim()).includes(normalizedCity);
       const trades = Array.isArray(profile.trades)
         ? profile.trades.filter((trade: unknown): trade is string => typeof trade === 'string')
         : [];
       if (!isPartnerEligibleForDispatch(profile) ||
-          partnerCity.toLocaleLowerCase('en-IN').replace(/\s+/g, ' ').trim() !== normalizedCity ||
+          !cityMatches ||
           trades.length === 0 ||
           !isWithinPartnerDispatchRadius(profile, { customerLocation: customerPoint })) return [];
       return [{
