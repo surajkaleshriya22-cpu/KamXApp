@@ -1012,6 +1012,55 @@ app.get('/api/bookings/quote', authenticateFirebaseUser, async (req: Request, re
 
 // Customer booking creation: server derives the service price and customer identity.
 // No client-supplied role, price, OTP, assignment, payment or wallet value is trusted.
+// Customer-first partner discovery: return only Admin-approved, verified, online partners
+// whose live dispatch radius contains the customer's GPS point. Work categories are
+// returned so the customer can choose from this partner's actual approved trades.
+app.get('/api/customer/available-partners', authenticateFirebaseUser, async (req: Request, res: Response) => {
+  try {
+    if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Partner discovery is temporarily unavailable.' });
+    const city = typeof req.query.city === 'string' ? req.query.city.trim() : '';
+    const latitude = Number(req.query.lat);
+    const longitude = Number(req.query.lng);
+    if (!city || city.length > 100 || !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+        !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      return res.status(400).json({ success: false, error: 'City and a valid current GPS location are required.' });
+    }
+    const db = getFirestore(firebaseAdminApp);
+    const [primaryRoleProfiles, multiRoleProfiles] = await Promise.all([
+      db.collection('users').where('role', 'in', ['CHANNEL_PARTNER', 'TECHNICIAN']).limit(500).get(),
+      db.collection('users').where('roles', 'array-contains', 'CHANNEL_PARTNER').limit(500).get()
+    ]);
+    const profiles = new Map<string, QueryDocumentSnapshot>();
+    [...primaryRoleProfiles.docs, ...multiRoleProfiles.docs].forEach(document => profiles.set(document.id, document));
+    const customerPoint = { latitude, longitude };
+    const normalizedCity = city.toLocaleLowerCase('en-IN').replace(/\\s+/g, ' ').trim();
+    const partners = [...profiles.values()].flatMap(document => {
+      const profile = document.data();
+      const partnerCity = typeof profile.city === 'string' ? profile.city.trim() : '';
+      const trades = Array.isArray(profile.trades)
+        ? profile.trades.filter((trade: unknown): trade is string => typeof trade === 'string')
+        : [];
+      if (!isPartnerEligibleForDispatch(profile) ||
+          partnerCity.toLocaleLowerCase('en-IN').replace(/\\s+/g, ' ').trim() !== normalizedCity ||
+          trades.length === 0 ||
+          !isWithinPartnerDispatchRadius(profile, { customerLocation: customerPoint })) return [];
+      return [{
+        id: document.id,
+        name: String(profile.displayName || profile.fullName || profile.name || 'Verified Channel Partner').slice(0, 100),
+        city: partnerCity,
+        trades,
+        rating: Number.isFinite(Number(profile.rating)) ? Number(profile.rating) : null,
+        completedJobs: Number.isFinite(Number(profile.totalJobsCompleted)) ? Number(profile.totalJobsCompleted) : 0,
+        dispatchRadiusKm: [1, 3, 5, 10, 15].includes(profile.dispatchRadiusKm) ? profile.dispatchRadiusKm : 5
+      }];
+    });
+    return res.json({ success: true, partners });
+  } catch (error) {
+    console.error('Customer partner discovery failed:', error);
+    return res.status(500).json({ success: false, error: 'Eligible Channel Partners could not be loaded.' });
+  }
+});
+
 app.post('/api/bookings', authenticateFirebaseUser, async (req: Request, res: Response) => {
   try {
     const identity = (req as AuthenticatedRequest).firebaseUser!;
