@@ -18,7 +18,7 @@ import path from 'path';
 import { randomInt, randomUUID, timingSafeEqual, createCipheriv, createDecipheriv, randomBytes, createHmac, createHash } from 'node:crypto';
 import { fileURLToPath } from 'url';
 import { isValidBookingDate } from './src/utils/bookingDate';
-import { canActivatePartnerDuty, canPartnerReceiveBookingCategories, canPartnerReceiveBookingCategory, isPartnerEligibleForDispatch } from './src/utils/partnerEligibility';
+import { canActivatePartnerDuty, canPartnerReceiveBookingCategories, canPartnerReceiveBookingCategory, getPartnerServiceCategories, isPartnerEligibleForDispatch } from './src/utils/partnerEligibility';
 import { getPartnerJobResponseConflict } from './src/utils/partnerJobResponsePolicy';
 import { validatePartnerRechargePolicy } from './src/utils/partnerRechargePolicy';
 import { isConflictingPaidPayment } from './src/utils/paymentVerificationPolicy';
@@ -1050,6 +1050,7 @@ app.get('/api/customer/available-partners', authenticateFirebaseUser, async (req
         name: String(profile.displayName || profile.fullName || profile.name || 'Verified Channel Partner').slice(0, 100),
         city: partnerCity,
         trades,
+        categories: [...getPartnerServiceCategories(trades)],
         rating: Number.isFinite(Number(profile.rating)) ? Number(profile.rating) : null,
         completedJobs: Number.isFinite(Number(profile.totalJobsCompleted)) ? Number(profile.totalJobsCompleted) : 0,
         dispatchRadiusKm: [1, 3, 5, 10, 15].includes(profile.dispatchRadiusKm) ? profile.dispatchRadiusKm : 5
