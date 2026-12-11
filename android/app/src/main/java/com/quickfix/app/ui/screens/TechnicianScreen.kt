@@ -116,6 +116,7 @@ fun TechnicianScreen(
         }
     }
     var showPartnerMenu by remember { mutableStateOf(false) }
+    var showPartnerSettings by remember { mutableStateOf(false) }
     var sosStatus by remember { mutableStateOf("") }
     val isEnglish = LocalQuickFixLanguage.current.value == "en"
     var registeredTrades by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -445,6 +446,25 @@ fun TechnicianScreen(
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFBFDBFE)),
                 modifier = Modifier.fillMaxWidth()
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { showPartnerSettings = !showPartnerSettings }.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(if (isEnglish) "Partner settings" else "पार्टनर सेटिंग", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
+                        Text(if (isEnglish) "Bank account, services, job radius and live GPS" else "बैंक खाता, सेवाएँ, काम की दूरी और Live GPS", fontSize = 11.sp, color = TextSecondary)
+                    }
+                    Icon(if (showPartnerSettings) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null, tint = BrandBlue)
+                }
+            }
+            if (showPartnerSettings) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(14.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFBFDBFE)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text(if (isEnglish) "My bank account" else "मेरा बैंक अकाउंट", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
                     Text(if (isEnglish) "Securely save your bank account for future payouts." else "भविष्य में payout के लिए अपना बैंक अकाउंट सुरक्षित रूप से सेव करें।", fontSize = 12.sp, color = TextSecondary)
@@ -615,6 +635,7 @@ fun TechnicianScreen(
                     ) { Text("Live Location साझा करना बंद करें") }
                     Text(liveLocationStatus, fontSize = 11.sp, color = TextSecondary)
                 }
+            }
             }
             // Trade Qualification Certificate Card
             Card(
