@@ -230,8 +230,8 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
   };
 
   // The legacy amount is only an indicative starting figure until a verified local rate card is connected.
-  const billingProfile = getBillingProfile(basketServices[0]?.service || service);
   const basketServices = basketLines.map(line => ({ ...line, service: services.find(item => item.id === line.serviceId) })).filter(line => line.service);
+  const billingProfile = getBillingProfile(basketServices[0]?.service || service);
   const addBasketLine = () => {
     if (!additionalServiceId || basketLines.length >= 20 || !selectedPartner || !serviceRateMap[additionalServiceId]) { setQuoteMessage('इस काम का Admin-approved rate उपलब्ध होने और दिखाई देने के बाद ही इसे चुनें।'); return; }
     setBasketLines(current => [...current, { serviceId: additionalServiceId, quantity: '1' }]);
