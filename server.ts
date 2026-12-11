@@ -1782,6 +1782,7 @@ app.get('/api/partners/bookings', authenticateFirebaseUser, async (req: Request,
     const bookings = snapshot.docs
       .filter((document) => {
         const booking = document.data();
+        if (booking.preferredTechnicianUid && booking.preferredTechnicianUid !== identity.uid) return false;
         const declinedBy = Array.isArray(booking.declinedPartnerUids) ? booking.declinedPartnerUids : [];
         if (declinedBy.includes(identity.uid)) return false;
         if (!canPartnerReceiveBookingCategories(trades, Array.isArray(booking.lineItems) && booking.lineItems.length
