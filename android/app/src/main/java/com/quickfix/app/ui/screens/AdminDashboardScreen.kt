@@ -131,6 +131,15 @@ fun AdminDashboardScreen(
                     IconButton(onClick = { viewModel.triggerFirestoreSync() }) {
                         Icon(Icons.Default.Refresh, contentDescription = if (isEnglish) "Sync" else "सिंक करें", tint = Color.White)
                     }
+                    IconButton(onClick = {
+                        com.google.firebase.auth.FirebaseAuth.getInstance().signOut()
+                        navController.navigate("admin_login") {
+                            popUpTo("admin_dashboard") { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }) {
+                        Icon(Icons.Default.ExitToApp, contentDescription = if (isEnglish) "Logout" else "लॉग आउट", tint = Color.White)
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkNavy)
             )
@@ -1461,23 +1470,33 @@ fun RatesTab(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val workName = services.firstOrNull { it.id == card.serviceId }?.let {
+                            if (isEnglish) it.title else (it.hindiTitle ?: it.title)
+                        } ?: card.serviceId.replace('_', ' ').replaceFirstChar { it.uppercase() }
                         Text(
-                            card.serviceCategory.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                            workName,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
                             color = TextPrimary,
                             modifier = Modifier.weight(1f)
                         )
-                        Text(
-                            card.approvalStatus.uppercase(),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = when (card.approvalStatus) {
-                                "approved" -> Color(0xFF059669)
-                                "retired" -> TextSecondary
-                                else -> Color(0xFFB45309)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            if (card.approvalStatus == "approved") {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF059669), modifier = Modifier.size(13.dp))
                             }
-                        )
+                            Text(
+                                if (card.approvalStatus == "approved") {
+                                    if (isEnglish) "PUBLISHED" else "प्रकाशित"
+                                } else card.approvalStatus.uppercase(),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = when (card.approvalStatus) {
+                                    "approved" -> Color(0xFF059669)
+                                    "retired" -> TextSecondary
+                                    else -> Color(0xFFB45309)
+                                }
+                            )
+                        }
                     }
                     val locality = listOf(card.tehsil, card.city, card.district, card.state)
                         .filter { it.isNotBlank() }.distinct().joinToString(", ")
