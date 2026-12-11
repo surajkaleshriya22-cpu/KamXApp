@@ -80,6 +80,7 @@ fun AdminDashboardScreen(
     val isEnglish = LocalQuickFixLanguage.current.value == "en"
 
     var activeTab by remember { mutableStateOf(AdminTab.OVERVIEW) }
+    var showAdminSections by remember { mutableStateOf(false) }
     var selectedTradeFilter by remember { mutableStateOf("all") }
     var selectedBookingStatus by remember { mutableStateOf("all") }
 
@@ -153,26 +154,43 @@ fun AdminDashboardScreen(
                 .padding(paddingValues)
                 .background(Color(0xFFF8FAFC))
         ) {
-            // Horizontal Navigation Scroll Tabs
-            ScrollableTabRow(
-                selectedTabIndex = activeTab.ordinal,
-                containerColor = DarkNavy,
-                contentColor = Color.White,
-                edgePadding = 12.dp
+            // Keep the dashboard simple: show the current section and reveal the other tools only when needed.
+            Row(
+                modifier = Modifier.fillMaxWidth().background(DarkNavy).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                AdminTab.values().forEach { tab ->
-                    Tab(
-                        selected = activeTab == tab,
-                        onClick = { activeTab = tab },
-                        text = {
-                            Text(
-                                if (isEnglish) tab.title else when (tab) { AdminTab.OVERVIEW -> "सारांश"; AdminTab.CUSTOMERS -> "ग्राहक"; AdminTab.TECHNICIANS -> "पार्टनर"; AdminTab.BOOKINGS -> "बुकिंग"; AdminTab.COMMISSIONS -> "भुगतान"; AdminTab.REVIEWS -> "रिव्यू"; AdminTab.RATES -> "रेट"; AdminTab.FIRESTORE -> "डेटाबेस" },
-                                fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 13.sp,
-                                color = if (activeTab == tab) Color(0xFF60A5FA) else Color(0xFF94A3B8)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(if (isEnglish) "CURRENT SECTION" else "अभी खुला विभाग", color = Color(0xFF94A3B8), fontSize = 10.sp)
+                    Text(
+                        if (isEnglish) activeTab.title else when (activeTab) {
+                            AdminTab.OVERVIEW -> "सारांश"; AdminTab.CUSTOMERS -> "ग्राहक"; AdminTab.TECHNICIANS -> "पार्टनर";
+                            AdminTab.BOOKINGS -> "बुकिंग"; AdminTab.COMMISSIONS -> "भुगतान"; AdminTab.REVIEWS -> "रिव्यू";
+                            AdminTab.RATES -> "रेट"; AdminTab.FIRESTORE -> "डेटाबेस"
+                        },
+                        color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold
+                    )
+                }
+                Box {
+                    OutlinedButton(onClick = { showAdminSections = true }) {
+                        Icon(Icons.Default.Menu, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (isEnglish) "Sections" else "विभाग")
+                        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                    }
+                    DropdownMenu(expanded = showAdminSections, onDismissRequest = { showAdminSections = false }) {
+                        AdminTab.values().forEach { tab ->
+                            DropdownMenuItem(
+                                text = { Text(if (isEnglish) tab.title else when (tab) {
+                                    AdminTab.OVERVIEW -> "सारांश"; AdminTab.CUSTOMERS -> "ग्राहक"; AdminTab.TECHNICIANS -> "पार्टनर";
+                                    AdminTab.BOOKINGS -> "बुकिंग"; AdminTab.COMMISSIONS -> "भुगतान"; AdminTab.REVIEWS -> "रिव्यू";
+                                    AdminTab.RATES -> "रेट"; AdminTab.FIRESTORE -> "डेटाबेस"
+                                }) },
+                                onClick = { activeTab = tab; showAdminSections = false },
+                                leadingIcon = { if (activeTab == tab) Icon(Icons.Default.Check, contentDescription = null) }
                             )
                         }
-                    )
+                    }
                 }
             }
 
