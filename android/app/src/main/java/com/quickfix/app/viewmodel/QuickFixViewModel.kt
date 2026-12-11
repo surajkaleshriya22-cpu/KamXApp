@@ -605,8 +605,8 @@ class QuickFixViewModel : ViewModel() {
         }
         viewModelScope.launch {
             runCatching {
-                val token = user.getIdToken(true).await()
-                if (token.claims["admin"] != true) error("Admin custom claim is missing.")
+                // The secure Admin API verifies the refreshed token and, when needed,
+                // checks the authoritative Firebase Auth custom claim server-side.
                 val card = _rateCards.value.firstOrNull { it.id == rateCardId } ?: error("Rate card was not found.")
                 if (card.approvalStatus == "retired") error("Retired rate cards cannot be adjusted.")
                 if (card.rate <= 0.0) error("This older card has a rate range. Set one fixed rate in the Web Admin Rate Manager before adjusting it.")
