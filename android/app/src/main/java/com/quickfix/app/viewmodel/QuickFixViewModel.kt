@@ -478,6 +478,37 @@ class QuickFixViewModel : ViewModel() {
     private val _rateCardActionStatus = MutableStateFlow("")
     val rateCardActionStatus: StateFlow<String> = _rateCardActionStatus.asStateFlow()
 
+    private suspend fun adminRateCardRequest(path: String, method: String, payload: org.json.JSONObject): org.json.JSONObject {
+        val user = auth.currentUser ?: throw SecurityException("Admin Firebase session missing. Please sign in again.")
+        val token = user.getIdToken(true).await().token
+            ?: throw SecurityException("Could not obtain a refreshed Firebase Admin token.")
+        return withContext(Dispatchers.IO) {
+            val connection = java.net.URL("${ApiConfig.BASE_URL}${path}").openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = method
+                connection.setRequestProperty("Authorization", "Bearer $token")
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("Accept", "application/json")
+                connection.connectTimeout = 15000
+                connection.readTimeout = 20000
+                if (method != "GET") {
+                    connection.doOutput = true
+                    connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                val result = org.json.JSONObject(body)
+                if (status !in 200..299 || !result.optBoolean("success")) {
+                    throw SecurityException(result.optString("error").ifBlank { "Secure Admin rate request failed (HTTP $status)." })
+                }
+                result
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
     fun createRateCard(draft: AdminRateCardDraft) {
         val user = auth.currentUser ?: run {
             _rateCardActionStatus.value = "Authorized Admin sign-in required."
@@ -499,41 +530,33 @@ class QuickFixViewModel : ViewModel() {
         }
         viewModelScope.launch {
             runCatching {
-                val token = user.getIdToken(true).await()
-                if (token.claims["admin"] != true) error("Admin custom claim is missing.")
                 val today = java.time.LocalDate.now().toString()
-                firestore.collection("rate_cards").add(
-                    mapOf(
-                        "state" to state,
-                        "district" to district,
-                        "city" to city,
-                        "tehsil" to tehsil,
-                        "serviceCategory" to service.category,
-                        "serviceId" to service.id,
-                        "unit" to draft.unit,
-                        "rate" to draft.rate,
-                        "minimumRate" to draft.rate,
-                        "maximumRate" to draft.rate,
-                        "minimumCharge" to draft.minimumCharge,
-                        "baseFee" to draft.baseFee,
-                        "percentageAdjustment" to 0.0,
-                        "materialsIncluded" to draft.materialsIncluded,
-                        "approvalStatus" to "draft",
-                        "effectiveFrom" to today,
-                        "sourceName" to "Admin-entered local rate",
-                        "sourceUrl" to "",
-                        "sourceCheckedAt" to "",
-                        "approvedBy" to "",
-                        "approvedAt" to "",
-                        "notes" to draft.notes.trim(),
-                        "createdBy" to user.uid,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-                "Draft rate saved. Review the location and amount, then approve it to publish for new bookings."
-            }.onSuccess { _rateCardActionStatus.value = it }
-                .onFailure { _rateCardActionStatus.value = it.localizedMessage ?: "Rate card could not be saved." }
+                val payload = org.json.JSONObject().apply {
+                    put("action", "create_draft")
+                    put("state", state)
+                    put("district", district)
+                    put("city", city)
+                    put("tehsil", tehsil)
+                    put("serviceCategory", service.category)
+                    put("serviceId", service.id)
+                    put("unit", if (draft.unit == "quote") "per_job" else draft.unit)
+                    put("rate", draft.rate)
+                    put("minimumCharge", draft.minimumCharge)
+                    put("baseFee", draft.baseFee)
+                    put("effectiveFrom", today)
+                    put("effectiveTo", org.json.JSONObject.NULL)
+                    put("sourceName", "Admin-entered local rate")
+                    put("sourceUrl", "")
+                    put("notes", draft.notes.trim())
+                }
+                adminRateCardRequest("/api/admin/rate-cards", "POST", payload)
+                "Draft rate saved securely. Review the location and amount, then approve it to publish for new bookings."
+            }.onSuccess {
+                _rateCardActionStatus.value = it
+                triggerFirestoreSync()
+            }.onFailure {
+                _rateCardActionStatus.value = it.localizedMessage ?: "Rate card could not be saved."
+            }
         }
     }
 
@@ -542,32 +565,31 @@ class QuickFixViewModel : ViewModel() {
     fun retireRateCard(rateCardId: String) = updateRateCardStatus(rateCardId, "retired")
 
     private fun updateRateCardStatus(rateCardId: String, status: String) {
-        val user = auth.currentUser ?: run {
-            _rateCardActionStatus.value = "Authorized Admin sign-in required."
+        val card = _rateCards.value.firstOrNull { it.id == rateCardId }
+        if (card == null) {
+            _rateCardActionStatus.value = "Rate card was not found."
+            return
+        }
+        if (status == "approved" && card.approvalStatus != "draft") {
+            _rateCardActionStatus.value = "Only draft rate cards can be approved."
+            return
+        }
+        if (status == "retired" && card.approvalStatus != "approved") {
+            _rateCardActionStatus.value = "Only approved rate cards can be retired."
             return
         }
         viewModelScope.launch {
             runCatching {
-                val token = user.getIdToken(true).await()
-                if (token.claims["admin"] != true) error("Admin custom claim is missing.")
-                val card = _rateCards.value.firstOrNull { it.id == rateCardId } ?: error("Rate card was not found.")
-                if (status == "approved" && card.approvalStatus != "draft") error("Only draft rate cards can be approved.")
-                if (status == "retired" && card.approvalStatus != "approved") error("Only approved rate cards can be retired.")
-                val updates = mutableMapOf<String, Any>(
-                    "approvalStatus" to status,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-                if (status == "approved") {
-                    updates["approvedBy"] = user.uid
-                    updates["approvedAt"] = java.time.Instant.now().toString()
-                } else {
-                    updates["retiredAt"] = java.time.Instant.now().toString()
-                }
-                firestore.collection("rate_cards").document(rateCardId).update(updates).await()
+                val payload = org.json.JSONObject().put("action", "status").put("status", status)
+                adminRateCardRequest("/api/admin/rate-cards/${java.net.URLEncoder.encode(rateCardId, "UTF-8")}", "POST", payload)
                 if (status == "approved") "Rate card approved. It is now active for new customer quotes."
                 else "Rate card retired. Existing booking price snapshots are unchanged."
-            }.onSuccess { _rateCardActionStatus.value = it }
-             .onFailure { _rateCardActionStatus.value = it.localizedMessage ?: "Rate card update failed." }
+            }.onSuccess {
+                _rateCardActionStatus.value = it
+                triggerFirestoreSync()
+            }.onFailure {
+                _rateCardActionStatus.value = it.localizedMessage ?: "Rate card update failed."
+            }
         }
     }
 
@@ -588,17 +610,14 @@ class QuickFixViewModel : ViewModel() {
                 val card = _rateCards.value.firstOrNull { it.id == rateCardId } ?: error("Rate card was not found.")
                 if (card.approvalStatus == "retired") error("Retired rate cards cannot be adjusted.")
                 if (card.rate <= 0.0) error("This older card has a rate range. Set one fixed rate in the Web Admin Rate Manager before adjusting it.")
-                firestore.collection("rate_cards").document(rateCardId).update(
-                    mapOf(
-                        "percentageAdjustment" to percent,
-                        "adjustmentUpdatedBy" to user.uid,
-                        "adjustmentUpdatedAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                adminRateCardRequest(
+                    "/api/admin/rate-cards/${java.net.URLEncoder.encode(rateCardId, "UTF-8")}",
+                    "POST",
+                    org.json.JSONObject().put("action", "adjustment").put("percentageAdjustment", percent)
+                )
                 val effectiveRate = card.rate * (1.0 + percent / 100.0)
                 "${if (percent < 0) "Rate decreased" else if (percent > 0) "Rate increased" else "Rate reset"} and saved in Firestore. Base: ₹${"%.2f".format(java.util.Locale.US, card.rate)}; applied rate: ₹${"%.2f".format(java.util.Locale.US, effectiveRate)} (${if (percent > 0) "+" else ""}${"%.1f".format(java.util.Locale.US, percent)}%). New quotes use this rate; existing bookings stay unchanged."
-            }.onSuccess { _rateCardActionStatus.value = it }
+            }.onSuccess { _rateCardActionStatus.value = it; triggerFirestoreSync() }
              .onFailure { _rateCardActionStatus.value = it.localizedMessage ?: "Rate adjustment failed." }
         }
     }

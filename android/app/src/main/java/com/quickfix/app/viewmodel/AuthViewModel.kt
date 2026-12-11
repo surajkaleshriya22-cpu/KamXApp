@@ -234,6 +234,10 @@ class AuthViewModel(
         }
     }
 
+    fun signOut() {
+        logout()
+    }
+
     fun signInAdmin(
         email: String,
         password: String,

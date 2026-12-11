@@ -151,7 +151,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ onClose, o
             </div>
           </div>
 
-          {isAuthenticated && currentUser?.role !== 'admin' && <EmergencyContactsSection language={language} />}
+          {isAuthenticated && currentUser?.role === 'customer' && <EmergencyContactsSection language={language} />}
 
           {/* {language === 'hi' ? 'सहेजे गए पते' : 'Saved Addresses'} Section (for Customer) */}
           <div className="space-y-2">

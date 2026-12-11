@@ -1,5 +1,5 @@
 import React from 'react';
-import { Code2, Flame, Lock } from 'lucide-react';
+import { Code2, Flame, Lock, LogIn } from 'lucide-react';
 import { useQuickFix } from '../context/QuickFixContext';
 
 interface AndroidFrameProps {
@@ -17,7 +17,11 @@ export const AndroidFrame: React.FC<AndroidFrameProps> = ({ children }) => {
     activeRole,
     setActiveRole,
     setShowCodeInspector,
-    setShowFirebaseConfig
+    setShowFirebaseConfig,
+    setShowAuthModal,
+    setShowProfileDrawer,
+    currentUser,
+    isAuthenticated
   } = useQuickFix();
 
   const handleRoleSwitch = (role: 'customer' | 'technician' | 'admin') => {
@@ -27,8 +31,16 @@ export const AndroidFrame: React.FC<AndroidFrameProps> = ({ children }) => {
   return (
     <div className="min-h-screen min-h-[100dvh] bg-slate-50 text-slate-900 flex flex-col font-sans">
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 px-3 py-2 shadow-sm backdrop-blur-md sm:px-5">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <nav aria-label={language === 'hi' ? 'ऐप सेक्शन' : 'App sections'} className="flex w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 sm:w-auto">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <img
+              src="/brand/kamxapp-logo.svg"
+              alt="KamXApp — हर काम का एक समाधान"
+              className="h-10 w-auto max-w-[176px] shrink-0 object-contain"
+            />
+          </div>
+
+          <nav aria-label={language === 'hi' ? 'ऐप सेक्शन' : 'App sections'} className="order-3 flex w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 sm:order-none sm:w-auto">
             <button
               type="button"
               onClick={() => handleRoleSwitch('customer')}
@@ -52,21 +64,48 @@ export const AndroidFrame: React.FC<AndroidFrameProps> = ({ children }) => {
               className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:px-4 ${activeRole === 'admin' ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900'}`}
             >
               <Lock className="h-3 w-3" />
-              {language === 'hi' ? 'एडमिन' : 'Admin'}
+              {currentUser?.role === 'admin'
+                ? (language === 'hi' ? 'एडमिन HQ' : 'Admin HQ')
+                : (language === 'hi' ? 'एडमिन' : 'Admin')}
             </button>
           </nav>
 
-          <button
-            type="button"
-            onClick={() => setLanguage(language === 'hi' ? 'en' : 'hi')}
-            className="self-end rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 sm:self-auto"
-            aria-label={language === 'hi' ? 'Switch app to English' : 'ऐप की भाषा हिंदी करें'}
-          >
-            {language === 'hi' ? 'हिंदी' : 'English'}
-          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:ml-0 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setLanguage(language === 'hi' ? 'en' : 'hi')}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              aria-label={language === 'hi' ? 'Switch app to English' : 'ऐप की भाषा हिंदी करें'}
+            >
+              {language === 'hi' ? 'हिंदी' : 'English'}
+            </button>
+
+            {isAuthenticated && currentUser ? (
+              <button
+                type="button"
+                onClick={() => setShowProfileDrawer(true)}
+                className="flex max-w-[145px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                title={language === 'hi' ? 'प्रोफ़ाइल देखें' : 'View profile'}
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-700 text-[10px] font-bold text-white">
+                  {currentUser.displayName.charAt(0)}
+                </span>
+                <span className="truncate">{currentUser.displayName.split(' ')[0]}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(true)}
+                className="flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-800"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>{language === 'hi' ? 'लॉगिन' : 'Sign in'}</span>
+              </button>
+            )}
+          </div>
 
           {import.meta.env.DEV && (
-            <div className="flex w-full items-center justify-end gap-2 border-t border-slate-100 pt-2 sm:w-auto sm:border-0 sm:pt-0">
+            <div className="order-4 flex w-full items-center justify-end gap-2 border-t border-slate-100 pt-2">
               <button
                 type="button"
                 onClick={() => setShowFirebaseConfig(true)}

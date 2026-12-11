@@ -3843,7 +3843,7 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
   }
 });
 
-app.patch('/api/admin/rate-cards/:rateCardId', authenticateFirebaseUser, requireServerAdmin, async (req: Request, res: Response) => {
+const handleAdminRateCardUpdate = async (req: Request, res: Response) => {
   try {
     if (!firebaseAdminApp) return res.status(503).json({ success: false, error: 'Secure admin service is unavailable.' });
     const identity = (req as AuthenticatedRequest).firebaseUser!;
@@ -3900,7 +3900,11 @@ app.patch('/api/admin/rate-cards/:rateCardId', authenticateFirebaseUser, require
     console.error('Admin rate-card update failed:', error);
     return res.status(500).json({ success: false, error: 'Rate card could not be updated securely.' });
   }
-});
+};
+
+// POST is also supported for Android clients whose HttpURLConnection does not support PATCH.
+app.patch('/api/admin/rate-cards/:rateCardId', authenticateFirebaseUser, requireServerAdmin, handleAdminRateCardUpdate);
+app.post('/api/admin/rate-cards/:rateCardId', authenticateFirebaseUser, requireServerAdmin, handleAdminRateCardUpdate);
 
 // Server-side admin gate. No client-supplied role or email is trusted.
 app.get('/api/admin/health', authenticateFirebaseUser, requireServerAdmin, (_req: Request, res: Response) => {

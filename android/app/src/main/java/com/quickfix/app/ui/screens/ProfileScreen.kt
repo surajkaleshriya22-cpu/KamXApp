@@ -133,7 +133,7 @@ fun ProfileScreen(
                 }
             }
 
-            if (user.role != UserRole.ADMIN) {
+            if (user.role == UserRole.CUSTOMER) {
                 EmergencyContactsSection(isEnglish = isEnglish)
             }
 

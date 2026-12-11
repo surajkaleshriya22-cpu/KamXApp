@@ -62,7 +62,8 @@ enum class AdminTab(val title: String) {
 @Composable
 fun AdminDashboardScreen(
     navController: NavController,
-    viewModel: QuickFixViewModel
+    viewModel: QuickFixViewModel,
+    authViewModel: com.kamxapp.app.viewmodel.AuthViewModel
 ) {
     val bookings by viewModel.bookings.collectAsState()
     val technicians by viewModel.technicians.collectAsState()
@@ -132,7 +133,7 @@ fun AdminDashboardScreen(
                         Icon(Icons.Default.Refresh, contentDescription = if (isEnglish) "Sync" else "सिंक करें", tint = Color.White)
                     }
                     IconButton(onClick = {
-                        com.google.firebase.auth.FirebaseAuth.getInstance().signOut()
+                        authViewModel.signOut()
                         navController.navigate("admin_login") {
                             popUpTo("admin_dashboard") { inclusive = true }
                             launchSingleTop = true
