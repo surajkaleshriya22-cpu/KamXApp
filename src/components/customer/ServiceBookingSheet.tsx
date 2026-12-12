@@ -24,7 +24,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
   const [selectedPartnerId, setSelectedPartnerId] = useState('');
   const [isLoadingPartners, setIsLoadingPartners] = useState(false);
   const [partnerLoadError, setPartnerLoadError] = useState('');
-  const [selectedWorkCategory, setSelectedWorkCategory] = useState<ServiceCategoryType | ''>('');
+  const [selectedWorkCategory, setSelectedWorkCategory] = useState<ServiceCategoryType | ''>(service.category);
   const [serviceRateMap, setServiceRateMap] = useState<Record<string, { minimum: number; maximum: number; unit: string } | null>>({});
   const [additionalServiceId, setAdditionalServiceId] = useState('');
   const [rateQuote, setRateQuote] = useState<any>(null);
@@ -111,9 +111,11 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
           throw new Error(data.error || 'Channel Partners could not be loaded.');
         }
         if (cancelled) return;
-        setAvailablePartners(data.partners);
+        const categoryPartners = data.partners.filter((partner: any) => (partner.categories || partner.trades || []).includes(service.category));
+        setAvailablePartners(categoryPartners);
         setSelectedPartnerId('');
-        setSelectedWorkCategory('');
+        setSelectedWorkCategory(service.category);
+        if (categoryPartners.length === 0) setPartnerLoadError('इस Channel Partner folder के लिए आपके GPS क्षेत्र में कोई approved और online Partner उपलब्ध नहीं है।');
         setBasketLines([]);
         if (data.partners.length === 0) setPartnerLoadError('आपके GPS क्षेत्र में अभी कोई approved और online Channel Partner उपलब्ध नहीं है।');
       } catch (error) {
@@ -124,14 +126,13 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
     };
     void loadPartners();
     return () => { cancelled = true; };
-  }, [customerLocation, currentCity]);
+  }, [customerLocation, currentCity, service.category]);
 
   const selectedPartner = availablePartners.find(partner => partner.id === selectedPartnerId) || null;
   const partnerServices = selectedPartner
-    ? services.filter(item => selectedPartner.categories.includes(item.category))
+    ? services.filter(item => item.category === service.category && (selectedPartner.categories || selectedPartner.trades || []).includes(item.category))
     : [];
-  const partnerCategories = [...new Set(partnerServices.map(item => item.category))] as ServiceCategoryType[];
-  const categoryServices = partnerServices.filter(item => !selectedWorkCategory || item.category === selectedWorkCategory);
+  const categoryServices = partnerServices;
   useEffect(() => {
     let cancelled = false;
     const loadCatalogueRates = async () => {
@@ -402,7 +403,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
             <p className="text-[11px] text-slate-600">{locationStatus || 'आपके शहर और 1–15 km service radius में उपलब्ध approved, verified और online partners दिखेंगे।'}</p>
             {isLoadingPartners && <p className="text-xs text-blue-700">Partners खोजे जा रहे हैं…</p>}
             {partnerLoadError && <p role="alert" className="text-xs text-rose-700">{partnerLoadError}</p>}
-            {availablePartners.map(partner => <button key={partner.id} type="button" onClick={() => { setSelectedPartnerId(partner.id); setSelectedWorkCategory(''); setBasketLines([]); setRateQuote(null); }} className={'w-full rounded-lg border p-3 text-left ' + (selectedPartnerId === partner.id ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-white')}>
+            {availablePartners.map(partner => <button key={partner.id} type="button" onClick={() => { setSelectedPartnerId(partner.id); setSelectedWorkCategory(service.category); setBasketLines([]); setRateQuote(null); }} className={'w-full rounded-lg border p-3 text-left ' + (selectedPartnerId === partner.id ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-white')}>
               <span className="block text-sm font-bold text-slate-900">{partner.name}</span>
               <span className="block text-[11px] text-slate-600">{partner.city} · {partner.completedJobs || 0} काम पूरे · {partner.rating ? '★ ' + partner.rating.toFixed(1) : 'रेटिंग उपलब्ध नहीं'}</span>
               <span className="block text-[10px] text-blue-700 mt-1">काम की Categories: {(partner.categories || partner.trades).join(', ')}</span>
@@ -421,9 +422,8 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
             </label>
           </div>
           {selectedPartner && <section className="rounded-xl border border-slate-200 p-3 space-y-2">
-            <h3 className="text-sm font-bold text-slate-900">2. काम की Category चुनें</h3>
-            <div className="flex flex-wrap gap-2">{partnerCategories.map(category => <button key={category} type="button" onClick={() => { setSelectedWorkCategory(category); setBasketLines([]); setRateQuote(null); }} className={'rounded-lg border px-3 py-2 text-xs font-semibold ' + (selectedWorkCategory === category ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-700')}>{category.replace(/_/g, ' ')}</button>)}</div>
-            {selectedWorkCategory && <p className="text-[11px] text-slate-600">अब नीचे इसी Category के काम चुनें।</p>}
+            <h3 className="text-sm font-bold text-slate-900">2. {service.category.replace(/_/g, ' ')} के काम चुनें</h3>
+            <p className="text-[11px] text-slate-600">इस Partner folder के सभी संबंधित काम नीचे मिलेंगे। हर काम का मंजूर रेट अलग दिखेगा।</p>
           </section>}
 
           {/* Date Selection */}

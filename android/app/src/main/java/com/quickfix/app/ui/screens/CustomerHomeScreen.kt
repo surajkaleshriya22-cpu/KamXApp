@@ -51,12 +51,10 @@ fun CustomerHomeScreen(
     var sosStatus by remember { mutableStateOf("") }
     val currentCity by viewModel.currentCity.collectAsState()
     val services by viewModel.services.collectAsState()
-    val publishedRateCards by viewModel.publishedRateCards.collectAsState()
     val bookings by viewModel.bookings.collectAsState()
     val customerStartOtps by viewModel.customerStartOtps.collectAsState()
     val customerStartOtpStatus by viewModel.customerStartOtpStatus.collectAsState()
 
-    var selectedCategory by remember { mutableStateOf("all") }
     var showAllCategories by remember { mutableStateOf(false) }
     var showCityMenu by remember { mutableStateOf(false) }
     var cityInput by remember(currentCity) { mutableStateOf(currentCity) }
@@ -106,7 +104,7 @@ fun CustomerHomeScreen(
                 else -> ""
             }
             if (match.isNotBlank()) {
-                selectedCategory = match
+                navController.navigate("service_booking/$match")
                 voiceMessage = "आपका काम चुना गया: $spoken"
             } else {
                 voiceMessage = "काम समझ नहीं आया। फिर बोलें या नीचे से काम चुनें।"
@@ -127,35 +125,6 @@ fun CustomerHomeScreen(
             voiceMessage = "इस फोन में आवाज़ पहचानने की सुविधा उपलब्ध नहीं है।"
         }
     }
-    val filteredServices = if (selectedCategory == "all") {
-        services
-    } else {
-        services.filter { it.category == selectedCategory }
-    }
-
-    // Show only an approved, effective city-level card. If the same city name
-    // maps to multiple districts, hide the ambiguous home price; booking quote
-    // still resolves using the customer's full service address.
-    val customerRateByService = remember(publishedRateCards, currentCity) {
-        val cityKey = currentCity.trim().lowercase(Locale.ROOT)
-        val today = java.time.LocalDate.now().toString()
-        if (cityKey.isBlank()) emptyMap() else {
-            publishedRateCards.filter { card ->
-                val cardCity = card.city.trim().lowercase(Locale.ROOT)
-                val cardDistrict = card.district.trim().lowercase(Locale.ROOT)
-                card.approvalStatus == "approved" &&
-                    (cardCity == cityKey || (cardCity.isBlank() && cardDistrict == cityKey)) &&
-                    card.tehsil.isBlank() &&
-                    card.rate > 0.0 &&
-                    card.effectiveFrom.isNotBlank() && card.effectiveFrom <= today &&
-                    (card.effectiveTo.isBlank() || card.effectiveTo >= today)
-            }.groupBy { it.serviceId }.mapNotNull { (serviceId, cards) ->
-                val regions = cards.map { it.state.trim().lowercase(Locale.ROOT) + "|" + it.district.trim().lowercase(Locale.ROOT) }.distinct()
-                if (regions.size != 1) null else serviceId to cards.maxByOrNull { it.effectiveFrom }!!
-            }.toMap()
-        }
-    }
-
     val activeBooking = bookings.firstOrNull { it.status in listOf("assigned", "technician_en_route") }
         ?: bookings.firstOrNull { it.status == "in_progress" }
         ?: bookings.firstOrNull { it.status !in listOf("completed", "cancelled") }
@@ -457,7 +426,7 @@ fun CustomerHomeScreen(
             // Large, easy-to-tap Hindi service tiles for first-time and low-literacy users.
             item {
                 val categoryOptions = listOf(
-                    "all" to if (isEnglish) "🧰\nAll services" else "🧰\nसभी काम",
+
                     "electrician" to if (isEnglish) "⚡\nElectrical work" else "⚡\nबिजली का काम",
                     "plumber" to if (isEnglish) "🔧\nPlumbing" else "🔧\nनल-पाइप का काम",
                     "ac_repair" to if (isEnglish) "❄️\nAC repair" else "❄️\nAC ठीक करवाएँ",
@@ -478,10 +447,10 @@ fun CustomerHomeScreen(
                     "car_wash" to if (isEnglish) "🚘\nCar / bike washing" else "🚘\nकार / बाइक वॉश",
                     "transport" to if (isEnglish) "🚚\nGoods delivery / transport" else "🚚\nसामान डिलीवरी / वाहन"
 
-                )
+                ).filter { (id, _) -> services.any { it.category == id } }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        if (isEnglish) "Tap a picture to choose a service" else "काम चुनने के लिए तस्वीर वाले बटन दबाएँ",
+                        if (isEnglish) "Choose a Channel Partner folder" else "अपना Channel Partner फोल्डर चुनें",
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = TextPrimary
@@ -496,13 +465,13 @@ fun CustomerHomeScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(94.dp)
-                                        .clickable { selectedCategory = id },
+                                        .clickable { navController.navigate("service_booking/$id") },
                                     colors = CardDefaults.cardColors(
-                                        containerColor = if (selectedCategory == id) Color(0xFFDBEAFE) else Color.White
+                                        containerColor = Color.White
                                     ),
                                     border = androidx.compose.foundation.BorderStroke(
-                                        if (selectedCategory == id) 2.dp else 1.dp,
-                                        if (selectedCategory == id) BrandBlue else Color(0xFFE2E8F0)
+                                        1.dp,
+                                        Color(0xFFE2E8F0)
                                     ),
                                     shape = RoundedCornerShape(16.dp)
                                 ) {
@@ -531,7 +500,7 @@ fun CustomerHomeScreen(
                             if (showAllCategories) {
                                 if (isEnglish) "Show fewer services" else "कम काम दिखाएँ"
                             } else {
-                                if (isEnglish) "See all services" else "सभी काम देखें"
+                                if (isEnglish) "See all partner folders" else "सभी पार्टनर फोल्डर देखें"
                             }
                         )
                         Icon(
@@ -542,105 +511,6 @@ fun CustomerHomeScreen(
                 }
             }
 
-            // Services Grid / List
-            items(filteredServices) { service ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = CardBg),
-                    shape = RoundedCornerShape(14.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { navController.navigate("service_booking/${service.id}") }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    service.title,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = TextPrimary
-                                )
-                            }
-                            if (service.hindiTitle != null) {
-                                Text(
-                                    service.hindiTitle,
-                                    fontSize = 11.sp,
-                                    color = TextSecondary
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "⭐ ${service.rating}",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFFD97706)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    "• ${service.warrantyDays} Days Warranty",
-                                    fontSize = 11.sp,
-                                    color = TextSecondary
-                                )
-                            }
-                        }
-
-                        Column(horizontalAlignment = Alignment.End) {
-                            val publishedRate = customerRateByService[service.id]
-                            if (publishedRate != null) {
-                                val factor = 1.0 + publishedRate.percentageAdjustment / 100.0
-                                val unitRate = publishedRate.rate * factor
-                                val baseFee = publishedRate.baseFee * factor
-                                val minimumCharge = publishedRate.minimumCharge * factor
-                                val displayPrice = maxOf(unitRate + baseFee, minimumCharge)
-                                val unitLabel = when (publishedRate.unit) {
-                                    "per_point" -> if (isEnglish) "/ point" else "/ पॉइंट"
-                                    "per_piece" -> if (isEnglish) "/ piece" else "/ पीस"
-                                    "per_hour" -> if (isEnglish) "/ hour" else "/ घंटा"
-                                    "per_day" -> if (isEnglish) "/ day" else "/ दिन"
-                                    "per_sqft" -> if (isEnglish) "/ sq ft" else "/ वर्ग फुट"
-                                    "per_kg" -> if (isEnglish) "/ kg" else "/ किलो"
-                                    "per_km" -> if (isEnglish) "/ km" else "/ किमी"
-                                    "per_trip" -> if (isEnglish) "/ trip" else "/ ट्रिप"
-                                    "per_job" -> if (isEnglish) "/ job" else "/ काम"
-                                    else -> if (isEnglish) "/ visit" else "/ विज़िट"
-                                }
-                                Text(
-                                    "₹${"%.0f".format(Locale.US, displayPrice)}$unitLabel",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = BrandBlue
-                                )
-                            } else {
-                                Text(
-                                    if (isEnglish) "Rate shown after location check" else "लोकेशन जाँच के बाद रेट दिखेगा",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
-                                    color = BrandBlue
-                                )
-                            }
-                            Text(
-                                if (isEnglish) "Parts/material extra if needed" else "पार्ट्स/सामग्री अलग हो सकती है",
-                                fontSize = 9.sp,
-                                color = TextSecondary
-                            )
-                            Button(
-                                onClick = { navController.navigate("service_booking/${service.id}") },
-                                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(if (isEnglish) "Choose service" else "काम चुनें", fontSize = 11.sp)
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }

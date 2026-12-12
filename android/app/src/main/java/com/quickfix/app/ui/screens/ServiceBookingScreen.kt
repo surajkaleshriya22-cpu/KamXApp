@@ -41,6 +41,7 @@ import androidx.navigation.NavController
 import com.kamxapp.app.viewmodel.QuickFixViewModel
 import com.kamxapp.app.viewmodel.CustomerAvailablePartner
 import com.kamxapp.app.viewmodel.CustomerBookingQuote
+import com.kamxapp.app.data.model.billingUnitFor
 
 private val BrandBlue = Color(0xFF2563EB)
 private val DeepNavy = Color(0xFF0F172A)
@@ -59,7 +60,11 @@ fun ServiceBookingScreen(
     val currentCity by viewModel.currentCity.collectAsState()
     val isEnglish = LocalQuickFixLanguage.current.value == "en"
 
-    val service = services.find { it.id == serviceId } ?: services.first()
+    val service = services.find { it.id == serviceId } ?: services.firstOrNull { it.category == serviceId } ?: services.first()
+    // The dashboard opens this screen from a Channel Partner folder (category).
+    val requestedCategory = services.firstOrNull { it.category == serviceId }?.category
+        ?: services.firstOrNull { it.id == serviceId }?.category
+        ?: service.category
     val quantityLabel = when (service.id) {
         "elec-switch", "elec-light-install" -> if (isEnglish) "Quantity (points / fittings)" else "मात्रा (पॉइंट / फिटिंग)"
         "elec-fan", "elec-fan-install", "elec-mcb-install" -> if (isEnglish) "Quantity (fans / units)" else "मात्रा (पंखे / यूनिट)"
@@ -84,13 +89,14 @@ fun ServiceBookingScreen(
     var quantity by remember { mutableStateOf("1") }
     var partners by remember { mutableStateOf<List<CustomerAvailablePartner>>(emptyList()) }
     var selectedPartnerId by remember { mutableStateOf("") }
-    var selectedWorkCategory by remember { mutableStateOf("") }
+    var selectedWorkCategory by remember(serviceId) { mutableStateOf("") }
     var partnerLoading by remember { mutableStateOf(false) }
     var partnerError by remember { mutableStateOf<String?>(null) }
     val selectedWorkItems = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
     val unitQuotes = remember { androidx.compose.runtime.mutableStateMapOf<String, CustomerBookingQuote>() }
     val totalQuotes = remember { androidx.compose.runtime.mutableStateMapOf<String, CustomerBookingQuote>() }
-    val selectedPartner = partners.firstOrNull { it.id == selectedPartnerId }
+    val matchingPartners = partners.filter { requestedCategory in it.categories }
+    val selectedPartner = matchingPartners.firstOrNull { it.id == selectedPartnerId }
     val partnerCategories = selectedPartner?.categories.orEmpty()
     val categoryServices = services.filter { selectedWorkCategory.isNotBlank() && it.category == selectedWorkCategory && partnerCategories.contains(it.category) }
     val allSelectedWorkPriced = selectedWorkItems.isNotEmpty() && selectedWorkItems.all { (id, rawQuantity) ->
@@ -184,12 +190,13 @@ fun ServiceBookingScreen(
         partnerError = null
         try {
             partners = viewModel.getCustomerAvailablePartners(currentCity, customerLatitude!!, customerLongitude!!)
-            if (selectedPartnerId.isNotBlank() && partners.none { it.id == selectedPartnerId }) {
+            if (selectedPartnerId.isNotBlank() && partners.none { it.id == selectedPartnerId && requestedCategory in it.categories }) {
                 selectedPartnerId = ""
                 selectedWorkCategory = ""
                 selectedWorkItems.clear()
             }
             if (partners.isEmpty()) partnerError = "आपके GPS क्षेत्र में अभी कोई approved और online Channel Partner उपलब्ध नहीं है।"
+            else if (partners.none { requestedCategory in it.categories }) partnerError = "इस Channel Partner folder के लिए आपके GPS क्षेत्र में कोई approved और online Partner उपलब्ध नहीं है।"
         } catch (error: Exception) {
             partnerError = error.localizedMessage ?: "Channel Partners नहीं मिल सके।"
             partners = emptyList()
@@ -215,41 +222,14 @@ fun ServiceBookingScreen(
         }.getOrDefault(false)
     }
 
-    val billingUnit = remember(service.id, service.category, service.title) {
-        val title = service.title.lowercase()
-        when {
-            service.id in setOf("elec-fan", "elec-fan-install", "elec-mcb-install") -> "per_piece"
-            service.id == "elec-light-install" -> "per_point"
-            service.category == "car_wash" || service.category in setOf("pest_control", "house_cleaning", "mechanic", "ac_repair", "fridge_repair", "technician", "carpenter", "gardener") -> "per_job"
-            service.category == "transport" -> "per_trip"
-            service.category == "bike_taxi" -> "per_km"
-            service.category == "driver" || service.category == "kaamkaaj_partner" -> "per_hour"
-            service.category == "tourist_guide" -> "per_day"
-            service.category == "contractor" || service.category == "painter" -> "per_sqft"
-            service.category == "welder" -> "per_kg"
-            service.category == "electrician" && (title.contains("switch") || title.contains("light")) -> "per_point"
-            else -> "per_visit"
-        }
-    }
+    val billingUnit = remember(service.id, service.category, service.title) { billingUnitFor(service) }
 
     LaunchedEffect(selectedPartnerId, selectedWorkCategory, selectedWorkItems.toMap(), state, district, tehsil, currentCity, scheduledDate) {
         unitQuotes.clear()
         totalQuotes.clear()
         if (selectedPartnerId.isBlank() || selectedWorkCategory.isBlank() || state.isBlank() || district.isBlank() || !isValidBookingDate) return@LaunchedEffect
         categoryServices.forEach { item ->
-            val unit = when {
-                item.id in setOf("elec-fan", "elec-fan-install", "elec-mcb-install") -> "per_piece"
-                item.id == "elec-light-install" -> "per_point"
-                item.category in setOf("car_wash", "pest_control", "house_cleaning", "mechanic", "ac_repair", "fridge_repair", "technician", "carpenter", "gardener") -> "per_job"
-                item.category == "transport" -> "per_trip"
-                item.category == "bike_taxi" -> "per_km"
-                item.category in setOf("driver", "kaamkaaj_partner") -> "per_hour"
-                item.category == "tourist_guide" -> "per_day"
-                item.category in setOf("contractor", "painter") -> "per_sqft"
-                item.category == "welder" -> "per_kg"
-                item.category == "electrician" && (item.title.lowercase().contains("switch") || item.title.lowercase().contains("light")) -> "per_point"
-                else -> "per_visit"
-            }
+            val unit = billingUnitFor(item)
             try {
                 val one = viewModel.getCustomerBookingQuote(item.id, item.category, unit, 1.0, state, district, tehsil, currentCity, scheduledDate)
                 unitQuotes[item.id] = one
@@ -430,11 +410,11 @@ fun ServiceBookingScreen(
                     if (customerLatitude == null || customerLongitude == null) Text("Partner देखने के लिए पहले GPS लोकेशन साझा करें।", fontSize = 12.sp, color = TextSecondary)
                     if (partnerLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                     partnerError?.let { Text(it, color = Color(0xFFB45309), fontSize = 12.sp) }
-                    partners.forEach { partner ->
+                    matchingPartners.forEach { partner ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable {
                                 selectedPartnerId = partner.id
-                                selectedWorkCategory = ""
+                                selectedWorkCategory = requestedCategory
                                 selectedWorkItems.clear()
                                 unitQuotes.clear()
                                 totalQuotes.clear()
@@ -460,7 +440,7 @@ fun ServiceBookingScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("1. सेवा कहाँ चाहिए? ($currentCity)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
+                    Text("2. सेवा का पता ($currentCity)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
                     OutlinedTextField(
                         value = address,
                         onValueChange = { address = it },
@@ -645,22 +625,10 @@ fun ServiceBookingScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("2. Partner की Category चुनें", fontWeight = FontWeight.Bold, color = TextPrimary)
-                    if (selectedPartner == null) Text("पहले Channel Partner चुनें।", fontSize = 12.sp, color = TextSecondary)
-                    partnerCategories.forEach { category ->
-                        FilterChip(
-                            selected = selectedWorkCategory == category,
-                            onClick = {
-                                selectedWorkCategory = category
-                                selectedWorkItems.clear()
-                                unitQuotes.clear()
-                                totalQuotes.clear()
-                            },
-                            label = { Text(category.replace("_", " ").replaceFirstChar { it.uppercase() }) }
-                        )
-                    }
-                    if (selectedWorkCategory.isNotBlank()) {
-                        Text("3. काम चुनें — हर काम का रेट साथ में", fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text("3. चुने हुए Channel Partner के काम चुनें", fontWeight = FontWeight.Bold, color = TextPrimary)
+                    if (selectedPartner == null) Text("पहले इस काम के लिए Channel Partner चुनें।", fontSize = 12.sp, color = TextSecondary)
+                    if (selectedPartner != null && selectedWorkCategory.isNotBlank()) {
+                        Text("हर काम का मंजूर रेट और मात्रा यहाँ दिखेगी।", fontSize = 11.sp, color = TextSecondary)
                         if (state.isBlank() || district.isBlank()) Text("पहले State और District भरें, तभी रेट दिखेंगे।", color = TextSecondary, fontSize = 11.sp)
                         categoryServices.forEach { item ->
                             val quote = unitQuotes[item.id]

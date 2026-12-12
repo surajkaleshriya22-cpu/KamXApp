@@ -41,8 +41,6 @@ export const CustomerHome: React.FC = () => {
   const {
     language,
     services,
-    selectedCategory,
-    setSelectedCategory,
     currentCity,
     setCurrentCity,
     customer,
@@ -143,15 +141,6 @@ export const CustomerHome: React.FC = () => {
   const customerBookings = serverBookingsLoaded ? serverBookings : bookings;
   const activeBooking = customerBookings.find(b => b.id === activeBookingId) || customerBookings.find(b => b.status !== 'completed' && b.status !== 'cancelled') || customerBookings[0];
 
-  const filteredServices = services.filter(service => {
-    const matchesCat = selectedCategory === 'all' || service.category === selectedCategory || (selectedCategory === 'technician' && (service.category === 'ac_repair' || service.category === 'fridge_repair' || service.category === 'appliance_repair'));
-    const matchesQuery =
-      service.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      service.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (service.hindiTitle && service.hindiTitle.includes(searchQuery));
-    return matchesCat && matchesQuery;
-  });
-
   return (
     <div className="flex-1 flex flex-col min-h-0 relative">
       {/* Top Bar */}
@@ -207,7 +196,7 @@ export const CustomerHome: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder={language === 'hi' ? 'AC गैस, फ्रिज, पंखा, नल की सेवा खोजें...' : 'Search AC gas refill, fridge cooling, fan, tap...'}
+            placeholder={language === 'hi' ? 'इलेक्ट्रीशियन, प्लंबर, एसी, फ्रिज पार्टनर खोजें...' : 'Search electrician, plumber, AC, fridge partner folders...'}
             className="w-full text-xs pl-9 pr-4 py-2 rounded-xl bg-slate-100 border border-slate-200 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all placeholder:text-slate-400"
           />
         </div>
@@ -319,8 +308,8 @@ export const CustomerHome: React.FC = () => {
         {/* All KamXApp partner categories */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">{language === 'hi' ? 'पार्टनर की श्रेणी चुनें' : 'Choose a Partner Category'}</h2>
-            <span className="text-[11px] text-slate-500">{filteredServices.length} services</span>
+            <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">{language === 'hi' ? 'Channel Partner का फोल्डर चुनें' : 'Choose a Channel Partner folder'}</h2>
+            <span className="text-[11px] text-slate-500">काम चुनें</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {([
@@ -343,97 +332,18 @@ export const CustomerHome: React.FC = () => {
               ['house_shifting','House Shifting','घर शिफ्टिंग'],
               ['car_wash','Car Washing','कार वॉश'],
               ['transport','Transport & Delivery','सामान ढुलाई और डिलीवरी']
-            ] as const).map(([id,label,hindi]) => (
+            ] as const).filter(([id,label,hindi]) => services.some(service => service.category === id) && [id,label,hindi].join(' ').toLowerCase().includes(searchQuery.toLowerCase())).map(([id,label,hindi]) => (
               <button
                 key={id}
                 type="button"
-                onClick={() => setSelectedCategory(id)}
-                className={`min-h-[58px] p-2 rounded-xl border text-left transition-all ${selectedCategory === id ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-800 border-slate-200 hover:border-blue-300'}`}
+                onClick={() => { const firstService = services.find(item => item.category === id); if (firstService) setSelectedServiceToBook(firstService); }}
+                className="min-h-[58px] p-2 rounded-xl border text-left transition-all bg-white text-slate-800 border-slate-200 hover:border-blue-300"
               >
                 <span className="block text-xs font-bold leading-tight">{label}</span>
-                <span className={`block text-[10px] mt-1 ${selectedCategory === id ? 'text-blue-100' : 'text-slate-500'}`}>{hindi}</span>
+                <span className="block text-[10px] mt-1 text-slate-500">{hindi}</span>
               </button>
             ))}
           </div>
-        </div>
-
-        {/* Services List */}
-        <div className="space-y-3">
-          {filteredServices.map(service => (
-            <div
-              key={service.id}
-              className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs hover:border-blue-300 hover:shadow-md transition-all space-y-3"
-            >
-              {/* Card Header */}
-              <div className="flex items-start justify-between gap-2">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                      service.category === 'electrician'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-cyan-100 text-cyan-800'
-                    }`}>
-                      {service.category === 'electrician' ? <Zap className="w-3 h-3 fill-current" /> : <Wrench className="w-3 h-3" />}
-                      <span>{service.category}</span>
-                    </span>
-                    {service.badge && (
-                      <span className="text-[10px] text-blue-600 font-semibold bg-blue-50 px-2 py-0.5 rounded">
-                        {service.badge}
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="text-sm font-bold text-slate-900 leading-snug">{service.title}</h3>
-                  {service.hindiTitle && (
-                    <p className="text-[11px] text-slate-400 font-medium">{service.hindiTitle}</p>
-                  )}
-                </div>
-
-                <div className="text-right shrink-0">
-                  <div className="text-[10px] text-slate-400 uppercase font-semibold">{language === 'hi' ? 'स्थानीय सेवा दर' : 'Local item rate'}</div>
-                  <div className="text-sm font-extrabold text-blue-700">{language === 'hi' ? 'स्वीकृत स्थानीय दर' : 'Approved local rate'}</div>
-                  <div className="text-[9px] text-slate-500">{language === 'hi' ? 'इलाका चुनने पर बुकिंग से पहले पक्का रेट दिखेगा' : 'Select your area to see the confirmed rate before booking'}</div>
-                </div>
-              </div>
-
-              {/* Description */}
-              <p className="text-xs text-slate-600 leading-relaxed">{service.description}</p>
-
-              {/* What's included preview */}
-              <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 space-y-1">
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{language === 'hi' ? 'सेवा में शामिल:' : 'Service Scope:'}</div>
-                {service.included.slice(0, 2).map((inc, i) => (
-                  <div key={i} className="flex items-center gap-1.5 text-[11px] text-slate-700">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                    <span>{inc}</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Meta & Book Action */}
-              <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
-                <div className="flex items-center gap-2 text-slate-500">
-                  <div className="flex items-center text-amber-500 font-semibold gap-0.5">
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                    <span>{service.rating}</span>
-                  </div>
-                  <span>·</span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    <span>{service.durationMinutes}m</span>
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedServiceToBook(service)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-4 rounded-xl text-xs flex items-center gap-1 shadow-xs active:scale-95 transition-all"
-                >
-                  <span>Book Now</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          ))}
         </div>
 
         {/* Quick Access to Admin Console and Partner App */}
