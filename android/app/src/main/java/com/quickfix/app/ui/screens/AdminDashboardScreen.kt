@@ -36,6 +36,7 @@ import com.kamxapp.app.viewmodel.AdminRateCard
 import com.kamxapp.app.viewmodel.AdminRateCardDraft
 import com.kamxapp.app.viewmodel.QuickFixViewModel
 import com.kamxapp.app.data.model.ServiceItem
+import com.kamxapp.app.data.model.billingUnitFor
 
 // Modern Dark Blue and Crisp White Theme Colors
 private val DarkNavy = Color(0xFF0F172A)
@@ -1342,28 +1343,7 @@ fun RatesTab(
     var selectedServiceId by remember(services) { mutableStateOf(services.firstOrNull()?.id.orEmpty()) }
     val selectedService = services.firstOrNull { it.id == selectedServiceId }
     var serviceMenuExpanded by remember { mutableStateOf(false) }
-    fun defaultUnit(service: ServiceItem?): String {
-        if (service == null) return "per_visit"
-        val title = service.title.lowercase()
-        return when {
-            service.id == "elec-fan" || service.id == "elec-fan-install" || service.id == "elec-mcb-install" -> "per_piece"
-            service.id == "elec-light-install" -> "per_point"
-            service.category == "car_wash" -> "per_job"
-            service.category == "transport" -> "per_trip"
-            service.category == "bike_taxi" -> "per_km"
-            service.category == "driver" -> "per_hour"
-            service.category == "tourist_guide" -> "per_day"
-            service.category == "contractor" || service.category == "painter" -> "per_sqft"
-            service.category == "welder" -> "per_kg"
-            service.category == "pest_control" || service.category == "house_cleaning" -> "per_job"
-            service.category == "kaamkaaj_partner" -> "per_hour"
-            service.category == "mechanic" || service.category == "ac_repair" || service.category == "fridge_repair" || service.category == "technician" -> "per_job"
-            service.category == "carpenter" || service.category == "gardener" -> "per_job"
-            service.category == "electrician" && (title.contains("switch") || title.contains("light")) -> "per_point"
-            service.category == "electrician" || service.category == "plumber" -> "per_visit"
-            else -> "per_visit"
-        }
-    }
+    fun defaultUnit(service: ServiceItem?): String = service?.let { billingUnitFor(it) } ?: "per_visit"
     val unit = if (defaultUnit(selectedService) == "quote") "per_job" else defaultUnit(selectedService)
     var rate by remember { mutableStateOf("") }
     val rateValue = rate.trim().toDoubleOrNull()
@@ -1400,7 +1380,7 @@ fun RatesTab(
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (isEnglish) "Create local rate card" else "नया स्थानीय रेट कार्ड बनाएँ", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 15.sp)
                     Text(
-                        if (isEnglish) "Enter the verified local labour rate. This saves a DRAFT only; customers cannot book until you review and approve it." else "जाँचा हुआ स्थानीय काम का रेट भरें। यह पहले ड्राफ्ट बनेगा; जाँचकर मंजूर करने के बाद ही ग्राहक बुकिंग कर सकेंगे।",
+                        if (isEnglish) "Enter the verified local fixed rate. Saving approves and publishes it immediately for new bookings; existing booking prices stay unchanged." else "जाँचा हुआ स्थानीय तय रेट भरें। सेव करते ही यह नई बुकिंग के लिए मंजूर और प्रकाशित होगा; पुरानी बुकिंग का रेट नहीं बदलेगा।",
                         fontSize = 11.sp, color = TextSecondary
                     )
                     Box {
