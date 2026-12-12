@@ -196,6 +196,7 @@ fun ServiceBookingScreen(
                 selectedWorkItems.clear()
             }
             if (partners.isEmpty()) partnerError = "आपके GPS क्षेत्र में अभी कोई approved और online Channel Partner उपलब्ध नहीं है।"
+            else if (partners.none { requestedCategory in it.categories }) partnerError = "इस Channel Partner folder के लिए आपके GPS क्षेत्र में कोई approved और online Partner उपलब्ध नहीं है।"
         } catch (error: Exception) {
             partnerError = error.localizedMessage ?: "Channel Partners नहीं मिल सके।"
             partners = emptyList()
@@ -439,7 +440,7 @@ fun ServiceBookingScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("1. सेवा कहाँ चाहिए? ($currentCity)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
+                    Text("2. सेवा का पता ($currentCity)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
                     OutlinedTextField(
                         value = address,
                         onValueChange = { address = it },
@@ -624,7 +625,7 @@ fun ServiceBookingScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("2. चुने हुए Channel Partner के काम चुनें", fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text("3. चुने हुए Channel Partner के काम चुनें", fontWeight = FontWeight.Bold, color = TextPrimary)
                     if (selectedPartner == null) Text("पहले इस काम के लिए Channel Partner चुनें।", fontSize = 12.sp, color = TextSecondary)
                     if (selectedPartner != null && selectedWorkCategory.isNotBlank()) {
                         Text("हर काम का मंजूर रेट और मात्रा यहाँ दिखेगी।", fontSize = 11.sp, color = TextSecondary)
