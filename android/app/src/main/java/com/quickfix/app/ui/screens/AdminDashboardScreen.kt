@@ -1400,7 +1400,7 @@ fun RatesTab(
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (isEnglish) "Create local rate card" else "नया स्थानीय रेट कार्ड बनाएँ", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 15.sp)
                     Text(
-                        if (isEnglish) "Enter the verified local labour rate. This saves a DRAFT only; customers cannot book until you review and approve it." else "जाँचा हुआ स्थानीय काम का रेट भरें। यह पहले ड्राफ्ट बनेगा; जाँचकर मंजूर करने के बाद ही ग्राहक बुकिंग कर सकेंगे।",
+                        if (isEnglish) "Enter the verified local fixed rate. Saving approves and publishes it immediately for new bookings; existing booking prices stay unchanged." else "जाँचा हुआ स्थानीय तय रेट भरें। सेव करते ही यह नई बुकिंग के लिए मंजूर और प्रकाशित होगा; पुरानी बुकिंग का रेट नहीं बदलेगा।",
                         fontSize = 11.sp, color = TextSecondary
                     )
                     Box {
