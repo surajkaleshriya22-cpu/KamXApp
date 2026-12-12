@@ -332,7 +332,7 @@ export const CustomerHome: React.FC = () => {
               ['house_shifting','House Shifting','घर शिफ्टिंग'],
               ['car_wash','Car Washing','कार वॉश'],
               ['transport','Transport & Delivery','सामान ढुलाई और डिलीवरी']
-            ] as const).map(([id,label,hindi]) => (
+            ] as const).filter(([id,label,hindi]) => services.some(service => service.category === id) && [id,label,hindi].join(' ').toLowerCase().includes(searchQuery.toLowerCase())).map(([id,label,hindi]) => (
               <button
                 key={id}
                 type="button"
