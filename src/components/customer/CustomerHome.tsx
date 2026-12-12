@@ -196,7 +196,7 @@ export const CustomerHome: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder={language === 'hi' ? 'AC गैस, फ्रिज, पंखा, नल की सेवा खोजें...' : 'Search AC gas refill, fridge cooling, fan, tap...'}
+            placeholder={language === 'hi' ? 'इलेक्ट्रीशियन, प्लंबर, एसी, फ्रिज पार्टनर खोजें...' : 'Search electrician, plumber, AC, fridge partner folders...'}
             className="w-full text-xs pl-9 pr-4 py-2 rounded-xl bg-slate-100 border border-slate-200 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all placeholder:text-slate-400"
           />
         </div>
@@ -308,7 +308,7 @@ export const CustomerHome: React.FC = () => {
         {/* All KamXApp partner categories */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">{language === 'hi' ? 'पार्टनर की श्रेणी चुनें' : 'Choose a Partner Category'}</h2>
+            <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">{language === 'hi' ? 'Channel Partner का फोल्डर चुनें' : 'Choose a Channel Partner folder'}</h2>
             <span className="text-[11px] text-slate-500">काम चुनें</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -340,7 +340,7 @@ export const CustomerHome: React.FC = () => {
                 className="min-h-[58px] p-2 rounded-xl border text-left transition-all bg-white text-slate-800 border-slate-200 hover:border-blue-300"
               >
                 <span className="block text-xs font-bold leading-tight">{label}</span>
-                <span className={`block text-[10px] mt-1 $text-slate-500`}>{hindi}</span>
+                <span className="block text-[10px] mt-1 text-slate-500">{hindi}</span>
               </button>
             ))}
           </div>
