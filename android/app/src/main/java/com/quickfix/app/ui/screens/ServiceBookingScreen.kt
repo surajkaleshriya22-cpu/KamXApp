@@ -227,6 +227,12 @@ fun ServiceBookingScreen(
             service.category == "tourist_guide" -> "per_day"
             service.category == "contractor" || service.category == "painter" -> "per_sqft"
             service.category == "welder" -> "per_kg"
+            service.category in setOf("cook", "laundry", "maid") -> when {
+                title.contains("laundry") || title.contains("iron") -> "per_kg"
+                title.contains("clean") || title.contains("sweep") || title.contains("mop") -> "per_visit"
+                title.contains("cook") -> "per_visit"
+                else -> "per_hour"
+            }
             service.category == "electrician" && (title.contains("switch") || title.contains("light")) -> "per_point"
             else -> "per_visit"
         }
@@ -247,6 +253,12 @@ fun ServiceBookingScreen(
                 item.category == "tourist_guide" -> "per_day"
                 item.category in setOf("contractor", "painter") -> "per_sqft"
                 item.category == "welder" -> "per_kg"
+                item.category in setOf("cook", "laundry", "maid") -> when {
+                    item.title.lowercase().contains("laundry") || item.title.lowercase().contains("iron") -> "per_kg"
+                    item.title.lowercase().contains("clean") || item.title.lowercase().contains("sweep") || item.title.lowercase().contains("mop") -> "per_visit"
+                    item.title.lowercase().contains("cook") -> "per_visit"
+                    else -> "per_hour"
+                }
                 item.category == "electrician" && (item.title.lowercase().contains("switch") || item.title.lowercase().contains("light")) -> "per_point"
                 else -> "per_visit"
             }
