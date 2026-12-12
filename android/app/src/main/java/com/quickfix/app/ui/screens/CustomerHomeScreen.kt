@@ -50,6 +50,7 @@ fun CustomerHomeScreen(
     val context = LocalContext.current
     var sosStatus by remember { mutableStateOf("") }
     val currentCity by viewModel.currentCity.collectAsState()
+    val services by viewModel.services.collectAsState()
     val bookings by viewModel.bookings.collectAsState()
     val customerStartOtps by viewModel.customerStartOtps.collectAsState()
     val customerStartOtpStatus by viewModel.customerStartOtpStatus.collectAsState()
@@ -425,7 +426,7 @@ fun CustomerHomeScreen(
             // Large, easy-to-tap Hindi service tiles for first-time and low-literacy users.
             item {
                 val categoryOptions = listOf(
-                    "all" to if (isEnglish) "🧰\nAll services" else "🧰\nसभी काम",
+
                     "electrician" to if (isEnglish) "⚡\nElectrical work" else "⚡\nबिजली का काम",
                     "plumber" to if (isEnglish) "🔧\nPlumbing" else "🔧\nनल-पाइप का काम",
                     "ac_repair" to if (isEnglish) "❄️\nAC repair" else "❄️\nAC ठीक करवाएँ",
@@ -446,10 +447,10 @@ fun CustomerHomeScreen(
                     "car_wash" to if (isEnglish) "🚘\nCar / bike washing" else "🚘\nकार / बाइक वॉश",
                     "transport" to if (isEnglish) "🚚\nGoods delivery / transport" else "🚚\nसामान डिलीवरी / वाहन"
 
-                )
+                ).filter { (id, _) -> services.any { it.category == id } }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        if (isEnglish) "Tap a picture to choose a service" else "काम चुनने के लिए तस्वीर वाले बटन दबाएँ",
+                        if (isEnglish) "Choose a Channel Partner folder" else "अपना Channel Partner फोल्डर चुनें",
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = TextPrimary
@@ -499,7 +500,7 @@ fun CustomerHomeScreen(
                             if (showAllCategories) {
                                 if (isEnglish) "Show fewer services" else "कम काम दिखाएँ"
                             } else {
-                                if (isEnglish) "See all services" else "सभी काम देखें"
+                                if (isEnglish) "See all partner folders" else "सभी पार्टनर फोल्डर देखें"
                             }
                         )
                         Icon(
