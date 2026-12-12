@@ -545,7 +545,7 @@ export const ServiceBookingSheet: React.FC<ServiceBookingSheetProps> = ({ servic
             disabled={isSubmitting}
             className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all disabled:opacity-50"
           >
-            {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</> : <span>{rateQuote?.allPriced && paymentMethod === 'upi' ? 'Book & Pay by UPI' : 'Send Booking Request'}</span>}
+            {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</> : <span>{'Send Booking Request'}</span>}
           </button>
         </div>
       </div>
