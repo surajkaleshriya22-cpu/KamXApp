@@ -447,6 +447,30 @@ fun TechnicianScreen(
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFBFDBFE)),
                 modifier = Modifier.fillMaxWidth()
             ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (isEnglish) "My services / My work" else "मेरी सेवाएँ / मेरा काम", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
+                    if (registeredTrades.isNotEmpty()) {
+                        registeredTrades.chunked(2).forEach { rowTrades ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                rowTrades.forEach { trade ->
+                                    Surface(color = Color(0xFFEFF6FF), shape = RoundedCornerShape(20.dp)) {
+                                        Text(if (isEnglish) trade.replace("_", " ").replaceFirstChar { it.uppercase() } else partnerCategoryHindi(trade), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Color(0xFF1E40AF), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Text(tradesLoadMessage, fontSize = 12.sp, color = TextSecondary)
+                    }
+                }
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(14.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFBFDBFE)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().clickable { showPartnerSettings = !showPartnerSettings }.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -560,29 +584,6 @@ fun TechnicianScreen(
                     }
                     Text(partnerBankStatus, fontSize = 11.sp, color = TextSecondary)
                     Text("Account number server par AES-256-GCM se encrypted hota hai. Bank details save karne se payout/transfer activate nahi hota.", fontSize = 10.sp, color = Color(0xFFB45309))
-                }
-            }
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFBFDBFE)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (isEnglish) "My services / My work" else "मेरी सेवाएँ / मेरा काम", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
-                    if (registeredTrades.isNotEmpty()) {
-                        registeredTrades.chunked(2).forEach { rowTrades ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                rowTrades.forEach { trade ->
-                                    Surface(color = Color(0xFFEFF6FF), shape = RoundedCornerShape(20.dp)) {
-                                        Text(if (isEnglish) trade.replace("_", " ").replaceFirstChar { it.uppercase() } else partnerCategoryHindi(trade), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Color(0xFF1E40AF), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        Text(tradesLoadMessage, fontSize = 12.sp, color = TextSecondary)
-                    }
                 }
             }
             Card(
