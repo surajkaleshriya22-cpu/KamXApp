@@ -3899,7 +3899,7 @@ app.post('/api/admin/rate-cards', authenticateFirebaseUser, requireServerAdmin, 
           typeof effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom) ||
           (effectiveTo && (typeof effectiveTo !== 'string' || effectiveTo < effectiveFrom)) ||
           typeof sourceName !== 'string' || !sourceName.trim()) {
-        return res.status(400).json({ success: false, error: 'Draft rate details are invalid. Enter a valid catalogue work item, location, one positive fixed rate, effective date and source.' });
+        return res.status(400).json({ success: false, error: 'Rate details are invalid. Check the catalogue work item, location, one positive fixed rate, effective date and source.' });
       }
       const ref = await db.collection('rate_cards').add({
         state: state.trim(), district: district.trim(),
