@@ -1357,6 +1357,12 @@ fun RatesTab(
             service.category == "welder" -> "per_kg"
             service.category == "pest_control" || service.category == "house_cleaning" -> "per_job"
             service.category == "kaamkaaj_partner" -> "per_hour"
+            service.category in setOf("cook", "laundry", "maid") -> when {
+                title.contains("laundry") || title.contains("iron") -> "per_kg"
+                title.contains("clean") || title.contains("sweep") || title.contains("mop") -> "per_visit"
+                title.contains("cook") -> "per_visit"
+                else -> "per_hour"
+            }
             service.category == "mechanic" || service.category == "ac_repair" || service.category == "fridge_repair" || service.category == "technician" -> "per_job"
             service.category == "carpenter" || service.category == "gardener" -> "per_job"
             service.category == "electrician" && (title.contains("switch") || title.contains("light")) -> "per_point"
