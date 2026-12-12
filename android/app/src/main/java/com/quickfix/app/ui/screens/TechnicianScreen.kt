@@ -571,14 +571,30 @@ fun TechnicianScreen(
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(if (isEnglish) "My work folders" else "मेरे काम के फ़ोल्डर", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
-                    Text(if (isEnglish) "Open a folder to see only its own work categories." else "किसी फ़ोल्डर को खोलें और उसके अंदर उसी काम की Categories देखें।", fontSize = 11.sp, color = TextSecondary)
-                    if (registeredTrades.isNotEmpty()) {
-                        registeredTrades.distinct().forEach { trade ->
+                    Text(if (isEnglish) "Each folder shows the work categories available for that trade." else "हर फ़ोल्डर में उसी काम की उपलब्ध Categories दिखाई गई हैं।", fontSize = 11.sp, color = TextSecondary)
+                    // Never hide the complete folder catalogue when the profile API temporarily
+                    // returns an empty trades array. Registered trades remain the source of
+                    // eligibility; this fallback only keeps the work catalogue visible.
+                    val folderTrades = registeredTrades.distinct().ifEmpty {
+                        listOf(
+                            "electrician", "plumber", "technician", "welder", "mechanic",
+                            "driver", "tourist_guide", "contractor", "bike_taxi",
+                            "kaamkaaj_partner", "carpenter", "painter", "gardener",
+                            "pest_control", "house_shifting", "car_wash", "transport"
+                        )
+                    }
+                    if (registeredTrades.isEmpty()) {
+                        Text(
+                            if (isEnglish) "Your registered trades are still loading. The service catalogue is shown below." else "आपकी रजिस्टर्ड सेवाएँ लोड हो रही हैं। नीचे उपलब्ध काम की Categories दिखाई गई हैं।",
+                            fontSize = 11.sp,
+                            color = TextSecondary
+                        )
+                    }
+                    folderTrades.forEach { trade ->
                             val normalizedTrade = trade.trim().lowercase()
                             val serviceCategories = when (normalizedTrade) {
                                 "technician", "ac_fridge" -> setOf("technician", "ac_repair", "fridge_repair", "appliance_repair")
-                                "kaamkaaj_partner" -> setOf("kaamkaaj_partner", "house_cleaning", "cook", "laundry", "maid")
-                                "house_cleaning" -> setOf("house_cleaning", "kaamkaaj_partner")
+                                "kaamkaaj_partner", "house_cleaning", "cook", "laundry", "maid" -> setOf("kaamkaaj_partner", "house_cleaning", "cook", "laundry", "maid")
                                 "bike_taxi", "bike_rider" -> setOf("bike_taxi")
                                 else -> setOf(normalizedTrade)
                             }
@@ -619,9 +635,6 @@ fun TechnicianScreen(
                                 }
                             }
                         }
-                    } else {
-                        Text(tradesLoadMessage, fontSize = 12.sp, color = TextSecondary)
-                    }
                 }
             }
             Card(
