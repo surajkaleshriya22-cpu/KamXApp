@@ -1,5 +1,6 @@
 name: KamXApp Android APK
 # Pushes to main and manual dispatch build both Debug and signed Release APK/AAB; PRs build Debug only.
+# The main-branch release build packages the merged Channel Partner work-category folder UI.
 # KamXApp admin email verification and claim fixes validated in the latest web CI.
 
 on:
