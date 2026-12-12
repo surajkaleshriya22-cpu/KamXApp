@@ -122,7 +122,6 @@ fun TechnicianScreen(
     val isEnglish = LocalQuickFixLanguage.current.value == "en"
     var registeredTrades by remember { mutableStateOf<List<String>>(emptyList()) }
     val partnerServices by viewModel.services.collectAsState()
-    var expandedTradeFolder by remember { mutableStateOf<String?>(null) }
     var partnerQuickFixId by remember { mutableStateOf("") }
     var tradesLoadMessage by remember { mutableStateOf("आपकी सेवाएँ लोड हो रही हैं...") }
     var partnerBankName by remember { mutableStateOf("") }
@@ -575,54 +574,47 @@ fun TechnicianScreen(
                     Text(if (isEnglish) "Open a folder to see only its own work categories." else "किसी फ़ोल्डर को खोलें और उसके अंदर उसी काम की Categories देखें।", fontSize = 11.sp, color = TextSecondary)
                     if (registeredTrades.isNotEmpty()) {
                         registeredTrades.distinct().forEach { trade ->
-                            val serviceCategories = when (trade.trim().lowercase()) {
-                                "technician" -> setOf("technician", "ac_repair", "fridge_repair", "appliance_repair")
+                            val normalizedTrade = trade.trim().lowercase()
+                            val serviceCategories = when (normalizedTrade) {
+                                "technician", "ac_fridge" -> setOf("technician", "ac_repair", "fridge_repair", "appliance_repair")
                                 "kaamkaaj_partner" -> setOf("kaamkaaj_partner", "house_cleaning", "cook", "laundry", "maid")
                                 "house_cleaning" -> setOf("house_cleaning", "kaamkaaj_partner")
-                                "bike_taxi" -> setOf("bike_taxi", "bike_rider")
-                                else -> setOf(trade.trim().lowercase())
+                                "bike_taxi", "bike_rider" -> setOf("bike_taxi")
+                                else -> setOf(normalizedTrade)
                             }
                             val folderServices = partnerServices.filter { it.category.trim().lowercase() in serviceCategories }
-                            val isExpanded = expandedTradeFolder == trade
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
                                 shape = RoundedCornerShape(10.dp),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().clickable {
-                                            expandedTradeFolder = if (isExpanded) null else trade
-                                        }.padding(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(if (isEnglish) trade.replace("_", " ").replaceFirstChar { it.uppercase() } else partnerCategoryHindi(trade), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextPrimary)
-                                            Text(if (isEnglish) "${folderServices.size} work categories" else "${folderServices.size} काम की Categories", fontSize = 10.sp, color = TextSecondary)
-                                        }
-                                        Icon(if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null, tint = BrandBlue)
-                                    }
-                                    if (isExpanded) {
-                                        Divider(color = Color(0xFFE2E8F0))
-                                        if (folderServices.isNotEmpty()) {
-                                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                                folderServices.forEach { service ->
-                                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(16.dp))
-                                                        Text(
-                                                            if (isEnglish) service.title else service.hindiTitle?.takeIf { it.isNotBlank() } ?: service.title,
-                                                            fontSize = 12.sp,
-                                                            color = TextPrimary,
-                                                            modifier = Modifier.weight(1f)
-                                                        )
-                                                    }
-                                                }
+                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        if (isEnglish) trade.replace("_", " ").replaceFirstChar { it.uppercase() } else partnerCategoryHindi(trade),
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp,
+                                        color = TextPrimary
+                                    )
+                                    Divider(color = Color(0xFFE2E8F0))
+                                    if (folderServices.isNotEmpty()) {
+                                        folderServices.forEach { service ->
+                                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(16.dp))
+                                                Text(
+                                                    if (isEnglish) service.title else service.hindiTitle?.takeIf { it.isNotBlank() } ?: service.title,
+                                                    fontSize = 12.sp,
+                                                    color = TextPrimary,
+                                                    modifier = Modifier.weight(1f)
+                                                )
                                             }
-                                        } else {
-                                            Text(if (isEnglish) "No work categories are configured in this folder yet." else "इस फ़ोल्डर में अभी कोई काम की Category उपलब्ध नहीं है।", fontSize = 11.sp, color = TextSecondary, modifier = Modifier.padding(12.dp))
                                         }
+                                    } else {
+                                        Text(
+                                            if (isEnglish) "No work categories are configured in this folder yet." else "इस फ़ोल्डर में अभी कोई काम की Category उपलब्ध नहीं है।",
+                                            fontSize = 11.sp,
+                                            color = TextSecondary
+                                        )
                                     }
                                 }
                             }
